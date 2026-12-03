@@ -21,7 +21,7 @@
 namespace {
 
 /** Degrees shown on each side of the centre mark */
-constexpr int SPAN_DEGREES = 30;
+constexpr int SPAN_DEGREES = 20;
 
 /** The tape is not worth drawing below this half span */
 constexpr int MIN_SPAN_DEGREES = 10;
@@ -29,26 +29,14 @@ constexpr int MIN_SPAN_DEGREES = 10;
 /** Within this many degrees of the target, the track is on course */
 constexpr long ON_COURSE_DEGREES = 2;
 
-/**
- * Draw a line twice: a white halo, then the black line, so it reads
- * on dark and light terrain.  A dithered display gets no halo.
- */
 void
-DrawHaloLine(Canvas &canvas, PixelPoint a, PixelPoint b) noexcept
+DrawLine(Canvas &canvas, PixelPoint a, PixelPoint b) noexcept
 {
-  if (!IsDithered()) {
-    canvas.SelectWhitePen(Layout::ScalePenWidth(3));
-    canvas.DrawLine(a, b);
-  }
-
   canvas.SelectBlackPen(Layout::ScalePenWidth(1));
   canvas.DrawLine(a, b);
 }
 
-/**
- * A filled triangle pointing left or right, with a white halo, whose
- * tip is at @p tip.
- */
+/** A filled triangle pointing left or right, its tip at @p tip */
 void
 DrawTurnArrow(Canvas &canvas, PixelPoint tip, bool right) noexcept
 {
@@ -62,10 +50,7 @@ DrawTurnArrow(Canvas &canvas, PixelPoint tip, bool right) noexcept
     {back, tip.y + half_height},
   };
 
-  if (IsDithered())
-    canvas.SelectBlackPen(Layout::ScalePenWidth(1));
-  else
-    canvas.SelectWhitePen(Layout::ScalePenWidth(2));
+  canvas.SelectNullPen();
   canvas.SelectBlackBrush();
   canvas.DrawPolygon(arrow, ARRAY_SIZE(arrow));
 }
@@ -106,10 +91,13 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
     return;
 
   const int pixels_per_degree = std::max(1u, Layout::Scale(4u));
+  const int pad_x = Layout::Scale(8);
+  const int pad_y = Layout::Scale(3);
 
-  /* shrink the span to stay inside rc on both sides of the centre */
+  /* shrink the span to keep the box inside rc on both sides of the
+     centre */
   const int room = std::min(center_x - rc.left, rc.right - center_x)
-    - int(Layout::Scale(4));
+    - pad_x - int(Layout::Scale(4));
   const int span_degrees = std::min(SPAN_DEGREES, room / pixels_per_degree);
   if (span_degrees < MIN_SPAN_DEGREES)
     return;
@@ -130,17 +118,22 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   canvas.Select(*look.overlay.overlay_font);
   const int font_height = canvas.GetFontHeight();
 
-  /* the bar reaches up to just below the text row */
+  /* layout, top down: text row, then the line with the bar across it */
   const int bar = Layout::Scale(7);
-  const int baseline = rc.top + font_height + int(Layout::Scale(2)) + bar;
   const int half_width = span_degrees * pixels_per_degree;
+  const int text_top = rc.top + int(Layout::Scale(4)) + pad_y;
+  const int baseline = text_top + font_height + int(Layout::Scale(2)) + bar;
 
-  DrawHaloLine(canvas, {center_x - half_width, baseline},
-               {center_x + half_width, baseline});
+  const PixelRect box{center_x - half_width - pad_x, text_top - pad_y,
+                      center_x + half_width + pad_x + 1,
+                      baseline + bar + pad_y + 1};
+  DrawRoundedLabel(canvas, box);
+
+  DrawLine(canvas, {center_x - half_width, baseline},
+           {center_x + half_width, baseline});
 
   const int mark = Layout::Scale(4);
-  DrawHaloLine(canvas, {center_x, baseline - mark},
-               {center_x, baseline + mark});
+  DrawLine(canvas, {center_x, baseline - mark}, {center_x, baseline + mark});
 
   const int half_bar = Layout::Scale(2);
   const PixelRect bar_rc{x - half_bar, baseline - bar,
@@ -158,8 +151,9 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   char turn_text[16];
   StringFormat(turn_text, sizeof(turn_text), "%ld°", std::labs(degrees));
   const int text_width = canvas.CalcTextSize(turn_text).width;
-  RenderShadowedText(canvas, turn_text,
-                     {center_x - text_width / 2, rc.top}, false);
+  canvas.SetTextColor(COLOR_BLACK);
+  canvas.SetBackgroundTransparent();
+  canvas.DrawText({center_x - text_width / 2, text_top}, turn_text);
 
   const bool right = degrees > 0;
   const int gap = Layout::Scale(4);
@@ -167,5 +161,5 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   const int tip_x = right
     ? center_x + text_width / 2 + gap + arrow_length
     : center_x - text_width / 2 - gap - arrow_length;
-  DrawTurnArrow(canvas, {tip_x, rc.top + font_height / 2}, right);
+  DrawTurnArrow(canvas, {tip_x, text_top + font_height / 2}, right);
 }
