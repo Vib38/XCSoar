@@ -71,7 +71,8 @@ Version 7.47 - not yet released
   - optional heading tape at the top of the map in cruise (Config →
     Map Display → Elements, "Heading tape"): the current track as a
     figure and the optimal cruise track as a magenta mark on the
-    line. It replaces the optimal cruise track arrow
+    line, with the turn to it above. The mark turns green within 2°
+    of the track to fly. It replaces the optimal cruise track arrow
   - add the traffic list to the QuickMenu, beside FLARM Radar
   - fix the progress dialog staying on the light splash colours
     when Dark mode is on

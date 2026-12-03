@@ -9,7 +9,9 @@
 #include "Formatter/AngleFormatter.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "Look/Colors.hpp"
 #include "Asset.hpp"
+#include "util/StringFormat.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +24,9 @@ constexpr int SPAN_DEGREES = 30;
 
 /** The tape is not worth drawing below this half span */
 constexpr int MIN_SPAN_DEGREES = 10;
+
+/** Within this many degrees of the target, the track is on course */
+constexpr long ON_COURSE_DEGREES = 2;
 
 /**
  * Draw a line twice: a white halo, then the black line, so it reads
@@ -92,8 +97,10 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                      {center_x - int(track_size.width) / 2, rc.top},
                      false);
 
+  /* the target bar reaches up to just below the text row */
+  const int bar = Layout::Scale(7);
   const int baseline = rc.top + int(track_size.height) +
-    int(Layout::Scale(6));
+    int(Layout::Scale(2)) + bar;
   const int half_width = span_degrees * pixels_per_degree;
 
   DrawHaloLine(canvas, {center_x - half_width, baseline},
@@ -113,9 +120,35 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                                    double(span_degrees));
   const int x = center_x + int(std::lround(pinned * pixels_per_degree));
 
+  const long degrees = std::lround(delta);
+  const bool on_course = std::labs(degrees) <= ON_COURSE_DEGREES;
+
   const int half_bar = Layout::Scale(2);
-  const int bar = Layout::Scale(7);
   const PixelRect bar_rc{x - half_bar, baseline - bar,
                          x + half_bar + 1, baseline + bar + 1};
-  canvas.DrawFilledRectangle(bar_rc, look.task.bearing_brush);
+  if (on_course)
+    canvas.DrawFilledRectangle(bar_rc, IsDithered()
+                               ? COLOR_BLACK : COLOR_LIGHT_GREEN);
+  else
+    canvas.DrawFilledRectangle(bar_rc, look.task.bearing_brush);
+
+  if (on_course)
+    return;
+
+  /* how far to turn, above the bar: "+" is to the right */
+  char turn_text[16];
+  StringFormat(turn_text, sizeof(turn_text), "%+ld°", degrees);
+  const int turn_width = canvas.CalcTextSize(turn_text).width;
+
+  /* keep it clear of the track figure, on the side of the turn */
+  const int clearance = int(track_size.width) / 2 +
+    int(Layout::Scale(6)) + turn_width / 2;
+  int turn_x = degrees > 0
+    ? std::max(x, center_x + clearance)
+    : std::min(x, center_x - clearance);
+  turn_x = std::clamp(turn_x, rc.left + turn_width / 2,
+                      rc.right - turn_width / 2);
+
+  RenderShadowedText(canvas, turn_text,
+                     {turn_x - turn_width / 2, rc.top}, false);
 }
