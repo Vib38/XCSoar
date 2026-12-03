@@ -69,10 +69,11 @@ Version 7.47 - not yet released
     below the risk MacCready, and red when it is below two thirds
     of that value
   - optional heading tape at the top of the map in cruise (Config →
-    Map Display → Elements, "Heading tape"): the current track as a
-    figure and the optimal cruise track as a magenta mark on the
-    line, with the turn to it above. The mark turns green within 2°
-    of the track to fly. It replaces the optimal cruise track arrow
+    Map Display → Elements, "Heading tape"): the optimal cruise
+    track as a magenta mark on the line, and above the centre how
+    many degrees to turn with an arrow to that side. The mark turns
+    green within 2° of the track to fly. It replaces the optimal
+    cruise track arrow
   - add the traffic list to the QuickMenu, beside FLARM Radar
   - fix the progress dialog staying on the light splash colours
     when Dark mode is on

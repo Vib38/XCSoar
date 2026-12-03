@@ -178,7 +178,7 @@ struct MapSettings {
 
   /**
    * Display a heading tape at the top of the map in cruise, with a
-   * mark for the optimal cruise track.  Replaces the optimal cruise
+   * mark for the optimal cruise track and the turn to it.  Replaces the optimal cruise
    * track arrow.
    */
   bool heading_tape_enabled;

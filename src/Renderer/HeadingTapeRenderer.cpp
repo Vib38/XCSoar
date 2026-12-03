@@ -6,11 +6,12 @@
 #include "Look/MapLook.hpp"
 #include "NMEA/Info.hpp"
 #include "NMEA/Derived.hpp"
-#include "Formatter/AngleFormatter.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "ui/dim/BulkPoint.hpp"
 #include "Look/Colors.hpp"
 #include "Asset.hpp"
+#include "util/Macros.hpp"
 #include "util/StringFormat.hpp"
 
 #include <algorithm>
@@ -42,6 +43,31 @@ DrawHaloLine(Canvas &canvas, PixelPoint a, PixelPoint b) noexcept
 
   canvas.SelectBlackPen(Layout::ScalePenWidth(1));
   canvas.DrawLine(a, b);
+}
+
+/**
+ * A filled triangle pointing left or right, with a white halo, whose
+ * tip is at @p tip.
+ */
+void
+DrawTurnArrow(Canvas &canvas, PixelPoint tip, bool right) noexcept
+{
+  const int length = Layout::Scale(8);
+  const int half_height = Layout::Scale(5);
+  const int back = right ? tip.x - length : tip.x + length;
+
+  const BulkPixelPoint arrow[] = {
+    {tip.x, tip.y},
+    {back, tip.y - half_height},
+    {back, tip.y + half_height},
+  };
+
+  if (IsDithered())
+    canvas.SelectBlackPen(Layout::ScalePenWidth(1));
+  else
+    canvas.SelectWhitePen(Layout::ScalePenWidth(2));
+  canvas.SelectBlackBrush();
+  canvas.DrawPolygon(arrow, ARRAY_SIZE(arrow));
 }
 
 /**
@@ -88,28 +114,6 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   if (span_degrees < MIN_SPAN_DEGREES)
     return;
 
-  canvas.Select(*look.overlay.overlay_font);
-
-  /* the current track, above the centre mark */
-  const auto track_text = FormatBearing(basic.track);
-  const PixelSize track_size = canvas.CalcTextSize(track_text.c_str());
-  RenderShadowedText(canvas, track_text.c_str(),
-                     {center_x - int(track_size.width) / 2, rc.top},
-                     false);
-
-  /* the target bar reaches up to just below the text row */
-  const int bar = Layout::Scale(7);
-  const int baseline = rc.top + int(track_size.height) +
-    int(Layout::Scale(2)) + bar;
-  const int half_width = span_degrees * pixels_per_degree;
-
-  DrawHaloLine(canvas, {center_x - half_width, baseline},
-               {center_x + half_width, baseline});
-
-  const int mark = Layout::Scale(4);
-  DrawHaloLine(canvas, {center_x, baseline - mark},
-               {center_x, baseline + mark});
-
   const auto target = GetTargetTrack(calculated);
   if (!target)
     return;
@@ -123,32 +127,45 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   const long degrees = std::lround(delta);
   const bool on_course = std::labs(degrees) <= ON_COURSE_DEGREES;
 
+  canvas.Select(*look.overlay.overlay_font);
+  const int font_height = canvas.GetFontHeight();
+
+  /* the bar reaches up to just below the text row */
+  const int bar = Layout::Scale(7);
+  const int baseline = rc.top + font_height + int(Layout::Scale(2)) + bar;
+  const int half_width = span_degrees * pixels_per_degree;
+
+  DrawHaloLine(canvas, {center_x - half_width, baseline},
+               {center_x + half_width, baseline});
+
+  const int mark = Layout::Scale(4);
+  DrawHaloLine(canvas, {center_x, baseline - mark},
+               {center_x, baseline + mark});
+
   const int half_bar = Layout::Scale(2);
   const PixelRect bar_rc{x - half_bar, baseline - bar,
                          x + half_bar + 1, baseline + bar + 1};
-  if (on_course)
+  if (on_course) {
     canvas.DrawFilledRectangle(bar_rc, IsDithered()
                                ? COLOR_BLACK : COLOR_LIGHT_GREEN);
-  else
-    canvas.DrawFilledRectangle(bar_rc, look.task.bearing_brush);
-
-  if (on_course)
     return;
+  }
 
-  /* how far to turn, above the bar: "+" is to the right */
+  canvas.DrawFilledRectangle(bar_rc, look.task.bearing_brush);
+
+  /* above the centre mark: how far to turn, and an arrow on the side
+     to turn to */
   char turn_text[16];
-  StringFormat(turn_text, sizeof(turn_text), "%+ld°", degrees);
-  const int turn_width = canvas.CalcTextSize(turn_text).width;
-
-  /* keep it clear of the track figure, on the side of the turn */
-  const int clearance = int(track_size.width) / 2 +
-    int(Layout::Scale(6)) + turn_width / 2;
-  int turn_x = degrees > 0
-    ? std::max(x, center_x + clearance)
-    : std::min(x, center_x - clearance);
-  turn_x = std::clamp(turn_x, rc.left + turn_width / 2,
-                      rc.right - turn_width / 2);
-
+  StringFormat(turn_text, sizeof(turn_text), "%ld°", std::labs(degrees));
+  const int text_width = canvas.CalcTextSize(turn_text).width;
   RenderShadowedText(canvas, turn_text,
-                     {turn_x - turn_width / 2, rc.top}, false);
+                     {center_x - text_width / 2, rc.top}, false);
+
+  const bool right = degrees > 0;
+  const int gap = Layout::Scale(4);
+  const int arrow_length = Layout::Scale(8);
+  const int tip_x = right
+    ? center_x + text_width / 2 + gap + arrow_length
+    : center_x - text_width / 2 - gap - arrow_length;
+  DrawTurnArrow(canvas, {tip_x, rc.top + font_height / 2}, right);
 }

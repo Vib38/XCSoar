@@ -2893,7 +2893,6 @@ RUN_MAP_WINDOW_SOURCES = \
 	$(SRC)/Units/Settings.cpp \
 	$(SRC)/Formatter/Units.cpp \
 	$(SRC)/Formatter/UserUnits.cpp \
-	$(SRC)/Formatter/AngleFormatter.cpp \
 	$(SRC)/Formatter/AirspaceUserUnitsFormatter.cpp \
 	$(SRC)/Formatter/HexColor.cpp \
 	$(SRC)/DataFilePath.cpp \
