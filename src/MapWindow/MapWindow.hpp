@@ -352,6 +352,8 @@ protected:
   void DrawTrackBearing(Canvas &canvas,
                         PixelPoint aircraft_pos, bool circling) const noexcept;
   void DrawCompass(Canvas &canvas, const PixelRect &rc) const noexcept;
+  void DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
+                       PixelPoint aircraft_pos) const noexcept;
   void DrawWind(Canvas &canvas, const PixelPoint &Orig,
                            const PixelRect &rc) const noexcept;
   void DrawWaypoints(Canvas &canvas) noexcept;

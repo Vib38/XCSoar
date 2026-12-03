@@ -326,6 +326,8 @@ MapWindow::Render(Canvas &canvas, const PixelRect &rc) noexcept
   // Render compass
   DrawCompass(canvas, hud_rc);
 
+  DrawHeadingTape(canvas, hud_rc, aircraft_pos);
+
   //////////////////////////////////////////////// traffic
   // Draw traffic
 

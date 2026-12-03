@@ -28,6 +28,7 @@ enum ControlIndex {
   WIND_ARROW_STYLE,
   SKYLINES_TRAFFIC_MAP_MODE,
   DISTANCE_RINGS_ENABLED,
+  HEADING_TAPE_ENABLED,
 };
 
 class SymbolsConfigPanel final
@@ -229,6 +230,13 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
              _("Display distance rings around the aircraft on the map."),
              settings_map.distance_rings_enabled);
 
+  AddBoolean(_("Heading tape"),
+             _("Display a heading tape at the top of the map in cruise. "
+               "The solid chevron marks the bearing to the waypoint, the "
+               "translucent chevron the optimal cruise track. Replaces the "
+               "optimal cruise track arrow."),
+             settings_map.heading_tape_enabled);
+
   ShowTrailControls(settings_map.trail.length != TrailSettings::Length::OFF);
 }
 
@@ -276,6 +284,9 @@ SymbolsConfigPanel::Save(bool &_changed) noexcept
 
   changed |= SaveValue(DISTANCE_RINGS_ENABLED, ProfileKeys::DistanceRingsEnabled,
                        settings_map.distance_rings_enabled);
+
+  changed |= SaveValue(HEADING_TAPE_ENABLED, ProfileKeys::HeadingTapeEnabled,
+                       settings_map.heading_tape_enabled);
 
   _changed |= changed;
 

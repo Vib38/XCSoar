@@ -19,6 +19,7 @@ struct TaskLook {
   Pen isoline_pen;
 
   Pen bearing_pen;
+  Brush bearing_brush;
   Pen best_cruise_track_pen;
   Brush best_cruise_track_brush;
 

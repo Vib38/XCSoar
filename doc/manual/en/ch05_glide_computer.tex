@@ -743,16 +743,25 @@ according to classical MacCready theory.
 \end{maxipage}
 \end{center}
 
-The optimal cruise track is displayed on the map area as a large blue
-arrow, and it recommends the glider steers so that the glider's track
-is lined up with the blue arrow during cruise.  For example, if the
-display is oriented `Track-Up', then steer so the blue arrow points
-directly up.
+The optimal cruise track is displayed on the map area as a large
+translucent magenta arrow, and it recommends the glider steers so that
+the glider's track is lined up with the arrow during cruise.  For
+example, if the display is oriented `Track-Up', then steer so the
+arrow points directly up.
+
+The heading tape (Config $\rightarrow$ Map Display $\rightarrow$
+Elements, ``Heading tape'', section~\ref{sec:map-elements}) replaces the arrow with a
+horizontal compass tape at the top of the map.  The centre mark and
+the figure above it are the current track.  The solid chevron is the
+bearing to the waypoint, the translucent chevron the optimal cruise
+track.  Steer so that the translucent chevron sits under the centre
+mark.  A chevron beyond the end of the tape stays at that end.  Like
+the arrow, the tape is hidden while circling.
 
 The glide computer accounts for wind drift during circling to provide
 an `optimal cruise track' vector, which indicates the track the glider
 should follow during cruise such that it will arrive at the waypoint
-in minimum time.  This vector is displayed on the map as a blue arrow.
+in minimum time.  This vector is displayed on the map as an arrow.
 When the wind is negligible, or when the computer is in final glide
 mode, this arrow will point along the black line that indicates the
 track to the next waypoint.
