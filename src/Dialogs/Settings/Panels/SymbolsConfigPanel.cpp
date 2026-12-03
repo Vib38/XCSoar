@@ -232,9 +232,9 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
 
   AddBoolean(_("Heading tape"),
              _("Display a heading tape at the top of the map in cruise. "
-               "The solid chevron marks the bearing to the waypoint, the "
-               "translucent chevron the optimal cruise track. Replaces the "
-               "optimal cruise track arrow."),
+               "The figure is the current track, the magenta mark on the "
+               "line the optimal cruise track. Replaces the optimal cruise "
+               "track arrow."),
              settings_map.heading_tape_enabled);
 
   ShowTrailControls(settings_map.trail.length != TrailSettings::Length::OFF);

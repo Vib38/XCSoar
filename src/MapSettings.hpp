@@ -177,9 +177,9 @@ struct MapSettings {
   bool distance_rings_enabled;
 
   /**
-   * Display a heading tape at the top of the map in cruise, with
-   * chevrons for the bearing to the waypoint and the optimal cruise
-   * track.  Replaces the optimal cruise track arrow.
+   * Display a heading tape at the top of the map in cruise, with a
+   * mark for the optimal cruise track.  Replaces the optimal cruise
+   * track arrow.
    */
   bool heading_tape_enabled;
 

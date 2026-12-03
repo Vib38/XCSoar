@@ -10,10 +10,11 @@ struct DerivedInfo;
 class Canvas;
 
 /**
- * A horizontal heading tape at the top of the map.  The centre mark
- * is the current ground track; a solid chevron marks the bearing to
- * the active waypoint and a translucent one the optimal cruise track.
- * A chevron beyond the end of the tape is pinned to that end.
+ * A horizontal heading tape at the top of the map.  The figure above
+ * the centre mark is the current ground track; a magenta bar on the
+ * line marks the optimal cruise track (the bearing to the waypoint
+ * when there is no glide solution).  A bar beyond the end of the tape
+ * is pinned to that end.
  */
 namespace HeadingTapeRenderer {
 

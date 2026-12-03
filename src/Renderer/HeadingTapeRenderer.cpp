@@ -9,16 +9,11 @@
 #include "Formatter/AngleFormatter.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
-#include "ui/dim/BulkPoint.hpp"
 #include "Asset.hpp"
-#include "util/Macros.hpp"
-
-#ifdef ENABLE_OPENGL
-#include "ui/canvas/opengl/Scope.hpp"
-#endif
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace {
 
@@ -27,28 +22,6 @@ constexpr int SPAN_DEGREES = 30;
 
 /** The tape is not worth drawing below this half span */
 constexpr int MIN_SPAN_DEGREES = 10;
-
-/** Compass card labels, every 30 degrees */
-constexpr const char *labels[] = {
-  "N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33",
-};
-
-struct Tape {
-  int center_x;
-  int pixels_per_degree;
-  int span_degrees;
-  double track_degrees;
-
-  /** Screen column for a bearing, pinned to the ends of the tape */
-  [[gnu::pure]]
-  int ToX(Angle bearing) const noexcept {
-    const double delta =
-      (bearing - Angle::Degrees(track_degrees)).AsDelta().Degrees();
-    const double pinned = std::clamp(delta, -double(span_degrees),
-                                     double(span_degrees));
-    return center_x + int(std::lround(pinned * pixels_per_degree));
-  }
-};
 
 /**
  * Draw a line twice: a white halo, then the black line, so it reads
@@ -66,22 +39,28 @@ DrawHaloLine(Canvas &canvas, PixelPoint a, PixelPoint b) noexcept
   canvas.DrawLine(a, b);
 }
 
-/** An upward chevron whose tip is at @p tip */
-void
-DrawChevron(Canvas &canvas, PixelPoint tip) noexcept
+/**
+ * The track to fly: the optimal cruise track, or the bearing to the
+ * waypoint when there is no glide solution.
+ */
+[[gnu::pure]]
+std::optional<Angle>
+GetTargetTrack(const DerivedInfo &calculated) noexcept
 {
-  const int half_width = Layout::Scale(7);
-  const int height = Layout::Scale(9);
-  const int notch = Layout::Scale(5);
+  const TaskStats &task_stats = calculated.task_stats;
+  if (!task_stats.task_valid)
+    return std::nullopt;
 
-  const BulkPixelPoint chevron[] = {
-    {tip.x, tip.y},
-    {tip.x + half_width, tip.y + height},
-    {tip.x, tip.y + notch},
-    {tip.x - half_width, tip.y + height},
-  };
+  const GlideResult &solution = task_stats.current_leg.solution_remaining;
+  if (solution.IsOk() && solution.vector.distance >= 0.01)
+    return solution.cruise_track_bearing;
 
-  canvas.DrawPolygon(chevron, ARRAY_SIZE(chevron));
+  const GeoVector &vector_remaining =
+    task_stats.current_leg.vector_remaining;
+  if (vector_remaining.IsValid() && vector_remaining.distance > 10)
+    return vector_remaining.bearing;
+
+  return std::nullopt;
 }
 
 } // anonymous namespace
@@ -104,13 +83,7 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   if (span_degrees < MIN_SPAN_DEGREES)
     return;
 
-  const Tape tape{
-    center_x, pixels_per_degree, span_degrees,
-    basic.track.AsBearing().Degrees(),
-  };
-
   canvas.Select(*look.overlay.overlay_font);
-  const int font_height = canvas.GetFontHeight();
 
   /* the current track, above the centre mark */
   const auto track_text = FormatBearing(basic.track);
@@ -119,65 +92,30 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                      {center_x - int(track_size.width) / 2, rc.top},
                      false);
 
-  const int baseline = rc.top + font_height + int(Layout::Scale(6));
-  const int left = center_x - span_degrees * pixels_per_degree;
-  const int right = center_x + span_degrees * pixels_per_degree;
+  const int baseline = rc.top + int(track_size.height) +
+    int(Layout::Scale(6));
+  const int half_width = span_degrees * pixels_per_degree;
 
-  /* centre mark: a short stem down to the baseline */
-  DrawHaloLine(canvas, {center_x, baseline - int(Layout::Scale(5))},
-               {center_x, baseline});
+  DrawHaloLine(canvas, {center_x - half_width, baseline},
+               {center_x + half_width, baseline});
 
-  DrawHaloLine(canvas, {left, baseline}, {right, baseline});
+  const int mark = Layout::Scale(4);
+  DrawHaloLine(canvas, {center_x, baseline - mark},
+               {center_x, baseline + mark});
 
-  /* ticks every 5 degrees, longer every 10 and labelled every 30 */
-  const int first =
-    int(std::ceil((tape.track_degrees - span_degrees) / 5.)) * 5;
-  const int last = int(std::floor(tape.track_degrees + span_degrees));
-  const int label_top = baseline + int(Layout::Scale(10));
-
-  for (int d = first; d <= last; d += 5) {
-    const int bearing = ((d % 360) + 360) % 360;
-    const int x = center_x +
-      int(std::lround((d - tape.track_degrees) * pixels_per_degree));
-
-    const unsigned length = bearing % 30 == 0
-      ? Layout::Scale(9)
-      : (bearing % 10 == 0 ? Layout::Scale(6) : Layout::Scale(3));
-
-    DrawHaloLine(canvas, {x, baseline}, {x, baseline + int(length)});
-
-    if (bearing % 30 == 0) {
-      const char *label = labels[bearing / 30];
-      const PixelSize size = canvas.CalcTextSize(label);
-      RenderShadowedText(canvas, label,
-                         {x - int(size.width) / 2, label_top}, false);
-    }
-  }
-
-  /* chevrons below the labels; the waypoint chevron is drawn last so
-     it stays visible when both point the same way */
-  const int chevron_top = label_top + font_height + int(Layout::Scale(2));
-
-  const TaskStats &task_stats = calculated.task_stats;
-  if (!task_stats.task_valid)
+  const auto target = GetTargetTrack(calculated);
+  if (!target)
     return;
 
-  const GlideResult &solution = task_stats.current_leg.solution_remaining;
-  if (solution.IsOk() && solution.vector.distance >= 0.01) {
-    canvas.Select(look.task.best_cruise_track_pen);
-    canvas.Select(look.task.best_cruise_track_brush);
-#ifdef ENABLE_OPENGL
-    const ScopeAlphaBlend alpha_blend;
-#endif
-    DrawChevron(canvas,
-                {tape.ToX(solution.cruise_track_bearing), chevron_top});
-  }
+  /* a target beyond the end of the tape stays at that end */
+  const double delta = (*target - basic.track).AsDelta().Degrees();
+  const double pinned = std::clamp(delta, -double(span_degrees),
+                                   double(span_degrees));
+  const int x = center_x + int(std::lround(pinned * pixels_per_degree));
 
-  const GeoVector &vector_remaining =
-    task_stats.current_leg.vector_remaining;
-  if (vector_remaining.IsValid() && vector_remaining.distance > 10) {
-    canvas.Select(look.task.bearing_pen);
-    canvas.Select(look.task.bearing_brush);
-    DrawChevron(canvas, {tape.ToX(vector_remaining.bearing), chevron_top});
-  }
+  const int half_bar = Layout::Scale(2);
+  const int bar = Layout::Scale(7);
+  const PixelRect bar_rc{x - half_bar, baseline - bar,
+                         x + half_bar + 1, baseline + bar + 1};
+  canvas.DrawFilledRectangle(bar_rc, look.task.bearing_brush);
 }

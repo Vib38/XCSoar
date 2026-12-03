@@ -69,9 +69,9 @@ Version 7.47 - not yet released
     below the risk MacCready, and red when it is below two thirds
     of that value
   - optional heading tape at the top of the map in cruise (Config →
-    Map Display → Elements, "Heading tape"). A solid chevron marks
-    the bearing to the waypoint and a translucent one the optimal
-    cruise track, which it replaces as an arrow
+    Map Display → Elements, "Heading tape"): the current track as a
+    figure and the optimal cruise track as a magenta mark on the
+    line. It replaces the optimal cruise track arrow
   - add the traffic list to the QuickMenu, beside FLARM Radar
   - fix the progress dialog staying on the light splash colours
     when Dark mode is on
