@@ -23,7 +23,7 @@
 namespace {
 
 /** Degrees shown on each side of the centre mark */
-constexpr int SPAN_DEGREES = 15;
+constexpr int SPAN_DEGREES = 30;
 
 /** The tape is not worth drawing below this half span */
 constexpr int MIN_SPAN_DEGREES = 8;
@@ -130,7 +130,7 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
 
   /* the box keeps room on both sides for the turn figure and arrow,
      so it does not change size when the turn changes side */
-  const int pixels_per_degree = std::max(1u, Layout::Scale(4u));
+  const int pixels_per_degree = std::max(1u, Layout::Scale(3u));
   const int pad_x = Layout::Scale(6);
   const int pad_y = Layout::Scale(1);
   const int gap = Layout::Scale(4);
