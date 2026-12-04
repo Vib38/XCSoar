@@ -74,7 +74,8 @@ MapWindow::DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
     tape_rc.right -= 2 * int(CompassRenderer::GetCenterInset());
 
   HeadingTapeRenderer::Draw(canvas, look, tape_rc, aircraft_pos.x,
-                            Basic(), Calculated());
+                            Basic(), Calculated(),
+                            heading_tape_on_course);
 }
 
 void

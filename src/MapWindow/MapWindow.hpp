@@ -154,6 +154,12 @@ protected:
   bool compass_visible = true;
 
   /**
+   * Was the heading tape on course on the last frame?  Drawing
+   * updates it, for the hysteresis of the green mark.
+   */
+  mutable bool heading_tape_on_course = false;
+
+  /**
    * Width at the right edge of the map covered by the overlay buttons
    * (menu, quick menu, zoom).  HUD items in the top right corner are
    * moved left by this amount so the buttons do not hide them.

@@ -751,15 +751,17 @@ arrow points directly up.
 
 The heading tape (Config $\rightarrow$ Map Display $\rightarrow$
 Elements, ``Heading tape'', section~\ref{sec:map-elements}) replaces
-the arrow with a slim box hanging from the top edge of the map,
-holding a short line.  The centre mark of the line is the current
-track.  A magenta mark on the line is the optimal cruise track, or the
-bearing to the waypoint when there is no glide solution.  At the end
-of the line, on the side to turn to, a figure and an arrow give how
-many degrees to turn.  Steer so that the magenta mark sits on the
-centre mark: within 2° it turns green and the figure goes away.  A
-mark beyond the end of the line stays at that end.  Without a task,
-nothing is drawn.  Like the arrow, the tape is hidden while circling.
+the arrow with a slim grey box hanging from the top edge of the map,
+holding a short line graduated every 5°.  The centre mark of the line
+is the current track.  A magenta mark on the line is the optimal
+cruise track, or the bearing to the waypoint when there is no glide
+solution.  At the end of the line, on the side to turn to, a figure
+and an arrow give how many degrees to turn.  Steer so that the magenta
+mark sits on the centre mark: within 3° it turns green and the figure
+goes away.  It stays green until the track is more than 5° off, so
+that it does not flicker in turbulent air.  A mark beyond the end of
+the line stays at that end.  Without a task, nothing is drawn.  Like
+the arrow, the tape is hidden while circling.
 
 The glide computer accounts for wind drift during circling to provide
 an `optimal cruise track' vector, which indicates the track the glider

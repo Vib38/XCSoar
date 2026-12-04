@@ -2,12 +2,13 @@
 // Copyright The XCSoar Project
 
 #include "HeadingTapeRenderer.hpp"
-#include "TextInBox.hpp"
 #include "Look/MapLook.hpp"
 #include "NMEA/Info.hpp"
 #include "NMEA/Derived.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "ui/canvas/Brush.hpp"
+#include "ui/canvas/Pen.hpp"
 #include "ui/dim/BulkPoint.hpp"
 #include "Look/Colors.hpp"
 #include "Asset.hpp"
@@ -27,8 +28,20 @@ constexpr int SPAN_DEGREES = 15;
 /** The tape is not worth drawing below this half span */
 constexpr int MIN_SPAN_DEGREES = 8;
 
-/** Within this many degrees of the target, the track is on course */
-constexpr long ON_COURSE_DEGREES = 2;
+/**
+ * The track becomes on course within this many degrees of the
+ * target, and stays on course until it is more than
+ * #OFF_COURSE_DEGREES away, so the green mark does not flicker in
+ * turbulent air.
+ */
+constexpr long ON_COURSE_DEGREES = 3;
+constexpr long OFF_COURSE_DEGREES = 5;
+
+/** Graduations every this many degrees */
+constexpr int TICK_DEGREES = 5;
+
+/** The fill of the box: the colour of the InfoBox captions */
+constexpr Color BOX_COLOR{0xe0, 0xe0, 0xe0};
 
 /** The widest turn figure, to size the box once for all values */
 constexpr const char *WIDEST_TURN_TEXT = "180°";
@@ -89,7 +102,8 @@ void
 HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                           const PixelRect &rc, const int center_x,
                           const NMEAInfo &basic,
-                          const DerivedInfo &calculated) noexcept
+                          const DerivedInfo &calculated,
+                          bool &on_course) noexcept
 {
   if (!basic.track_available)
     return;
@@ -124,19 +138,29 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   const int baseline = (rc.top + row_bottom) / 2;
 
   /* opaque, flush with the top edge: the box starts above rc so only
-     its lower corners are rounded */
+     its lower corners are rounded; a thin grey outline instead of a
+     shadow */
   const int corner = Layout::VptScale(8);
-  DrawRoundedLabel(canvas,
-                   {center_x - half_width - side - pad_x, rc.top - corner,
-                    center_x + half_width + side + pad_x + 1,
-                    row_bottom + 1},
-                   0xff, COLOR_WHITE, true);
+  canvas.Select(Pen(1, IsDithered() ? COLOR_BLACK : COLOR_GRAY));
+  canvas.Select(Brush(IsDithered() ? COLOR_WHITE : BOX_COLOR));
+  canvas.DrawRoundRectangle({center_x - half_width - side - pad_x,
+                             rc.top - corner,
+                             center_x + half_width + side + pad_x + 1,
+                             row_bottom + 1},
+                            PixelSize{unsigned(corner)});
 
   DrawLine(canvas, {center_x - half_width, baseline},
            {center_x + half_width, baseline});
 
-  const int mark = Layout::Scale(3);
-  DrawLine(canvas, {center_x, baseline - mark}, {center_x, baseline + mark});
+  /* graduations below the line, every 5 degrees */
+  const int tick = Layout::Scale(2);
+  for (int d = TICK_DEGREES; d <= span_degrees; d += TICK_DEGREES) {
+    const int dx = d * pixels_per_degree;
+    DrawLine(canvas, {center_x - dx, baseline},
+             {center_x - dx, baseline + tick});
+    DrawLine(canvas, {center_x + dx, baseline},
+             {center_x + dx, baseline + tick});
+  }
 
   /* a target beyond the end of the tape stays at that end */
   const double delta = (*target - basic.track).AsDelta().Degrees();
@@ -145,19 +169,28 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   const int x = center_x + int(std::lround(pinned * pixels_per_degree));
 
   const long degrees = std::lround(delta);
-  const bool on_course = std::labs(degrees) <= ON_COURSE_DEGREES;
+  on_course = std::labs(degrees) <=
+    (on_course ? OFF_COURSE_DEGREES : ON_COURSE_DEGREES);
 
+  const int mark = Layout::Scale(3);
   const int half_bar = std::max(1u, Layout::Scale(1u));
   const int bar = Layout::Scale(5);
-  const PixelRect bar_rc{x - half_bar, baseline - bar,
-                         x + half_bar + 1, baseline + bar + 1};
+
   if (on_course) {
-    canvas.DrawFilledRectangle(bar_rc, IsDithered()
-                               ? COLOR_BLACK : COLOR_LIGHT_GREEN);
+    /* the bar sits on the centre mark: draw them as one thicker
+       green mark */
+    const Color green = IsDithered() ? COLOR_BLACK : COLOR_LIGHT_GREEN;
+    canvas.DrawFilledRectangle({center_x - 2 * half_bar, baseline - bar,
+                                center_x + 2 * half_bar + 1,
+                                baseline + bar + 1},
+                               green);
     return;
   }
 
-  canvas.DrawFilledRectangle(bar_rc, look.task.bearing_brush);
+  DrawLine(canvas, {center_x, baseline - mark}, {center_x, baseline + mark});
+  canvas.DrawFilledRectangle({x - half_bar, baseline - bar,
+                              x + half_bar + 1, baseline + bar + 1},
+                             look.task.bearing_brush);
 
   /* how far to turn, beyond the end of the line on the side to turn
      to, then an arrow pointing that way */

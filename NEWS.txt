@@ -72,7 +72,7 @@ Version 7.47 - not yet released
     Map Display → Elements, "Heading tape"): the optimal cruise
     track as a magenta mark on the line, and at the end of the line,
     on the side to turn to, how many degrees to turn. The mark turns
-    green within 2° of the track to fly. It replaces the optimal
+    green within 3° of the track to fly. It replaces the optimal
     cruise track arrow
   - add the traffic list to the QuickMenu, beside FLARM Radar
   - fix the progress dialog staying on the light splash colours

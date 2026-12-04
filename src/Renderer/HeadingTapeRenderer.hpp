@@ -17,7 +17,7 @@ class Canvas;
  * end of the line is pinned to that end.  At the end of the line, on
  * the side to turn to: how many degrees to turn, and an arrow.  On
  * course, the bar is green and the figure goes away.  Nothing is
- * drawn without a task.
+ * drawn without a task.  Light grey box, graduations every 5 degrees.
  */
 namespace HeadingTapeRenderer {
 
@@ -25,10 +25,13 @@ namespace HeadingTapeRenderer {
  * @param rc the space the tape may use; it is drawn from the top
  * @param center_x the screen column of the centre mark, normally the
  * aircraft symbol
+ * @param on_course whether the track was on course on the last
+ * frame; updated, for the hysteresis between on and off course
  */
 void
 Draw(Canvas &canvas, const MapLook &look, const PixelRect &rc,
      int center_x,
-     const NMEAInfo &basic, const DerivedInfo &calculated) noexcept;
+     const NMEAInfo &basic, const DerivedInfo &calculated,
+     bool &on_course) noexcept;
 
 } // namespace HeadingTapeRenderer
