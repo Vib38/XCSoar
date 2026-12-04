@@ -233,8 +233,8 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
   AddBoolean(_("Heading tape"),
              _("Display a heading tape at the top of the map in cruise. "
                "The magenta mark on the line is the optimal cruise track; "
-               "above the centre, how many degrees to turn and an arrow "
-               "to the side. The mark turns green when on course. "
+               "at the end of the line, on the side to turn to, how many "
+               "degrees to turn. The mark turns green when on course. "
                "Replaces the optimal cruise track arrow."),
              settings_map.heading_tape_enabled);
 

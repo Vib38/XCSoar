@@ -16,18 +16,22 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <optional>
 
 namespace {
 
 /** Degrees shown on each side of the centre mark */
-constexpr int SPAN_DEGREES = 20;
+constexpr int SPAN_DEGREES = 15;
 
 /** The tape is not worth drawing below this half span */
-constexpr int MIN_SPAN_DEGREES = 10;
+constexpr int MIN_SPAN_DEGREES = 8;
 
 /** Within this many degrees of the target, the track is on course */
 constexpr long ON_COURSE_DEGREES = 2;
+
+/** The widest turn figure, to size the box once for all values */
+constexpr const char *WIDEST_TURN_TEXT = "180°";
 
 void
 DrawLine(Canvas &canvas, PixelPoint a, PixelPoint b) noexcept
@@ -36,12 +40,12 @@ DrawLine(Canvas &canvas, PixelPoint a, PixelPoint b) noexcept
   canvas.DrawLine(a, b);
 }
 
-/** A filled triangle pointing left or right, its tip at @p tip */
+/** A small filled triangle pointing left or right, its tip at @p tip */
 void
 DrawTurnArrow(Canvas &canvas, PixelPoint tip, bool right) noexcept
 {
-  const int length = Layout::Scale(8);
-  const int half_height = Layout::Scale(5);
+  const int length = Layout::Scale(6);
+  const int half_height = Layout::Scale(4);
   const int back = right ? tip.x - length : tip.x + length;
 
   const BulkPixelPoint arrow[] = {
@@ -90,21 +94,49 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   if (!basic.track_available)
     return;
 
+  const auto target = GetTargetTrack(calculated);
+  if (!target)
+    return;
+
+  canvas.Select(*look.overlay.overlay_font);
+  const int font_height = canvas.GetFontHeight();
+
+  /* the box keeps room on both sides for the turn figure and arrow,
+     so it does not change size when the turn changes side */
   const int pixels_per_degree = std::max(1u, Layout::Scale(4u));
-  const int pad_x = Layout::Scale(8);
-  const int pad_y = Layout::Scale(3);
+  const int pad_x = Layout::Scale(6);
+  const int pad_y = Layout::Scale(1);
+  const int gap = Layout::Scale(4);
+  const int arrow_length = Layout::Scale(6);
+  const int side = gap + int(canvas.CalcTextSize(WIDEST_TURN_TEXT).width)
+    + gap + arrow_length;
 
   /* shrink the span to keep the box inside rc on both sides of the
      centre */
   const int room = std::min(center_x - rc.left, rc.right - center_x)
-    - pad_x - int(Layout::Scale(4));
+    - side - pad_x;
   const int span_degrees = std::min(SPAN_DEGREES, room / pixels_per_degree);
   if (span_degrees < MIN_SPAN_DEGREES)
     return;
 
-  const auto target = GetTargetTrack(calculated);
-  if (!target)
-    return;
+  const int half_width = span_degrees * pixels_per_degree;
+  const int row_bottom = rc.top + font_height + 2 * pad_y;
+  const int baseline = (rc.top + row_bottom) / 2;
+
+  /* opaque, flush with the top edge: the box starts above rc so only
+     its lower corners are rounded */
+  const int corner = Layout::VptScale(8);
+  DrawRoundedLabel(canvas,
+                   {center_x - half_width - side - pad_x, rc.top - corner,
+                    center_x + half_width + side + pad_x + 1,
+                    row_bottom + 1},
+                   0xff, COLOR_WHITE, true);
+
+  DrawLine(canvas, {center_x - half_width, baseline},
+           {center_x + half_width, baseline});
+
+  const int mark = Layout::Scale(3);
+  DrawLine(canvas, {center_x, baseline - mark}, {center_x, baseline + mark});
 
   /* a target beyond the end of the tape stays at that end */
   const double delta = (*target - basic.track).AsDelta().Degrees();
@@ -115,27 +147,8 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   const long degrees = std::lround(delta);
   const bool on_course = std::labs(degrees) <= ON_COURSE_DEGREES;
 
-  canvas.Select(*look.overlay.overlay_font);
-  const int font_height = canvas.GetFontHeight();
-
-  /* layout, top down: text row, then the line with the bar across it */
-  const int bar = Layout::Scale(7);
-  const int half_width = span_degrees * pixels_per_degree;
-  const int text_top = rc.top + int(Layout::Scale(4)) + pad_y;
-  const int baseline = text_top + font_height + int(Layout::Scale(2)) + bar;
-
-  const PixelRect box{center_x - half_width - pad_x, text_top - pad_y,
-                      center_x + half_width + pad_x + 1,
-                      baseline + bar + pad_y + 1};
-  DrawRoundedLabel(canvas, box);
-
-  DrawLine(canvas, {center_x - half_width, baseline},
-           {center_x + half_width, baseline});
-
-  const int mark = Layout::Scale(4);
-  DrawLine(canvas, {center_x, baseline - mark}, {center_x, baseline + mark});
-
-  const int half_bar = Layout::Scale(2);
+  const int half_bar = std::max(1u, Layout::Scale(1u));
+  const int bar = Layout::Scale(5);
   const PixelRect bar_rc{x - half_bar, baseline - bar,
                          x + half_bar + 1, baseline + bar + 1};
   if (on_course) {
@@ -146,20 +159,25 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
 
   canvas.DrawFilledRectangle(bar_rc, look.task.bearing_brush);
 
-  /* above the centre mark: how far to turn, and an arrow on the side
-     to turn to */
+  /* how far to turn, beyond the end of the line on the side to turn
+     to, then an arrow pointing that way */
   char turn_text[16];
   StringFormat(turn_text, sizeof(turn_text), "%ld°", std::labs(degrees));
   const int text_width = canvas.CalcTextSize(turn_text).width;
+  const int text_y = rc.top + pad_y;
+
   canvas.SetTextColor(COLOR_BLACK);
   canvas.SetBackgroundTransparent();
-  canvas.DrawText({center_x - text_width / 2, text_top}, turn_text);
 
-  const bool right = degrees > 0;
-  const int gap = Layout::Scale(4);
-  const int arrow_length = Layout::Scale(8);
-  const int tip_x = right
-    ? center_x + text_width / 2 + gap + arrow_length
-    : center_x - text_width / 2 - gap - arrow_length;
-  DrawTurnArrow(canvas, {tip_x, text_top + font_height / 2}, right);
+  if (degrees > 0) {
+    const int text_x = center_x + half_width + gap;
+    canvas.DrawText({text_x, text_y}, turn_text);
+    DrawTurnArrow(canvas,
+                  {text_x + text_width + gap + arrow_length, baseline},
+                  true);
+  } else {
+    const int text_x = center_x - half_width - gap - text_width;
+    canvas.DrawText({text_x, text_y}, turn_text);
+    DrawTurnArrow(canvas, {text_x - gap - arrow_length, baseline}, false);
+  }
 }

@@ -10,12 +10,12 @@ struct DerivedInfo;
 class Canvas;
 
 /**
- * A horizontal heading tape in a rounded box at the top of the map.
+ * A heading tape in a slim opaque box hanging from the top of the map.
  * A magenta bar on the line marks the optimal cruise track (the
  * bearing to the waypoint when there is no glide solution) relative
  * to the current ground track at the centre mark; a bar beyond the
- * end of the tape is pinned to that end.  Above the centre mark: how
- * many degrees to turn, with an arrow on the side to turn to.  On
+ * end of the line is pinned to that end.  At the end of the line, on
+ * the side to turn to: how many degrees to turn, and an arrow.  On
  * course, the bar is green and the figure goes away.  Nothing is
  * drawn without a task.
  */

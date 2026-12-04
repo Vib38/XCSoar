@@ -66,8 +66,10 @@ MapWindow::DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
                                           CompassRenderer::GetSlotHeight(),
                                           0);
 
-  /* keep the tape clear of the north arrow */
+  /* keep the tape clear of the north arrow; it hangs from the top
+     edge of the HUD, without the padding */
   PixelRect tape_rc = layout.top_right;
+  tape_rc.top = rc.top;
   if (compass_visible)
     tape_rc.right -= 2 * int(CompassRenderer::GetCenterInset());
 

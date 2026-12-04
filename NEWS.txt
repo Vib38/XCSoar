@@ -70,8 +70,8 @@ Version 7.47 - not yet released
     of that value
   - optional heading tape at the top of the map in cruise (Config →
     Map Display → Elements, "Heading tape"): the optimal cruise
-    track as a magenta mark on the line, and above the centre how
-    many degrees to turn with an arrow to that side. The mark turns
+    track as a magenta mark on the line, and at the end of the line,
+    on the side to turn to, how many degrees to turn. The mark turns
     green within 2° of the track to fly. It replaces the optimal
     cruise track arrow
   - add the traffic list to the QuickMenu, beside FLARM Radar
