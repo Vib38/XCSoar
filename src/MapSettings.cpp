@@ -45,7 +45,7 @@ MapSettings::SetDefaults() noexcept
   fade_traffic = true;
   show_thermal_profile = true;
   distance_rings_enabled = false;
-  heading_tape_enabled = false;
+  heading_tape_enabled = true;
   final_glide_bar_mc0_enabled = true;
   final_glide_bar_display_mode = FinalGlideBarDisplayMode::ON;
   vario_bar_enabled = false;

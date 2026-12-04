@@ -354,7 +354,6 @@ protected:
   void PublishFrameProjection() noexcept;
 #endif
 
-  void DrawBestCruiseTrack(Canvas &canvas, PixelPoint aircraft_pos) const noexcept;
   void DrawTrackBearing(Canvas &canvas,
                         PixelPoint aircraft_pos, bool circling) const noexcept;
   void DrawCompass(Canvas &canvas, const PixelRect &rc) const noexcept;

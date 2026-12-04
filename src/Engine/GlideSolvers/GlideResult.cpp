@@ -35,7 +35,7 @@ GlideResult::CalcCruiseBearing() noexcept
   if (!IsOk())
     return;
 
-  cruise_track_bearing = vector.bearing;
+  cruise_track_bearing = cruise_heading = vector.bearing;
   if (effective_wind_speed <= 0)
     return;
 
@@ -43,8 +43,10 @@ GlideResult::CalcCruiseBearing() noexcept
   if (sintheta == 0)
     return;
 
-  cruise_track_bearing -=
-    Angle::asin(sintheta * effective_wind_speed / v_opt).Half();
+  const Angle correction =
+    Angle::asin(sintheta * effective_wind_speed / v_opt);
+  cruise_heading -= correction;
+  cruise_track_bearing -= correction.Half();
 }
 
 void

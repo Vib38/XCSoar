@@ -68,12 +68,12 @@ Version 7.47 - not yet released
   - turn the Thermal average InfoBox orange when the climb is at or
     below the risk MacCready, and red when it is below two thirds
     of that value
-  - optional heading tape at the top of the map in cruise (Config →
-    Map Display → Elements, "Heading tape"): the optimal cruise
-    track as a magenta mark on the line, and at the end of the line,
-    on the side to turn to, how many degrees to turn. The mark turns
-    green within 3° of the track to fly. It replaces the optimal
-    cruise track arrow
+  - replace the optimal cruise track arrow with a heading tape at
+    the top of the map in cruise (Config → Map Display → Elements,
+    "Heading tape"): the heading to hold as a magenta mark on the
+    line, and at the end of the line, on the side to turn to, how
+    many degrees to turn. The mark turns green within 3° of the
+    heading to hold
   - add the traffic list to the QuickMenu, beside FLARM Radar
   - fix the progress dialog staying on the light splash colours
     when Dark mode is on

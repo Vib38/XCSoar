@@ -4,7 +4,6 @@
 #include "MapWindow.hpp"
 #include "MapHudLayout.hpp"
 #include "Look/MapLook.hpp"
-#include "Renderer/BestCruiseArrowRenderer.hpp"
 #include "Renderer/CompassRenderer.hpp"
 #include "Renderer/HeadingTapeRenderer.hpp"
 #include "Renderer/TrackLineRenderer.hpp"
@@ -40,24 +39,10 @@ MapWindow::DrawCompass(Canvas &canvas, const PixelRect &rc) const noexcept
 }
 
 void
-MapWindow::DrawBestCruiseTrack(Canvas &canvas,
-                               const PixelPoint aircraft_pos) const noexcept
-{
-  /* the heading tape shows the optimal cruise track instead */
-  if (GetMapSettings().heading_tape_enabled)
-    return;
-
-  if (Basic().location_available)
-    BestCruiseArrowRenderer::Draw(canvas, look.task,
-                                  render_projection.GetScreenAngle(),
-                                  aircraft_pos, Calculated());
-}
-
-void
 MapWindow::DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
                            const PixelPoint aircraft_pos) const noexcept
 {
-  /* cruise navigation only, like the optimal cruise track arrow */
+  /* cruise navigation only */
   if (!GetMapSettings().heading_tape_enabled || IsPanning() ||
       Calculated().circling)
     return;

@@ -11,13 +11,13 @@ class Canvas;
 
 /**
  * A heading tape in a slim opaque box hanging from the top of the map.
- * A magenta bar on the line marks the optimal cruise track (the
- * bearing to the waypoint when there is no glide solution) relative
- * to the current ground track at the centre mark; a bar beyond the
- * end of the line is pinned to that end.  At the end of the line, on
- * the side to turn to: how many degrees to turn, and an arrow.  On
- * course, the bar is green and the figure goes away.  Nothing is
- * drawn without a task.  Light grey box, graduations every 5 degrees.
+ * The centre mark is the current heading; a magenta bar on the line
+ * marks the heading to hold (GlideResult::cruise_heading), pinned to
+ * the end of the line when beyond it.  At the end of the line, on the
+ * side to turn to: how many degrees to turn, and an arrow.  On course,
+ * the bar is green and the figure goes away.  Nothing is drawn
+ * without a task and a glide solution.  Without a compass, the
+ * current heading is estimated from the track and the wind.
  */
 namespace HeadingTapeRenderer {
 

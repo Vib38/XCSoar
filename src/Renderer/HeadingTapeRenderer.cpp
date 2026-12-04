@@ -29,7 +29,7 @@ constexpr int SPAN_DEGREES = 15;
 constexpr int MIN_SPAN_DEGREES = 8;
 
 /**
- * The track becomes on course within this many degrees of the
+ * The heading is on course within this many degrees of the
  * target, and stays on course until it is more than
  * #OFF_COURSE_DEGREES away, so the green mark does not flicker in
  * turbulent air.
@@ -73,27 +73,23 @@ DrawTurnArrow(Canvas &canvas, PixelPoint tip, bool right) noexcept
 }
 
 /**
- * The track to fly: the optimal cruise track, or the bearing to the
- * waypoint when there is no glide solution.
+ * The heading to hold: the cruise heading of the glide solution,
+ * which compensates both the wind in cruise and the drift while
+ * circling.
  */
 [[gnu::pure]]
 std::optional<Angle>
-GetTargetTrack(const DerivedInfo &calculated) noexcept
+GetTargetHeading(const DerivedInfo &calculated) noexcept
 {
   const TaskStats &task_stats = calculated.task_stats;
   if (!task_stats.task_valid)
     return std::nullopt;
 
   const GlideResult &solution = task_stats.current_leg.solution_remaining;
-  if (solution.IsOk() && solution.vector.distance >= 0.01)
-    return solution.cruise_track_bearing;
+  if (!solution.IsOk() || solution.vector.distance < 0.01)
+    return std::nullopt;
 
-  const GeoVector &vector_remaining =
-    task_stats.current_leg.vector_remaining;
-  if (vector_remaining.IsValid() && vector_remaining.distance > 10)
-    return vector_remaining.bearing;
-
-  return std::nullopt;
+  return solution.cruise_heading;
 }
 
 } // anonymous namespace
@@ -105,10 +101,10 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                           const DerivedInfo &calculated,
                           bool &on_course) noexcept
 {
-  if (!basic.track_available)
+  if (!basic.attitude.heading_available)
     return;
 
-  const auto target = GetTargetTrack(calculated);
+  const auto target = GetTargetHeading(calculated);
   if (!target)
     return;
 
@@ -163,7 +159,8 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   }
 
   /* a target beyond the end of the tape stays at that end */
-  const double delta = (*target - basic.track).AsDelta().Degrees();
+  const double delta =
+    (*target - basic.attitude.heading).AsDelta().Degrees();
   const double pinned = std::clamp(delta, -double(span_degrees),
                                    double(span_degrees));
   const int x = center_x + int(std::lround(pinned * pixels_per_degree));

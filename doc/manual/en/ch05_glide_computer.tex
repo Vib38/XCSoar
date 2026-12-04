@@ -726,14 +726,15 @@ adjusted by the pilot.  This is due to changes in \emph{task distance
 achieved} and \emph{task distance remaining} when such events occur.
 
 
-\section{Optimal cruise track}
+\section{Optimal cruise heading}
 
 In order to help reduce the cross-track error when flying between
-non-final waypoints, XCSoar calculates an adjustment to the cruise
-track, called the `optimal cruise track'.  This track is adjusted so
-that it compensates for the wind drift incurred when circling, and as
-such it needs to estimate the proportion of time spent circling
-according to classical MacCready theory.
+waypoints, XCSoar calculates the heading to hold in cruise, called the
+`optimal cruise heading'.  This heading is adjusted so that it
+compensates both for the wind during cruise and for the wind drift
+incurred when circling, and as such it needs to estimate the
+proportion of time spent circling according to classical MacCready
+theory.
 
 \begin{center}
 \begin{maxipage}
@@ -743,51 +744,35 @@ according to classical MacCready theory.
 \end{maxipage}
 \end{center}
 
-The optimal cruise track is displayed on the map area as a large
-translucent magenta arrow, and it recommends the glider steers so that
-the glider's track is lined up with the arrow during cruise.  For
-example, if the display is oriented `Track-Up', then steer so the
-arrow points directly up.
+Commonly, when cruising between thermals, glide navigation systems
+direct the glider to steer so that the glider's track points directly
+at the target.  Ideally, the glider's track is collinear with the line
+from the previous to next waypoint, such that the cross-track error is
+small and hence the glider travels the minimum distance between
+waypoints.  However, because the glider usually has to stop cruising
+in order to climb in lift, whilst circling the glider drifts downwind
+and therefore the cross-track error can increase.  After several
+cycles of cruise-climb, the overall track becomes curved.  Holding the
+optimal cruise heading makes up in cruise for the drift while
+circling, so the glider stays on the line.  In final glide, when no
+circling is needed, it is the plain wind correction.
 
-The heading tape (Config $\rightarrow$ Map Display $\rightarrow$
-Elements, ``Heading tape'', section~\ref{sec:map-elements}) replaces
-the arrow with a slim grey box hanging from the top edge of the map,
-holding a short line graduated every 5°.  The centre mark of the line
-is the current track.  A magenta mark on the line is the optimal
-cruise track, or the bearing to the waypoint when there is no glide
-solution.  At the end of the line, on the side to turn to, a figure
-and an arrow give how many degrees to turn.  Steer so that the magenta
-mark sits on the centre mark: within 3° it turns green and the figure
-goes away.  It stays green until the track is more than 5° off, so
-that it does not flicker in turbulent air.  A mark beyond the end of
-the line stays at that end.  Without a task, nothing is drawn.  Like
-the arrow, the tape is hidden while circling.
+The optimal cruise heading is shown on the heading tape (Config
+$\rightarrow$ Map Display $\rightarrow$ Elements, ``Heading tape'',
+section~\ref{sec:map-elements}), a slim grey box hanging from the top
+edge of the map, holding a short line graduated every 5°.  The centre
+mark of the line is the current heading.  A magenta mark on the line
+is the heading to hold.  At the end of the line, on the side to turn
+to, a figure and an arrow give how many degrees to turn.  Steer so
+that the magenta mark sits on the centre mark: within 3° it turns
+green and the figure goes away.  It stays green until the heading is
+more than 5° off, so that it does not flicker in turbulent air.  A
+mark beyond the end of the line stays at that end.
 
-The glide computer accounts for wind drift during circling to provide
-an `optimal cruise track' vector, which indicates the track the glider
-should follow during cruise such that it will arrive at the waypoint
-in minimum time.  This vector is displayed on the map as an arrow.
-When the wind is negligible, or when the computer is in final glide
-mode, this arrow will point along the black line that indicates the
-track to the next waypoint.
-
-The calculation and display of optimal cruise track is a unique
-feature of XCSoar.  Commonly, when cruising between thermals, glide
-navigation systems direct the glider to steer so that the glider's
-track points directly at the target.  Ideally, the glider's track is
-collinear with the line from the previous to next waypoint, such that
-the cross-track error is small and hence the glider travels the
-minimum distance between waypoints.
-
-However, because the glider usually has to stop cruising in order to
-climb in lift, whilst circling the glider drifts downwind and
-therefore the cross track error can increase.  After several cycles of
-cruise-climb, the overall track becomes curved.
-%
-%{\it DIAGRAM SHOWING CRUISE TRACK NOT ADJUSTED FOR WIND}
-
-For the case where the final waypoint is active and one is above final
-glide, circling is not necessary so this simple scheme is optimal.
+The tape is hidden while circling, and when there is no task.
+Without a compass, the current heading is estimated from the ground
+track and the wind, so the tape is only as accurate as the wind
+estimate.
 
 
 \section{Auto MacCready}\label{sec:auto-maccready}

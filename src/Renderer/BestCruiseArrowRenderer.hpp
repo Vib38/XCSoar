@@ -4,11 +4,6 @@
 #pragma once
 
 struct BulkPixelPoint;
-struct PixelPoint;
-class Canvas;
-struct TaskLook;
-class Angle;
-struct DerivedInfo;
 
 namespace BestCruiseArrowRenderer
 {
@@ -21,10 +16,4 @@ namespace BestCruiseArrowRenderer
 
   [[nodiscard]] int YOffsetForRadius(unsigned radius_from_center,
                                      int scale) noexcept;
-
-  void Draw(Canvas &canvas, const TaskLook &look, const Angle screen_angle,
-            Angle best_cruise_angle, PixelPoint pos);
-
-  void Draw(Canvas &canvas, const TaskLook &look, const Angle screen_angle,
-            PixelPoint pos, const DerivedInfo &calculated);
 }
