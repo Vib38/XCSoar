@@ -73,23 +73,40 @@ DrawTurnArrow(Canvas &canvas, PixelPoint tip, bool right) noexcept
 }
 
 /**
- * The heading to hold: the cruise heading of the glide solution,
- * which compensates both the wind in cruise and the drift while
- * circling.
+ * The heading to hold so that the ground track points at the active
+ * task point: its bearing, corrected for the current wind at the
+ * current true airspeed (measured, or estimated by XCSoar).
  */
 [[gnu::pure]]
 std::optional<Angle>
-GetTargetHeading(const DerivedInfo &calculated) noexcept
+GetTargetHeading(const NMEAInfo &basic,
+                 const DerivedInfo &calculated) noexcept
 {
   const TaskStats &task_stats = calculated.task_stats;
   if (!task_stats.task_valid)
     return std::nullopt;
 
-  const GlideResult &solution = task_stats.current_leg.solution_remaining;
-  if (!solution.IsOk() || solution.vector.distance < 0.01)
+  const GeoVector &vector_remaining =
+    task_stats.current_leg.vector_remaining;
+  if (!vector_remaining.IsValid() || vector_remaining.distance < 10)
     return std::nullopt;
 
-  return solution.cruise_heading;
+  const Angle bearing = vector_remaining.bearing;
+  const SpeedVector wind = calculated.GetWindOrZero();
+  if (wind.norm <= 0)
+    return bearing;
+
+  if (!basic.airspeed_available || basic.true_airspeed <= 0)
+    return std::nullopt;
+
+  /* the wind triangle; no heading can hold the track in a wind
+     faster than the glider */
+  const double sin_correction =
+    (wind.bearing - bearing).sin() * wind.norm / basic.true_airspeed;
+  if (std::fabs(sin_correction) >= 1)
+    return std::nullopt;
+
+  return bearing + Angle::asin(sin_correction);
 }
 
 } // anonymous namespace
@@ -104,7 +121,7 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   if (!basic.attitude.heading_available)
     return;
 
-  const auto target = GetTargetHeading(calculated);
+  const auto target = GetTargetHeading(basic, calculated);
   if (!target)
     return;
 

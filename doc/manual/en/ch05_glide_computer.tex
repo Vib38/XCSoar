@@ -726,53 +726,32 @@ adjusted by the pilot.  This is due to changes in \emph{task distance
 achieved} and \emph{task distance remaining} when such events occur.
 
 
-\section{Optimal cruise heading}
+\section{Heading tape}
 
-In order to help reduce the cross-track error when flying between
-waypoints, XCSoar calculates the heading to hold in cruise, called the
-`optimal cruise heading'.  This heading is adjusted so that it
-compensates both for the wind during cruise and for the wind drift
-incurred when circling, and as such it needs to estimate the
-proportion of time spent circling according to classical MacCready
-theory.
+In cruise, the heading tape (Config $\rightarrow$ Map Display
+$\rightarrow$ Elements, ``Heading tape'',
+section~\ref{sec:map-elements}) shows the heading to hold so that the
+glider's ground track points at the active waypoint.  It is the
+bearing to the waypoint, corrected for the current wind at the current
+airspeed.  It makes no allowance for the drift in future thermals:
+after a climb, the tape points from where the glider has drifted to.
 
-\begin{center}
-\begin{maxipage}
-\centering
-\def\svgwidth{0.8\linewidth}
-\includegraphics[angle=0,width=0.8\linewidth,keepaspectratio='true']{figures/figure_optimal_cruise.pdf}
-\end{maxipage}
-\end{center}
-
-Commonly, when cruising between thermals, glide navigation systems
-direct the glider to steer so that the glider's track points directly
-at the target.  Ideally, the glider's track is collinear with the line
-from the previous to next waypoint, such that the cross-track error is
-small and hence the glider travels the minimum distance between
-waypoints.  However, because the glider usually has to stop cruising
-in order to climb in lift, whilst circling the glider drifts downwind
-and therefore the cross-track error can increase.  After several
-cycles of cruise-climb, the overall track becomes curved.  Holding the
-optimal cruise heading makes up in cruise for the drift while
-circling, so the glider stays on the line.  In final glide, when no
-circling is needed, it is the plain wind correction.
-
-The optimal cruise heading is shown on the heading tape (Config
-$\rightarrow$ Map Display $\rightarrow$ Elements, ``Heading tape'',
-section~\ref{sec:map-elements}), a slim grey box hanging from the top
-edge of the map, holding a short line graduated every 5°.  The centre
-mark of the line is the current heading.  A magenta mark on the line
-is the heading to hold.  At the end of the line, on the side to turn
-to, a figure and an arrow give how many degrees to turn.  Steer so
-that the magenta mark sits on the centre mark: within 3° it turns
-green and the figure goes away.  It stays green until the heading is
-more than 5° off, so that it does not flicker in turbulent air.  A
-mark beyond the end of the line stays at that end.
+The tape is a slim grey box hanging from the top edge of the map,
+holding a short line graduated every 5°.  The centre mark of the line
+is the current heading.  A magenta mark on the line is the heading to
+hold.  At the end of the line, on the side to turn to, a figure and an
+arrow give how many degrees to turn.  Steer so that the magenta mark
+sits on the centre mark: within 3° it turns green and the figure goes
+away.  It stays green until the heading is more than 5° off, so that
+it does not flicker in turbulent air.  A mark beyond the end of the
+line stays at that end.
 
 The tape is hidden while circling, and when there is no task.
 Without a compass, the current heading is estimated from the ground
-track and the wind, so the tape is only as accurate as the wind
-estimate.
+track and the wind, and without an airspeed sensor the airspeed is
+estimated too, so the tape is only as accurate as the wind estimate.
+When the wind is stronger than the glider's airspeed, no heading can
+hold the track and the tape is hidden.
 
 
 \section{Auto MacCready}\label{sec:auto-maccready}

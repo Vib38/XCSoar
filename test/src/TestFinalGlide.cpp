@@ -136,13 +136,6 @@ TestGlide() noexcept
   const double crab_left  = left.cruise_track_bearing.AsDelta().Degrees();
   ok1(std::fabs(crab_right) > 1 && std::fabs(crab_right + crab_left) < 0.05);
   ok1(std::fabs(head0.cruise_track_bearing.AsDelta().Degrees()) < 0.05);
-
-  /* in final glide the heading is the plain wind correction, into
-     the wind, and twice the track offset */
-  const double heading_right = cross0.cruise_heading.AsDelta().Degrees();
-  ok1(heading_right * crab_right > 0);
-  ok1(std::fabs(heading_right - 2 * crab_right) < 0.05);
-  ok1(std::fabs(head0.cruise_heading.AsDelta().Degrees()) < 0.05);
   ok1(equals(left.height_glide, cross0.height_glide));
 
   const double need = calm0.height_glide;
@@ -616,7 +609,7 @@ TestStrategies() noexcept
 int
 main()
 {
-  plan_tests(114 + 7 + 4 + 17 + 11 + 3);
+  plan_tests(114 + 7 + 4 + 17 + 11);
 
   settings.SetDefaults();
   TestGlide();

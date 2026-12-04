@@ -101,16 +101,6 @@ struct GlideResult {
   Angle cruise_track_bearing;
 
   /**
-   * Heading to hold in cruise to stay on the line to the target: the
-   * full wind correction angle, with the wind scaled for the drift
-   * while circling (see #effective_wind_speed).  In final glide this
-   * is the plain wind correction.
-   *
-   * This attribute is only valid when validity==OK.
-   */
-  Angle cruise_heading;
-
-  /**
    * Total height to be climbed [m relative].
    */
   double height_climb;
@@ -308,8 +298,8 @@ struct GlideResult {
 
 private:
   /**
-   * Calculate cruise track bearing and heading from internal
-   * variables.  This is expensive so is only done on demand.
+   * Calculate cruise track bearing from internal variables.
+   * This is expensive so is only done on demand.
    */
   void CalcCruiseBearing() noexcept;
 };
