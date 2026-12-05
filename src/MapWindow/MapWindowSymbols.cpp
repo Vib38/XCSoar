@@ -10,6 +10,8 @@
 #include "Renderer/TurnBackMarkerRenderer.hpp"
 #include "Renderer/WindArrowRenderer.hpp"
 
+#include <algorithm>
+
 void
 MapWindow::DrawWind(Canvas &canvas, const PixelPoint &Start,
                     const PixelRect &rc) const noexcept
@@ -52,9 +54,10 @@ MapWindow::DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
                                           0);
 
   /* keep the tape clear of the north arrow; it hangs from the top
-     edge of the HUD, without the padding */
+     edge of the HUD, without the padding, and never above the safe
+     area, where a camera cutout could hide it */
   PixelRect tape_rc = layout.top_right;
-  tape_rc.top = rc.top;
+  tape_rc.top = std::max(rc.top, int(safe_area_top));
   if (compass_visible)
     tape_rc.right -= 2 * int(CompassRenderer::GetCenterInset());
 

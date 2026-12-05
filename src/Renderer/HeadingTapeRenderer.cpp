@@ -128,27 +128,44 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   canvas.Select(*look.overlay.overlay_font);
   const int font_height = canvas.GetFontHeight();
 
-  /* the box keeps room on both sides for the turn figure and arrow,
-     so it does not change size when the turn changes side */
   const int pad_x = Layout::Scale(6);
   const int pad_y = Layout::Scale(1);
   const int gap = Layout::Scale(4);
   const int arrow_length = Layout::Scale(6);
+  const int bar = Layout::Scale(5);
+  const int nominal_scale = Layout::Scale(3);
+
+  /* one row when the line fits at full scale with room on both sides
+     for the turn figure and arrow, so the box does not change size
+     when the turn changes side; otherwise (narrow portrait screens)
+     the figure goes below the line, which then uses the whole width */
+  const int room = std::min(center_x - rc.left, rc.right - center_x)
+    - pad_x;
   const int side = gap + int(canvas.CalcTextSize(WIDEST_TURN_TEXT).width)
     + gap + arrow_length;
+  const bool one_row = room - side >= SPAN_DEGREES * nominal_scale;
 
   /* the line always covers SPAN_DEGREES each side; on a narrow
      screen the scale shrinks to keep the box inside rc */
-  const int room = std::min(center_x - rc.left, rc.right - center_x)
-    - side - pad_x;
-  const double pixels_per_degree =
-    std::min(double(Layout::Scale(3u)), double(room) / SPAN_DEGREES);
+  const double pixels_per_degree = one_row
+    ? double(nominal_scale)
+    : std::min(double(nominal_scale), double(room) / SPAN_DEGREES);
   if (pixels_per_degree < MIN_PIXELS_PER_DEGREE)
     return;
 
   const int half_width = int(std::lround(SPAN_DEGREES * pixels_per_degree));
-  const int row_bottom = rc.top + font_height + 2 * pad_y;
-  const int baseline = (rc.top + row_bottom) / 2;
+  const int half_box = half_width + (one_row ? side : 0) + pad_x;
+
+  int baseline, text_y, row_bottom;
+  if (one_row) {
+    text_y = rc.top + pad_y;
+    row_bottom = rc.top + font_height + 2 * pad_y;
+    baseline = (rc.top + row_bottom) / 2;
+  } else {
+    baseline = rc.top + pad_y + bar + int(Layout::Scale(1));
+    text_y = baseline + bar + int(Layout::Scale(1));
+    row_bottom = text_y + font_height + pad_y;
+  }
 
   /* opaque, flush with the top edge: the box starts above rc so only
      its lower corners are rounded; a thin grey outline instead of a
@@ -156,10 +173,8 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   const int corner = Layout::VptScale(8);
   canvas.Select(Pen(1, IsDithered() ? COLOR_BLACK : COLOR_GRAY));
   canvas.Select(Brush(IsDithered() ? COLOR_WHITE : BOX_COLOR));
-  canvas.DrawRoundRectangle({center_x - half_width - side - pad_x,
-                             rc.top - corner,
-                             center_x + half_width + side + pad_x + 1,
-                             row_bottom + 1},
+  canvas.DrawRoundRectangle({center_x - half_box, rc.top - corner,
+                             center_x + half_box + 1, row_bottom + 1},
                             PixelSize{unsigned(corner)});
 
   DrawLine(canvas, {center_x - half_width, baseline},
@@ -188,7 +203,6 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
 
   const int mark = Layout::Scale(3);
   const int half_bar = std::max(1u, Layout::Scale(1u));
-  const int bar = Layout::Scale(5);
 
   if (on_course) {
     /* the bar sits on the centre mark: draw them as one thicker
@@ -206,25 +220,34 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                               x + half_bar + 1, baseline + bar + 1},
                              look.task.bearing_brush);
 
-  /* how far to turn, beyond the end of the line on the side to turn
-     to, then an arrow pointing that way */
+  /* how far to turn, and an arrow pointing that way: beyond the end
+     of the line on the side to turn to, or centred below it */
   char turn_text[16];
   StringFormat(turn_text, sizeof(turn_text), "%ld°", std::labs(degrees));
   const int text_width = canvas.CalcTextSize(turn_text).width;
-  const int text_y = rc.top + pad_y;
+  const bool right = degrees > 0;
+
+  int text_x;
+  if (one_row)
+    text_x = right
+      ? center_x + half_width + gap
+      : center_x - half_width - gap - text_width;
+  else
+    /* centre the figure and its arrow together */
+    text_x = right
+      ? center_x - (text_width + gap + arrow_length) / 2
+      : center_x - (text_width + gap + arrow_length) / 2
+        + gap + arrow_length;
 
   canvas.SetTextColor(COLOR_BLACK);
   canvas.SetBackgroundTransparent();
+  canvas.DrawText({text_x, text_y}, turn_text);
 
-  if (degrees > 0) {
-    const int text_x = center_x + half_width + gap;
-    canvas.DrawText({text_x, text_y}, turn_text);
+  const int arrow_y = text_y + font_height / 2;
+  if (right)
     DrawTurnArrow(canvas,
-                  {text_x + text_width + gap + arrow_length, baseline},
+                  {text_x + text_width + gap + arrow_length, arrow_y},
                   true);
-  } else {
-    const int text_x = center_x - half_width - gap - text_width;
-    canvas.DrawText({text_x, text_y}, turn_text);
-    DrawTurnArrow(canvas, {text_x - gap - arrow_length, baseline}, false);
-  }
+  else
+    DrawTurnArrow(canvas, {text_x - gap - arrow_length, arrow_y}, false);
 }

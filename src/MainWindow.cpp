@@ -619,6 +619,8 @@ MainWindow::LayoutMapArea() noexcept
                      unsigned(std::max(0, hud_rc.top - map_rc.top)),
                      unsigned(std::max(0, map_rc.right - hud_rc.right)),
                      unsigned(std::max(0, map_rc.bottom - hud_rc.bottom)));
+  map->SetSafeAreaTop(unsigned(std::max(0,
+                                        GetSafeAreaRect().top - map_rc.top)));
 }
 
 void

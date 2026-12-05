@@ -182,6 +182,14 @@ protected:
   unsigned hud_margin_left = 0, hud_margin_top = 0;
   unsigned hud_margin_right = 0, hud_margin_bottom = 0;
 
+  /**
+   * Distance from the top of the window to the top of the safe area
+   * (status bar, display cutout).  Unlike #hud_margin_top, it does
+   * not depend on the InfoBox area stretch setting.  The heading tape
+   * hangs from it, so that a camera cutout cannot hide it.
+   */
+  unsigned safe_area_top = 0;
+
 #ifndef ENABLE_OPENGL
   /**
    * Tracks whether the buffer canvas contains valid data.  We use
@@ -246,6 +254,11 @@ public:
    */
   virtual void SetHudMargins(unsigned left, unsigned top,
                              unsigned right, unsigned bottom) noexcept;
+
+  /**
+   * @see #safe_area_top
+   */
+  void SetSafeAreaTop(unsigned top) noexcept;
 
   /**
    * The part of the given rectangle in which the HUD elements
