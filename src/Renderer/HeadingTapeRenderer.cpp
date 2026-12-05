@@ -25,8 +25,8 @@ namespace {
 /** Degrees shown on each side of the centre mark */
 constexpr int SPAN_DEGREES = 30;
 
-/** The tape is not worth drawing below this half span */
-constexpr int MIN_SPAN_DEGREES = 8;
+/** The tape is not worth drawing below this scale */
+constexpr double MIN_PIXELS_PER_DEGREE = 1.5;
 
 /**
  * The heading is on course within this many degrees of the
@@ -130,7 +130,6 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
 
   /* the box keeps room on both sides for the turn figure and arrow,
      so it does not change size when the turn changes side */
-  const int pixels_per_degree = std::max(1u, Layout::Scale(3u));
   const int pad_x = Layout::Scale(6);
   const int pad_y = Layout::Scale(1);
   const int gap = Layout::Scale(4);
@@ -138,15 +137,16 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   const int side = gap + int(canvas.CalcTextSize(WIDEST_TURN_TEXT).width)
     + gap + arrow_length;
 
-  /* shrink the span to keep the box inside rc on both sides of the
-     centre */
+  /* the line always covers SPAN_DEGREES each side; on a narrow
+     screen the scale shrinks to keep the box inside rc */
   const int room = std::min(center_x - rc.left, rc.right - center_x)
     - side - pad_x;
-  const int span_degrees = std::min(SPAN_DEGREES, room / pixels_per_degree);
-  if (span_degrees < MIN_SPAN_DEGREES)
+  const double pixels_per_degree =
+    std::min(double(Layout::Scale(3u)), double(room) / SPAN_DEGREES);
+  if (pixels_per_degree < MIN_PIXELS_PER_DEGREE)
     return;
 
-  const int half_width = span_degrees * pixels_per_degree;
+  const int half_width = int(std::lround(SPAN_DEGREES * pixels_per_degree));
   const int row_bottom = rc.top + font_height + 2 * pad_y;
   const int baseline = (rc.top + row_bottom) / 2;
 
@@ -167,8 +167,8 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
 
   /* graduations below the line, every 5 degrees */
   const int tick = Layout::Scale(2);
-  for (int d = TICK_DEGREES; d <= span_degrees; d += TICK_DEGREES) {
-    const int dx = d * pixels_per_degree;
+  for (int d = TICK_DEGREES; d <= SPAN_DEGREES; d += TICK_DEGREES) {
+    const int dx = int(std::lround(d * pixels_per_degree));
     DrawLine(canvas, {center_x - dx, baseline},
              {center_x - dx, baseline + tick});
     DrawLine(canvas, {center_x + dx, baseline},
@@ -178,8 +178,8 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   /* a target beyond the end of the tape stays at that end */
   const double delta =
     (*target - basic.attitude.heading).AsDelta().Degrees();
-  const double pinned = std::clamp(delta, -double(span_degrees),
-                                   double(span_degrees));
+  const double pinned = std::clamp(delta, -double(SPAN_DEGREES),
+                                   double(SPAN_DEGREES));
   const int x = center_x + int(std::lround(pinned * pixels_per_degree));
 
   const long degrees = std::lround(delta);
