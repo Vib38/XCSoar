@@ -56,12 +56,12 @@ jobs:
       - name: Build
         run: |
           make -j$(nproc) TARGET=ANDROIDAARCH64 DEBUG=n TESTING=y \
-            SEED_DIR=/tmp/seed output/ANDROID/bin/XCSoar.apk
+            SEED_DIR=/tmp/seed output/ANDROID/bin/XCSoar-debug.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: XCSoar-heading-tape
-          path: output/ANDROID/bin/XCSoar.apk
+          path: output/ANDROID/bin/XCSoar-debug.apk
           retention-days: 7
 
       # artifacts are not reachable from the session that re-signs the
@@ -72,5 +72,5 @@ jobs:
           name: Heading tape test APK
           prerelease: true
           target_commitish: ${{ github.event.pull_request.head.sha || github.sha }}
-          files: output/ANDROID/bin/XCSoar.apk
+          files: output/ANDROID/bin/XCSoar-debug.apk
           body: Side-by-side test build (org.xcsoar.testing) with the Alps data seeded. Not for release.
