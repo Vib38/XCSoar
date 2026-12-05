@@ -1,0 +1,62 @@
+# Test APK for the heading tape: installs next to the regular XCSoar
+# (package org.xcsoar.testing, own data directory) and seeds the Alps
+# map, waypoints and airspace on first launch.  The pilot profile is
+# added to assets/seed afterwards, outside CI, and the APK re-signed.
+
+name: Test APK
+
+on:
+  push:
+    branches: [heading-tape-apk]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    steps:
+      - name: Install checkout dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates \
+            rsync openssh-client zstd
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Mark git directory as safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install dependencies
+        run: |
+          ./ide/provisioning/install-debian-packages.sh UPDATE
+          ./ide/provisioning/install-debian-packages.sh BASE
+          ./ide/provisioning/install-debian-packages.sh LINUX
+          ./ide/provisioning/install-debian-packages.sh ARM
+          ./ide/provisioning/install-debian-packages.sh LLVM
+          ./ide/provisioning/install-debian-packages.sh ANDROID
+          ./ide/provisioning/install-android-tools.sh NDK
+          ./ide/provisioning/install-android-tools.sh SDK
+          ./ide/provisioning/install-android-tools.sh BUNDLETOOL
+          ./ide/provisioning/install-debian-packages.sh CLEAN
+
+      - name: Seed data
+        run: |
+          git clone --depth 1 https://github.com/stefanix/XCSoarAlps.git /tmp/alps
+          mkdir -p /tmp/seed
+          cp /tmp/alps/XCSoarData/ALPS_HighRes.xcm \
+             /tmp/alps/XCSoarData/waypoints_alps.cup \
+             /tmp/alps/XCSoarData/airspace_openaip_alps.txt /tmp/seed/
+          ls -l /tmp/seed
+
+      - name: Build
+        run: |
+          make -j$(nproc) TARGET=ANDROIDAARCH64 DEBUG=n TESTING=y \
+            SEED_DIR=/tmp/seed output/ANDROID/bin/XCSoar.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XCSoar-heading-tape
+          path: output/ANDROID/bin/XCSoar.apk
+          retention-days: 7

@@ -106,6 +106,8 @@ public class XCSoar extends Activity implements PermissionManager {
       return;
     }
 
+    SeedData.copy(this);
+
     mainHandler = new Handler(Looper.getMainLooper());
 
     /* Retry starting the foreground service when location or

@@ -280,8 +280,10 @@ FindDataPaths() noexcept
                           path.c_str(),
                           writable ? "" : " (not accessible)");
 
-      if (writable)
-        /* the "legacy" external storage directory is writable (either
+      if (writable && false)
+        /* test build: never touch the shared directory used by the
+           regular XCSoar app.
+           the "legacy" external storage directory is writable (either
            because this is Android 10 or older, or because the
            "preserveLegacyExternalStorage" is still in effect) - we
            can use it */

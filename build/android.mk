@@ -617,7 +617,7 @@ endif
 $(BUNDLE_CONFIG): | $(NO_ARCH_OUTPUT_DIR)/dirstamp
 	@$(NQ)echo "  GEN     $@"
 	$(Q)printf '%s\n' \
-		'{ "compression": { "uncompressedGlob": ["**/*.ogg"] } }' > $@
+		'{ "compression": { "uncompressedGlob": ["**/*.ogg", "assets/**"] } }' > $@
 
 $(BUNDLE_BUILD_DIR)/base.zip: $(PROTOBUF_OUT_DIR)/dirstamp $(NO_ARCH_OUTPUT_DIR)/classes.dex $(ANDROID_LIB_BUILD) | $(BUNDLE_BUILD_DIR)/dirstamp
 	@$(NQ)echo "  ZIP     $(notdir $@)"
@@ -632,6 +632,11 @@ $(BUNDLE_BUILD_DIR)/base.zip: $(PROTOBUF_OUT_DIR)/dirstamp $(NO_ARCH_OUTPUT_DIR)
 		cp $(PROTOBUF_OUT_DIR)/AndroidManifest.xml $(ANDROID_BUNDLE_BASE)/manifest/
 	$(Q)mkdir -p $(ANDROID_BUNDLE_BASE)/dex && \
 		cp $(NO_ARCH_OUTPUT_DIR)/classes.dex $(ANDROID_BUNDLE_BASE)/dex/
+	$(Q)rm -rf $(ANDROID_BUNDLE_BASE)/assets
+	$(Q)if [ -n "$(SEED_DIR)" ]; then \
+		mkdir -p $(ANDROID_BUNDLE_BASE)/assets/seed && \
+		cp $(SEED_DIR)/* $(ANDROID_BUNDLE_BASE)/assets/seed/; \
+	fi
 	$(Q)cd $(ANDROID_BUNDLE_BASE) && $(ZIP) -r $(abspath $@) . --exclude "*/dirstamp"
 
 $(BUNDLE_BUILD_DIR)/unsigned.aab: $(BUNDLE_BUILD_DIR)/base.zip $(BUNDLE_CONFIG)
