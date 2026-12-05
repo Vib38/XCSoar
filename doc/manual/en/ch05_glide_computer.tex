@@ -730,28 +730,22 @@ achieved} and \emph{task distance remaining} when such events occur.
 
 In cruise, the heading tape (Config $\rightarrow$ Map Display
 $\rightarrow$ Elements, ``Heading tape'',
-section~\ref{sec:map-elements}) shows the heading to hold so that the
-glider's ground track points at the active waypoint.  It is the
-bearing to the waypoint, corrected for the current wind at the current
-airspeed.  It makes no allowance for the drift in future thermals:
-after a climb, the tape points from where the glider has drifted to.
+section~\ref{sec:map-elements}) is a row of graduations along the top
+edge of the map, every 5° over 30° each side of the aircraft.  The
+black centre mark is the glider's ground track.  A magenta mark is the
+direction of the active waypoint: the value of the Bearing Difference
+InfoBox.  Steer so that the magenta mark comes to the centre: within
+3° it turns green.  It stays green until the track is more than 5°
+off, so that it does not flicker in turbulent air.  A mark beyond the
+end of the scale stays at that end.
 
-The tape is a slim grey box hanging from the top edge of the map,
-holding a short line graduated every 5°.  The centre mark of the line
-is the current heading.  A magenta mark on the line is the heading to
-hold.  At the end of the line, on the side to turn to, a figure and an
-arrow give how many degrees to turn.  Steer so that the magenta mark
-sits on the centre mark: within 3° it turns green and the figure goes
-away.  It stays green until the heading is more than 5° off, so that
-it does not flicker in turbulent air.  A mark beyond the end of the
-line stays at that end.
+The ground track already includes the drift: when the mark is green,
+the glider flies straight to the waypoint, nose into the wind as much
+as needed, without any wind estimate.  After a turn, give the track a
+few seconds to settle before correcting again.
 
-The tape is hidden while circling, and when there is no task.
-Without a compass, the current heading is estimated from the ground
-track and the wind, and without an airspeed sensor the airspeed is
-estimated too, so the tape is only as accurate as the wind estimate.
-When the wind is stronger than the glider's airspeed, no heading can
-hold the track and the tape is hidden.
+The tape is hidden while circling, and when there is no task or no
+GPS track.
 
 
 \section{Auto MacCready}\label{sec:auto-maccready}

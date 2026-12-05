@@ -70,10 +70,10 @@ Version 7.47 - not yet released
     of that value
   - replace the optimal cruise track arrow with a heading tape at
     the top of the map in cruise (Config → Map Display → Elements,
-    "Heading tape"): the heading to hold as a magenta mark on the
-    line, and at the end of the line, on the side to turn to, how
-    many degrees to turn. The mark turns green within 3° of the
-    heading to hold
+    "Heading tape"): graduations along the top edge of the map, the
+    ground track in the centre and the direction of the active
+    waypoint as a magenta mark, as in the Bearing Difference
+    InfoBox. The mark turns green within 3° of the centre
   - add the traffic list to the QuickMenu, beside FLARM Radar
   - fix the progress dialog staying on the light splash colours
     when Dark mode is on
