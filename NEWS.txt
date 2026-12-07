@@ -7,6 +7,14 @@ Version 7.47 - not yet released
   - remember QNH and the maximum forecast temperature with that
     same question
 * ui
+  - XCSoar Lite look: InfoBoxes show only their name, centred, and a
+    large value with its unit.  The arrival InfoBox turns pale green
+    when the next waypoint is reachable and pale red when it is not.
+    The default InfoBoxes are altitude, vario, speed and wind on top,
+    arrival, glide ratio, distance and MacCready below; in circling
+    the gain in the current thermal replaces the speed
+  - XCSoar Lite fonts: Inter for text and Space Grotesk for InfoBox
+    values, embedded in the program on Linux, Windows and macOS
   - add a ground-side shadow to the artificial horizon line so it
     stays visible on both sky and ground
   - draw the artificial-horizon aircraft reference as a yellow bar

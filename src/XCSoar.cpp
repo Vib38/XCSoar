@@ -15,6 +15,8 @@
 #include "Interface.hpp"
 #include "Look/GlobalFonts.hpp"
 #include "ui/window/Init.hpp"
+#include "ui/canvas/Font.hpp"
+#include "ResourceLoader.hpp"
 #include "ui/event/Queue.hpp"
 #include "net/http/Init.hpp"
 #include "Language/Language.hpp"
@@ -67,6 +69,14 @@ Main()
   UI::BlockSignals();
 
   ScreenGlobalInit screen_init;
+
+#ifdef USE_FREETYPE
+  /* the XCSoar Lite typefaces (Inter, Space Grotesk), see
+     Data/resources.txt */
+  Font::SetEmbedded(ResourceLoader::Load("IDR_FONT_REGULAR", "FONT"),
+                    ResourceLoader::Load("IDR_FONT_BOLD", "FONT"),
+                    ResourceLoader::Load("IDR_FONT_DIGITS", "FONT"));
+#endif
 
 #ifdef _WIN32
   /* try to make the UI most responsive */

@@ -48,6 +48,9 @@ static AllocatedPath italic_font_path;
 static AllocatedPath bold_italic_font_path;
 static AllocatedPath monospace_font_path;
 
+static std::span<const std::byte> embedded_regular, embedded_bold,
+  embedded_digits;
+
 [[gnu::const]]
 static inline bool
 IsMono() noexcept
@@ -117,6 +120,16 @@ Font::Initialise()
 }
 
 void
+Font::SetEmbedded(std::span<const std::byte> regular,
+                  std::span<const std::byte> bold,
+                  std::span<const std::byte> digits) noexcept
+{
+  embedded_regular = regular;
+  embedded_bold = bold;
+  embedded_digits = digits;
+}
+
+void
 Font::Deinitialise() noexcept
 {
   FreeType::Deinitialise();
@@ -146,15 +159,19 @@ Font::LoadFile(const char *file, unsigned ptsize, [[maybe_unused]] bool bold, [[
 {
   assert(IsScreenInitialized());
 
-  Destroy();
+  LoadFace(FreeType::Load(file), ptsize);
+}
 
-  FT_Face new_face = FreeType::Load(file);
+void
+Font::LoadFace(FT_Face new_face, unsigned ptsize)
+{
+  Destroy();
 
   FT_Error error = ::FT_Set_Pixel_Sizes(new_face, 0, ptsize);
   if (error) {
     ::FT_Done_Face(new_face);
-    throw FmtRuntimeError("Failed to initialise font {}: {}",
-                          file, FT_Error_String(error));
+    throw FmtRuntimeError("Failed to initialise font: {}",
+                          FT_Error_String(error));
   }
 
   const FT_Fixed y_scale = new_face->size->metrics.y_scale;
@@ -178,6 +195,21 @@ Font::Load(const FontDescription &d)
 
   bool bold = d.IsBold();
   bool italic = d.IsItalic();
+
+  if (!italic && !d.IsMonospace()) {
+    /* the embedded fonts have no italic and no monospace face */
+    std::span<const std::byte> data = embedded_regular;
+    if (d.IsDigits() && !embedded_digits.empty())
+      data = embedded_digits;
+    else if (bold && !embedded_bold.empty())
+      data = embedded_bold;
+
+    if (!data.empty()) {
+      LoadFace(FreeType::Load(data), d.GetHeight());
+      return;
+    }
+  }
+
   Path path = nullptr;
 
   /* check for presence of "real" font and clear the bold or italic

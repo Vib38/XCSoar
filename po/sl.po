@@ -12815,3 +12815,23 @@ msgstr "preveč naprav uporablja ta račun"
 
 msgid "login rejected:"
 msgstr "prijava zavrnjena:"
+
+#, no-c-format
+msgid "Card"
+msgstr ""
+
+#, no-c-format
+msgid "Only the name, centred, and a large value with its unit. No comment line."
+msgstr ""
+
+#, no-c-format
+msgid "Arrival"
+msgstr ""
+
+#, no-c-format
+msgid "Glide ratio"
+msgstr ""
+
+#, no-c-format
+msgid "Gain"
+msgstr ""

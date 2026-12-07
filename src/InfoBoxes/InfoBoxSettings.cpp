@@ -67,22 +67,33 @@ InfoBoxSettings::SetDefaults() noexcept
 
   use_colors = true;
   theme = Theme::FOLLOW_GLOBAL;
-  border_style = BorderStyle::SHADED;
+  border_style = BorderStyle::CARD;
 
   for (unsigned i = 0; i < MAX_PANELS; ++i)
     panels[i].Clear();
 
   static constexpr unsigned DFLT_CONFIG_BOXES = 9;
   static constexpr unsigned DFLT_CONFIG_PANELS = 4;
-  static constexpr Type contents[DFLT_CONFIG_PANELS][DFLT_CONFIG_BOXES] = {
-    { e_WP_Distance,   e_TL_Avg,          NavAltitude,        e_HeightAGL,   e_TL_Gain,
-      e_MacCready,     e_TL_Time,         e_Thermal_30s,      e_TimeLocal },
-    { e_WP_Distance,   e_Alternate_1_GR,  NavAltitude,        e_HeightAGL,   e_WP_AltDiff,
-      e_MacCready,     e_Speed_GPS,       e_GR_Avg,           e_GR_Cruise },
-    { e_WP_Distance,   e_Alternate_1_GR,  NavAltitude,        e_HeightAGL,   e_Fin_AltDiff,
-      e_MacCready,     e_Fin_GR,          e_GR_Avg,           e_Fin_Time },
-    { e_WP_Name,       e_Fin_TimeLocal,   e_WP_Distance,      e_WP_Time,     e_Fin_Distance,
-      e_Fin_Time,      e_TimeLocal,       e_TimeSinceTakeoff, e_CC_Speed }
+  /* XCSoar Lite: four InfoBoxes on top (altitude, vario, speed,
+     wind) and four below (arrival, glide ratio, distance,
+     MacCready); circling shows the current thermal gain instead of the
+     speed */
+  static constexpr Type circling[DFLT_CONFIG_BOXES] = {
+    NavAltitude,  e_Thermal_30s, e_Thermal_Gain, e_WindSpeed_Est,
+    e_WP_AltDiff, e_WP_GR,       e_WP_Distance, e_MacCready,
+    e_TimeLocal,
+  };
+  static constexpr Type lite[DFLT_CONFIG_BOXES] = {
+    NavAltitude,  e_Thermal_30s, e_Speed_GPS,   e_WindSpeed_Est,
+    e_WP_AltDiff, e_WP_GR,       e_WP_Distance, e_MacCready,
+    e_TimeLocal,
+  };
+  static constexpr Type aux[DFLT_CONFIG_BOXES] = {
+    e_WP_Name,       e_Fin_TimeLocal,   e_WP_Distance,      e_WP_Time,     e_Fin_Distance,
+    e_Fin_Time,      e_TimeLocal,       e_TimeSinceTakeoff, e_CC_Speed
+  };
+  static constexpr const Type *contents[DFLT_CONFIG_PANELS] = {
+    circling, lite, lite, aux,
   };
 
   assert(MAX_PANELS >= DFLT_CONFIG_PANELS);

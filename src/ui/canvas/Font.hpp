@@ -15,6 +15,7 @@ class GLTexture;
 #endif
 
 #include <cstddef>
+#include <span>
 #include <string_view>
 
 #ifdef USE_FREETYPE
@@ -61,6 +62,17 @@ public:
    */
   static void Initialise();
   static void Deinitialise() noexcept;
+
+  /**
+   * Use these font files, kept in memory for the whole run, instead
+   * of the system fonts.  Italic and monospace fonts still come from
+   * the system.  An empty span keeps the system font.
+   *
+   * @param digits the font of #FontDescription::IsDigits()
+   */
+  static void SetEmbedded(std::span<const std::byte> regular,
+                          std::span<const std::byte> bold,
+                          std::span<const std::byte> digits) noexcept;
 #endif
 
 public:
@@ -80,6 +92,11 @@ public:
    */
   void LoadFile(const char *file, unsigned ptsize, bool bold = false,
                 bool italic = false);
+
+private:
+  void LoadFace(FT_Face new_face, unsigned ptsize);
+
+public:
 #endif
 
   /**

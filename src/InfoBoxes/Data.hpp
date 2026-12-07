@@ -40,6 +40,17 @@ struct InfoBoxData {
 
   uint8_t title_color, value_color, comment_color;
 
+  /**
+   * Is the arrival shown by this InfoBox above (#REACHABLE) or below
+   * (#UNREACHABLE) the safety height?  A card InfoBox tints its
+   * background with it; the sign of the value says the same.
+   */
+  enum class Arrival : uint8_t {
+    NONE,
+    REACHABLE,
+    UNREACHABLE,
+  } arrival;
+
   void Clear() noexcept;
 
   /**

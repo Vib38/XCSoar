@@ -13012,3 +13012,23 @@ msgstr "trop d'appareils utilisent ce compte"
 
 msgid "login rejected:"
 msgstr "connexion refusée :"
+
+#, no-c-format
+msgid "Card"
+msgstr "Carte"
+
+#, no-c-format
+msgid "Only the name, centred, and a large value with its unit. No comment line."
+msgstr "Seulement le nom, centré, et une grande valeur avec son unité. Pas de ligne de commentaire."
+
+#, no-c-format
+msgid "Arrival"
+msgstr "Arrivée"
+
+#, no-c-format
+msgid "Glide ratio"
+msgstr "Finesse"
+
+#, no-c-format
+msgid "Gain"
+msgstr "Gain"

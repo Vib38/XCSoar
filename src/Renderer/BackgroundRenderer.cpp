@@ -2,6 +2,8 @@
 // Copyright The XCSoar Project
 
 #include "BackgroundRenderer.hpp"
+#include "Look/Colors.hpp"
+#include "Asset.hpp"
 #include "Terrain/TerrainRenderer.hpp"
 #include "Projection/WindowProjection.hpp"
 #include "ui/canvas/Canvas.hpp"
@@ -41,7 +43,7 @@ BackgroundRenderer::Draw(Canvas& canvas,
                          const WindowProjection& proj,
                          const TerrainRendererSettings &terrain_settings) noexcept
 {
-  canvas.ClearWhite();
+  canvas.Clear(HasColors() ? COLOR_MAP_BACKGROUND : COLOR_WHITE);
 
   if (terrain_settings.enable && terrain != nullptr) {
     if (!renderer) {

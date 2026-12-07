@@ -9,6 +9,7 @@
 #include "Input/InputEvents.hpp"
 #include "Renderer/GlassRenderer.hpp"
 #include "Renderer/UnitSymbolRenderer.hpp"
+#include "Units/Descriptor.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "ui/event/KeyCode.hpp"
@@ -31,6 +32,12 @@ static constexpr std::chrono::steady_clock::duration FOCUS_TIMEOUT_MAX = std::ch
  */
 static constexpr auto REORDER_DELAY = InfoBoxArrange::LONG_PRESS;
 
+static constexpr bool
+IsCard(const InfoBoxSettings &settings) noexcept
+{
+  return settings.border_style == InfoBoxSettings::BorderStyle::CARD;
+}
+
 InfoBoxWindow::InfoBoxWindow(ContainerWindow &parent, PixelRect rc,
                              unsigned border_flags,
                              const InfoBoxSettings &_settings,
@@ -42,6 +49,7 @@ InfoBoxWindow::InfoBoxWindow(ContainerWindow &parent, PixelRect rc,
    id(_id)
 {
   data.Clear();
+  caption.clear();
 
   Create(parent, rc, style);
 }
@@ -50,6 +58,7 @@ void
 InfoBoxWindow::SetTitle(const char *_title)
 {
   data.SetTitle(_title);
+  caption = data.title;
   Invalidate(title_rect);
 }
 
@@ -105,6 +114,76 @@ InfoBoxWindow::PaintTitle(Canvas &canvas)
 
     canvas.DrawPolyline(tab, 4);
     canvas.DrawPolyline(tab + 4, 4);
+  }
+}
+
+void
+InfoBoxWindow::PaintCardTitle(Canvas &canvas) noexcept
+{
+  if (caption.empty())
+    return;
+
+  canvas.SetTextColor(look.title.fg_color);
+  canvas.Select(look.card_title_font);
+
+  /* centred; a name wider than the box starts at its left edge and
+     is clipped on the right */
+  const int padding = Layout::GetTextPadding();
+  PixelRect text_rect = title_rect;
+  text_rect.left += padding;
+  text_rect.right -= padding;
+  const int width = canvas.CalcTextWidth(caption);
+  const int x = std::max(text_rect.left,
+                         text_rect.GetCenter().x - width / 2);
+  canvas.DrawClippedText({x, text_rect.top}, text_rect, caption);
+}
+
+void
+InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
+{
+  if (data.value.empty())
+    return;
+
+  /* the unit is plain text ("m/s"), smaller and lighter, right of
+     the value; a glide ratio has none (":1") */
+  const char *unit = data.value_unit != Unit::UNDEFINED &&
+    data.value_unit != Unit::GRADIENT
+    ? Units::GetUnitName(data.value_unit)
+    : "";
+
+  canvas.Select(look.card_unit_font);
+  const int unit_width = *unit != '\0' ? canvas.CalcTextWidth(unit) : 0;
+  const int gap = unit_width > 0 ? Layout::Scale(2) : 0;
+
+  const Font *font = &look.card_value_font;
+  canvas.Select(*font);
+  int value_width = canvas.CalcTextWidth(data.value);
+  if (value_width + gap + unit_width > int(value_rect.GetWidth())) {
+    font = &look.card_small_value_font;
+    canvas.Select(*font);
+    value_width = canvas.CalcTextWidth(data.value);
+  }
+
+  const int total_width = value_width + gap + unit_width;
+  const int x = std::max(value_rect.left,
+                         value_rect.GetCenter().x - total_width / 2);
+  /* centre the digits (capital height), not the whole line */
+  const int baseline = value_rect.GetCenter().y +
+    int(font->GetCapitalHeight()) / 2;
+
+  /* one ink for all values: the Lite charter keeps red, orange and
+     green for the arrival background and for warnings */
+  canvas.SetTextColor(look.value.fg_color);
+  canvas.TextAutoClipped({x, baseline - int(font->GetAscentHeight())},
+                         data.value);
+
+  if (unit_width > 0) {
+    canvas.Select(look.card_unit_font);
+    canvas.SetTextColor(look.title.fg_color);
+    canvas.TextAutoClipped({x + value_width + gap,
+                            baseline -
+                            int(look.card_unit_font.GetAscentHeight())},
+                           unit);
   }
 }
 
@@ -171,12 +250,20 @@ void
 InfoBoxWindow::Paint(Canvas &canvas)
 {
   const bool is_selected = HasFocus() || dragging || force_draw_selector;
-  const Color background_color = pressed
+  const Color base_background_color = pressed
     ? look.pressed_background_color
     : (is_selected
        ? look.focused_background_color
        : look.background_color);
   
+  const Color background_color = is_selected || pressed || !IsCard(settings)
+    ? base_background_color
+    : (data.arrival == InfoBoxData::Arrival::REACHABLE
+       ? look.reachable_background_color
+       : (data.arrival == InfoBoxData::Arrival::UNREACHABLE
+          ? look.unreachable_background_color
+          : base_background_color));
+
   const PixelRect rc = GetClientRect();
   if (settings.border_style == InfoBoxSettings::BorderStyle::GLASS)
     DrawGlassBackground(canvas, rc, background_color);
@@ -196,9 +283,16 @@ InfoBoxWindow::Paint(Canvas &canvas)
 
   canvas.SetBackgroundTransparent();
 
-  PaintTitle(canvas);
-  PaintComment(canvas);
-  PaintValue(canvas, background_color);
+  if (IsCard(settings)) {
+    /* a card shows only the name and the value */
+    PaintCardTitle(canvas);
+    if (!data.GetCustom())
+      PaintCardValue(canvas);
+  } else {
+    PaintTitle(canvas);
+    PaintComment(canvas);
+    PaintValue(canvas, background_color);
+  }
 
   if (border_kind != 0) {
     canvas.Select(look.border_pen);
@@ -259,7 +353,8 @@ InfoBoxWindow::UpdateContent()
     if (!data.CompareTitle(old))
       Invalidate(title_rect);
     if (!data.CompareValue(old))
-      Invalidate(value_rect);
+      /* a card tints its whole background for an arrival */
+      Invalidate(IsCard(settings) ? GetClientRect() : value_rect);
     if (!data.CompareComment(old))
       Invalidate(comment_rect);
 #endif
@@ -377,10 +472,17 @@ InfoBoxWindow::OnResize(PixelSize new_size) noexcept
     rc.bottom -= look.border_width;
 
   title_rect = rc;
-  title_rect.bottom = rc.top + look.title_font.GetHeight();
-
   comment_rect = rc;
-  comment_rect.top = comment_rect.bottom - look.title_font.GetHeight();
+
+  if (IsCard(settings)) {
+    /* name on top, the value fills the rest; no comment line */
+    title_rect.top += Layout::GetTextPadding() * 2;
+    title_rect.bottom = title_rect.top + look.card_title_font.GetHeight();
+    comment_rect.top = comment_rect.bottom;
+  } else {
+    title_rect.bottom = rc.top + look.title_font.GetHeight();
+    comment_rect.top = comment_rect.bottom - look.title_font.GetHeight();
+  }
 
   value_rect = rc;
   value_rect.top = title_rect.bottom;

@@ -90,10 +90,28 @@ class InfoBoxWindow : public LazyPaintWindow
   unsigned unit_width = 0;
 
   /**
+   * The name given by SetTitle().  A card shows it instead of the
+   * title the content sets ("Alt Baro", a waypoint name, "MC
+   * MANUEL"), so that the name of an InfoBox does not change.
+   */
+  StaticString<32> caption;
+
+  /**
    * Paints the InfoBox title to the given canvas
    * @param canvas The canvas to paint on
    */
   void PaintTitle(Canvas &canvas);
+  /**
+   * Paint the name of a #InfoBoxSettings::BorderStyle::CARD
+   * InfoBox, centred.
+   */
+  void PaintCardTitle(Canvas &canvas) noexcept;
+
+  /**
+   * Paint the value of a #InfoBoxSettings::BorderStyle::CARD InfoBox
+   * with its unit as small text on the right.
+   */
+  void PaintCardValue(Canvas &canvas) noexcept;
   /**
    * Paints the InfoBox value to the given canvas
    * @param canvas The canvas to paint on

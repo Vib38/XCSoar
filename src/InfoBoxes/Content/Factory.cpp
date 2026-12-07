@@ -145,7 +145,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::VARIO,
     N_("Thermal climb, last 30 s"),
-    N_("TC 30s"),
+    N_("Vario"),
     N_("30-second rolling average climb rate based on reported GPS altitude, or vario if available. The number in smaller font reflects the climb rate for the current thermal since circling started."),
     UpdateInfoBoxThermal30s,
   },
@@ -181,7 +181,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::SPEED,
     N_("Speed ground"),
-    N_("V GND"),
+    N_("Speed"),
     N_("Ground speed measured by the GPS. The small value shows the head or tail wind difference to TAS for the current vector. If this InfoBox is active in simulation mode, pressing the up and down arrows adjusts the speed, and left and right turn the glider."),
     IBFHelper<InfoBoxContentSpeedGround>::Create,
   },
@@ -217,7 +217,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::TASK,
     N_("MacCready setting"),
-    N_("MC"),
+    N_("MacCready"),
     N_("Current MacCready setting and mode (manual or auto). The comment shows the MacCready speed-to-fly, labelled TAS (true airspeed). Setup can show it as indicated airspeed, labelled IAS. At MacCready 0, with a task or Goto active, that speed is adjusted for wind toward the waypoint and need not match the polar's still-air best glide. With MacCready above 0, wind is not used. (Touch-screen/PC only) When this InfoBox is active, use the up/down cursor keys to adjust the MacCready setting."),
     IBFHelper<InfoBoxContentMacCready>::Create,
   },
@@ -226,7 +226,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::WAYPOINT,
     N_("Next distance"),
-    N_("WP Dist"),
+    N_("Distance"),
     N_("Distance to the currently selected waypoint. For AAT tasks, this is the distance to the target within the AAT sector."),
     IBFHelper<InfoBoxContentNextDistance>::Create,
   },
@@ -235,7 +235,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::GLIDE,
     N_("Next altitude difference"),
-    N_("WP AltD"),
+    N_("Arrival"),
     N_("Arrival altitude at the next waypoint relative to the safety arrival height. For AAT tasks, the target within the AAT sector is used."),
     IBFHelper<InfoBoxContentNextAltitudeDiff>::Create,
   },
@@ -325,7 +325,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::VARIO,
     N_("Thermal gain"),
-    N_("TC Gain"),
+    N_("Gain"),
     N_("Altitude gained/lost in the current thermal."),
     UpdateInfoBoxThermalGain,
   },
@@ -470,7 +470,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::GLIDE,
     N_("Next GR"),
-    N_("WP GR"),
+    N_("Glide ratio"),
     N_("Required glide ratio over ground to reach the next waypoint, given by the distance to the next waypoint divided by the height required to arrive at the safety arrival height."),
     IBFHelper<InfoBoxContentNextGR>::Create,
   },
@@ -981,7 +981,7 @@ static constexpr MetaData meta_data[] = {
   {
     Group::ALTITUDE,
     N_("Altitude (Auto)"),
-    N_("Alt Auto"),
+    N_("Altitude"),
     N_("Barometric altitude obtained from a device equipped with a pressure sensor, or GPS altitude if barometric altitude is not available."),
     UpdateInfoBoxAltitudeNav,
     altitude_infobox_panels,

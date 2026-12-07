@@ -40,6 +40,12 @@ ButtonFrameRenderer::DrawButton(Canvas &canvas, PixelRect rc,
 
   canvas.DrawFilledRectangle(rc, _look.background_color);
 
+  if (look.flat) {
+    /* modern flat button: a plain fill and a thin outline */
+    canvas.DrawOutlineRectangle(rc, _look.border_color);
+    return;
+  }
+
   const bool pressed = state == ButtonState::PRESSED;
   const unsigned margin = GetMargin();
 

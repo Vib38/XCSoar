@@ -39,7 +39,26 @@ InfoBoxLook::Initialise(bool _inverse, bool use_colors,
 
   value.fg_color = title.fg_color = comment.fg_color =
     inverse ? COLOR_WHITE : COLOR_BLACK;
+  if (HasColors() && !inverse) {
+    /* slate text of the Lite edition */
+    value.fg_color = COLOR_TEXT;
+    title.fg_color = comment.fg_color = COLOR_TEXT_SECONDARY;
+  }
+
   background_color = inverse ? COLOR_BLACK : COLOR_WHITE;
+
+  /* pale green / pale red; the sign of the value says the same */
+  reachable_background_color = background_color;
+  unreachable_background_color = background_color;
+  if (HasColors()) {
+    reachable_background_color = inverse
+      ? Color(0x1f, 0x3a, 0x2b)
+      : Color(0xf0, 0xfd, 0xf4);
+    unreachable_background_color = inverse
+      ? Color(0x45, 0x1a, 0x22)
+      : Color(0xfe, 0xf2, 0xf2);
+  }
+
   caption_background_color = inverse
     ? Color(0x40, 0x40, 0x40)
     : Color(0xe0, 0xe0, 0xe0);
@@ -84,7 +103,10 @@ InfoBoxLook::ReinitialiseLayout(unsigned width, unsigned scale_title_font)
 {
   border_width = Layout::ScaleFinePenWidth(1);
 
-  Color border_color = COLOR_GRAY;
+  /* the hairline between Lite InfoBoxes */
+  Color border_color = HasColors() && !inverse
+    ? COLOR_SEPARATOR
+    : COLOR_GRAY;
   border_pen.Create(border_width, border_color);
   /* one device pixel; ScaleFinePenWidth(1) is the live InfoBox
      chrome and looks like a frame on a tablet */
@@ -123,6 +145,19 @@ InfoBoxLook::ReinitialiseLayout(unsigned width, unsigned scale_title_font)
   unsigned unit_font_height = std::max(value_font_d.GetHeight() * 2u / 5u, 7u);
   FontDescription unit_font_d(unit_font_height);
   unit_font.Load(unit_font_d);
+
+  /* card: the proportions of the Lite charter, a 13 px name, a 26 px
+     value and a 12 px unit in a 97 px wide InfoBox */
+  const unsigned card_width = AutoSizeTargetWidth(width);
+  const auto CardFont = [card_width](unsigned px) {
+    return FontDescription(std::max(card_width * px / 97u, 7u));
+  };
+
+  card_title_font.Load(FontDescription(std::max(
+    AutoSizeTargetWidth(title_width) * 13u / 97u, 7u), true));
+  card_value_font.Load(CardFont(26).WithDigits());
+  card_small_value_font.Load(CardFont(20).WithDigits());
+  card_unit_font.Load(CardFont(12).WithBold());
 
 #ifdef HAVE_TEXT_CACHE
   TextCache::Flush();

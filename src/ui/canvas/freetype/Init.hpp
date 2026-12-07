@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <cstddef>
+#include <span>
+
 typedef struct FT_FaceRec_ *FT_Face;
 
 namespace FreeType {
@@ -30,5 +33,12 @@ Deinitialise();
  */
 FT_Face
 Load(const char *path);
+
+/**
+ * Load a font file from memory.  The data must stay valid as long
+ * as the face is used.  Throws on error.
+ */
+FT_Face
+Load(std::span<const std::byte> data);
 
 } // namespace FreeType

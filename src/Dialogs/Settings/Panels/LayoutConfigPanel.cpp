@@ -72,6 +72,9 @@ static constexpr StaticEnumChoice infobox_border_list[] = {
     N_("Shaded"), nullptr /* TODO: help text */ },
   { InfoBoxSettings::BorderStyle::GLASS,
     N_("Glass"), nullptr /* TODO: help text */ },
+  { InfoBoxSettings::BorderStyle::CARD,
+    N_("Card"), N_("Only the name, centred, and a large value with its "
+                   "unit. No comment line.") },
   nullptr
 };
 
