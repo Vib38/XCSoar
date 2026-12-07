@@ -25,7 +25,7 @@ while (<>) {
 
         # this macro can be passed to MaskedIcon::LoadResource()
         print qq|#define $1_ALL $1, $1_MDPI, $1_XHDPI, $1_XXHDPI\n|;
-    } elsif (/^sound\s+([\w_]+)\s+"([^"]+)"\s*$/) {
+    } elsif (/^(?:sound|font)\s+([\w_]+)\s+"([^"]+)"\s*$/) {
         # not used here
     } else {
         die "Syntax error: $_";

@@ -24,6 +24,9 @@ while (<>) {
         my $variable = "resource_$1";
         $variable =~ s,\.,_,g;
         generate_blob($variable);
+    } elsif (/^font\s+([\w_]+)\s+"([^"]+)"\s*$/) {
+        push @named, [ $1, -s "Data/fonts/$2.ttf" ];
+        generate_blob("resource_$1");
     } else {
         die "Syntax error: $_";
     }

@@ -21,13 +21,23 @@ struct ButtonLook {
     Pen light_border_pen, dark_border_pen;
     Brush light_border_brush, dark_border_brush;
 
+    /** The outline of a flat button (the dark border colour). */
+    Color border_color;
+
     void CreateBorder(Color light, Color dark) {
+      border_color = dark;
       light_border_pen.Create(Layout::ScaleFinePenWidth(1), light);
       light_border_brush.Create(light);
       dark_border_pen.Create(Layout::ScaleFinePenWidth(1), dark);
       dark_border_brush.Create(dark);
     }
   } standard, selected, focused;
+
+  /**
+   * Draw buttons flat with a thin outline instead of the bevelled
+   * 3D frame.
+   */
+  bool flat = false;
 
   struct {
     Color color;

@@ -183,3 +183,11 @@ sound IDR_WAV_LEVEL "level"
 sound IDR_WAV_AIRSPACE_NEAR "airspace_near"
 sound IDR_WAV_AIRSPACE_ABOVE "airspace_above"
 sound IDR_WAV_AIRSPACE_INSIDE "airspace_inside"
+
+// Fonts (Data/fonts/), loaded by FreeType; Android uses its own fonts
+
+#ifndef ANDROID
+font IDR_FONT_REGULAR "Inter-Regular"
+font IDR_FONT_BOLD "Inter-SemiBold"
+font IDR_FONT_DIGITS "SpaceGrotesk-Bold"
+#endif

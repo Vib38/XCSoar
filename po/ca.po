@@ -12939,3 +12939,28 @@ msgstr "massa dispositius usen aquest compte"
 
 msgid "login rejected:"
 msgstr "inici de sessió rebutjat:"
+
+#, no-c-format
+msgid "Card"
+msgstr ""
+
+#, no-c-format
+msgid "Only the name, centred, and a large value with its unit. No comment line."
+msgstr ""
+
+#, no-c-format
+msgid "Arrival"
+msgstr ""
+
+#, no-c-format
+msgid "Glide ratio"
+msgstr ""
+
+#, no-c-format
+msgid "Gain"
+msgstr ""
+
+#. The decimal separator of the numbers in the InfoBoxes, one character
+msgctxt "decimal separator"
+msgid "."
+msgstr ""

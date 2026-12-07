@@ -9,6 +9,7 @@ void
 ButtonLook::Initialise(const Font &_font, bool dark_mode)
 {
   font = &_font;
+  flat = HasColors() && !IsDithered();
 
   if (dark_mode) {
     standard.foreground_color = COLOR_WHITE;
@@ -34,14 +35,15 @@ ButtonLook::Initialise(const Font &_font, bool dark_mode)
   } else {
     standard.foreground_color = COLOR_BLACK;
     standard.foreground_brush.Create(standard.foreground_color);
-    standard.background_color = IsDithered() ? COLOR_WHITE : COLOR_LIGHT_GRAY;
+    standard.background_color = IsDithered() || HasColors()
+      ? COLOR_WHITE
+      : COLOR_LIGHT_GRAY;
     if (IsDithered()) {
       standard.CreateBorder(COLOR_BLACK, COLOR_BLACK);
     } else if (!HasColors()) {
       standard.CreateBorder(LightColor(COLOR_DARK_GRAY), COLOR_BLACK);
     } else {
-      standard.CreateBorder(LightColor(standard.background_color),
-                            DarkColor(standard.background_color));
+      standard.CreateBorder(COLOR_BUTTON_BORDER, COLOR_BUTTON_BORDER);
     }
 
     selected.foreground_color = COLOR_BLACK;

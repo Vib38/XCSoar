@@ -20,8 +20,9 @@ static void
 SetVSpeed(InfoBoxData &data, double value) noexcept
 {
   char buffer[32];
+  /* keep the "+": climb and sink must not differ by colour only */
   FormatUserVerticalSpeed(value, buffer, false);
-  data.SetValue(buffer[0] == '+' ? buffer + 1 : buffer);
+  data.SetValue(buffer);
   data.SetValueUnit(Units::current.vertical_speed_unit);
 }
 

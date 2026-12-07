@@ -26,6 +26,7 @@ InfoBoxData::SetValueInvalid() noexcept
   SetValueColor(0);
   SetValue("---");
   SetValueUnit(Unit::UNDEFINED);
+  arrival = Arrival::NONE;
 }
 
 void
@@ -68,7 +69,8 @@ InfoBoxData::CompareValue(const InfoBoxData &other) const noexcept
 {
   return value == other.value &&
     value_unit == other.value_unit &&
-    value_color == other.value_color;
+    value_color == other.value_color &&
+    arrival == other.arrival;
 }
 
 bool

@@ -115,4 +115,19 @@ Load(const char *path)
   return face;
 }
 
+FT_Face
+Load(std::span<const std::byte> data)
+{
+  FT_Face face;
+  FT_Error error = FT_New_Memory_Face(ft_library,
+                                      (const FT_Byte *)data.data(),
+                                      (FT_Long)data.size(),
+                                      0, &face);
+  if (error)
+    throw FmtRuntimeError("Failed to load embedded font: {}",
+                          FT_Error_String(error));
+
+  return face;
+}
+
 } // namespace FreeType
