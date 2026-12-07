@@ -10,6 +10,7 @@
 #include "Renderer/GlassRenderer.hpp"
 #include "Renderer/UnitSymbolRenderer.hpp"
 #include "Units/Descriptor.hpp"
+#include "Language/Language.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "ui/event/KeyCode.hpp"
@@ -144,6 +145,15 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
   if (data.value.empty())
     return;
 
+  /* the decimal separator of the user's language ("6,78" in
+     French); the value is only displayed, never parsed again */
+  StaticString<32> value = data.value;
+  if (const char *separator = C_("decimal separator", ".");
+      separator[0] != '.' && separator[0] != '\0' && separator[1] == '\0')
+    for (char *p = value.buffer(); *p != '\0'; ++p)
+      if (*p == '.')
+        *p = separator[0];
+
   /* the unit is plain text ("m/s"), smaller and lighter, right of
      the value; a glide ratio has none (":1") */
   const char *unit = data.value_unit != Unit::UNDEFINED &&
@@ -157,11 +167,11 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
 
   const Font *font = &look.card_value_font;
   canvas.Select(*font);
-  int value_width = canvas.CalcTextWidth(data.value);
+  int value_width = canvas.CalcTextWidth(value);
   if (value_width + gap + unit_width > int(value_rect.GetWidth())) {
     font = &look.card_small_value_font;
     canvas.Select(*font);
-    value_width = canvas.CalcTextWidth(data.value);
+    value_width = canvas.CalcTextWidth(value);
   }
 
   const int total_width = value_width + gap + unit_width;
@@ -175,7 +185,7 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
      green for the arrival background and for warnings */
   canvas.SetTextColor(look.value.fg_color);
   canvas.TextAutoClipped({x, baseline - int(font->GetAscentHeight())},
-                         data.value);
+                         value);
 
   if (unit_width > 0) {
     canvas.Select(look.card_unit_font);

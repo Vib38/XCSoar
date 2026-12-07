@@ -13032,3 +13032,8 @@ msgstr "Finesse"
 #, no-c-format
 msgid "Gain"
 msgstr "Gain"
+
+#. The decimal separator of the numbers in the InfoBoxes, one character
+msgctxt "decimal separator"
+msgid "."
+msgstr ","
