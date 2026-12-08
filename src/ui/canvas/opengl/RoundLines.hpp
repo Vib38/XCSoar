@@ -4,19 +4,20 @@
 #pragma once
 
 #include "Math/Point2D.hpp"
+#include "ui/canvas/Color.hpp"
 
 #include <span>
 #include <vector>
 
-class Color;
 struct BulkPixelPoint;
 
 /**
  * Lines with round ends and joins and a smooth, optionally wide and
  * soft edge, drawn with #OpenGL::round_line_shader.  Unlike a wide
  * polyline, the joins stay round even where a line turns back on
- * itself.  Each segment may have its own radius; a segment whose ends
- * are the same point is a dot.
+ * itself.  Each segment may have its own radius and colour, and both
+ * may change from one end to the other; a segment whose ends are the
+ * same point is a dot.
  *
  * Collect the segments, then call Draw() for each colour; a soft
  * shadow is a second #RoundLines with a wide soft edge.
@@ -29,6 +30,9 @@ class RoundLines {
     FloatPoint2D a, b;
 
     float radius;
+
+    /** multiplied with the colour passed to Draw() */
+    Color color;
   };
 
   std::vector<Vertex> vertices;
@@ -55,7 +59,18 @@ public:
     vertices.clear();
   }
 
-  void AddSegment(FloatPoint2D a, FloatPoint2D b, float radius);
+  void AddSegment(FloatPoint2D a, FloatPoint2D b, float radius) {
+    AddSegment(a, b, radius, radius, COLOR_WHITE, COLOR_WHITE);
+  }
+
+  /**
+   * Add a segment whose radius and colour fade from the values at
+   * \a a to the ones at \a b.  Draw it with COLOR_WHITE to use these
+   * colours as they are.
+   */
+  void AddSegment(FloatPoint2D a, FloatPoint2D b,
+                  float radius_a, float radius_b,
+                  Color color_a, Color color_b);
 
   void AddDot(FloatPoint2D center, float radius) {
     AddSegment(center, center, radius);

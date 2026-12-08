@@ -13,6 +13,10 @@
 #include "time/Stamp.hpp"
 #include "util/Serial.hpp"
 
+#ifdef ENABLE_OPENGL
+#include "ui/canvas/opengl/RoundLines.hpp"
+#endif
+
 #include <vector>
 
 struct BulkPixelPoint;
@@ -44,6 +48,9 @@ class TrailRenderer {
     GeoPoint geo;
     TracePoint::Time time{};
     uint16_t drift_factor{};
+
+    /** the colour of the trail here, see ColorScale::Level() */
+    float level{};
   };
 
   /** Geo path with a single trail colour index (projected at draw time). */
@@ -79,6 +86,13 @@ class TrailRenderer {
 
     [[gnu::pure]]
     unsigned Index(double value) const noexcept;
+
+    /**
+     * Like Index(), but without rounding: a position between two
+     * trail colours, from 0 to TrailLook::NUMSNAILCOLORS - 1.
+     */
+    [[gnu::pure]]
+    double Level(double value) const noexcept;
 
     static ColorScale FromMinMax(TrailSettings::Type type,
                                  double value_min,
@@ -118,6 +132,11 @@ class TrailRenderer {
   size_t merge_sample_search_index{};
   /** Keep completed-segment drift stable between GPS trace updates. */
   TimeStamp stable_drift_time{TimeStamp::Undefined()};
+
+#ifdef ENABLE_OPENGL
+  /** Reused each Draw(): the anti-aliased trail lines. */
+  RoundLines round_lines;
+#endif
 
 public:
   TrailRenderer(const TrailLook &_look) noexcept:look(_look) {}
@@ -227,8 +246,20 @@ private:
                                  unsigned num_pieces) noexcept;
 
   static void AppendColourRun(std::vector<CachedColourRun> &runs,
-                              unsigned color_index,
-                              const CachedPathPoint &pt) noexcept;
+                              const ColorScale &color_scale,
+                              double value,
+                              CachedPathPoint pt) noexcept;
+
+#ifdef ENABLE_OPENGL
+  /**
+   * Add a trail segment to #round_lines, with the colour and the
+   * width fading from \a level_a to \a level_b.
+   */
+  void AddRoundSegment(PixelPoint a, double level_a,
+                       PixelPoint b, double level_b,
+                       TrailSettings::Type type,
+                       bool scaled_trail);
+#endif
 
   [[gnu::pure]]
   static CachedPathPoint LerpCachedPathPoint(const GeoPoint &g0,
@@ -252,11 +283,11 @@ private:
 
   void BuildSmoothColourRuns(const GeoPoint &g0, const GeoPoint &g1,
                              const GeoPoint &g2, const GeoPoint &g3,
+                             const PixelPoint (&screen)[4],
                              TracePoint::Time time1,
                              TracePoint::Time time2,
                              unsigned drift_factor1,
                              unsigned drift_factor2,
-                             unsigned num_segments,
                              const TrailPointData &prev_data,
                              const TrailPointData &curr_data,
                              TrailSettings::Type type,
@@ -264,11 +295,10 @@ private:
                              bool use_merge_vario,
                              std::vector<CachedColourRun> &runs) noexcept;
 
-  /** Inline Catmull-Rom pieces for the bounded smoothed tail (#2664). */
+  /** Catmull-Rom pieces from the last fix to the glider. */
   void DrawSmoothTailSegmentInline(Canvas &canvas,
                                    const PixelPoint &p0, const PixelPoint &p1,
                                    const PixelPoint &p2, const PixelPoint &p3,
-                                   unsigned num_segments,
                                    const TrailPointData &prev_data,
                                    const TrailPointData &curr_data,
                                    TrailSettings::Type type,
@@ -292,8 +322,6 @@ private:
                           TrailSettings::Type type,
                           const ColorScale &color_scale,
                           bool use_smoothing,
-                          unsigned num_segments,
-                          size_t first_smoothed_point,
                           size_t from_leg,
                           bool rebuild) noexcept;
 
@@ -304,8 +332,6 @@ private:
                           TrailSettings::Type type,
                           const ColorScale &color_scale,
                           bool use_smoothing,
-                          unsigned num_segments,
-                          size_t first_smoothed_point,
                           size_t &merge_sample_index,
                           CachedTrailSegment &dest) noexcept;
 
@@ -314,8 +340,6 @@ private:
                    const ColorScale &color_scale,
                    bool scaled_trail,
                    bool use_smoothing,
-                   unsigned num_segments,
-                   size_t first_smoothed_point,
                    const NMEAInfo &basic,
                    PixelPoint aircraft_pos) noexcept;
 

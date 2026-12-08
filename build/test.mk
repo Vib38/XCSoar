@@ -155,6 +155,7 @@ TEST_NAMES = \
 	TestLXNToIGC \
 	TestLeastSquares \
 	TestHexString \
+	TestCatmullRom \
 	TestInfoBoxLayout \
 	TestUriUtil \
 	TestThermalBand \
@@ -198,6 +199,11 @@ TEST_HEX_STRING_SOURCES = \
 	$(TEST_SRC_DIR)/tap.c \
 	$(TEST_SRC_DIR)/TestHexString.cpp
 $(eval $(call link-program,TestHexString,TEST_HEX_STRING))
+
+TEST_CATMULL_ROM_SOURCES = \
+	$(TEST_SRC_DIR)/tap.c \
+	$(TEST_SRC_DIR)/TestCatmullRom.cpp
+$(eval $(call link-program,TestCatmullRom,TEST_CATMULL_ROM))
 
 TEST_INFO_BOX_LAYOUT_SOURCES = \
 	$(SRC)/InfoBoxes/InfoBoxLayout.cpp \

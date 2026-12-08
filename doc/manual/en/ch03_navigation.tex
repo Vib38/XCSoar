@@ -388,7 +388,11 @@ Note that in all cases, the label format is configurable in the
 
 An optional `snail trail' is drawn on the map showing the glider's
 path history.  The colour and thickness of the trail depends on the altitude or
-on the variometer value. 
+on the variometer value.  The trail is drawn as a smooth curve through
+the recorded fixes, so circles stay round even when the fixes are far
+apart on the screen.  Where the display supports it, the edges of the
+trail are smoothed, and its colour and thickness change gradually
+along it.
 
 \begin{center}
 \includegraphics[angle=0,width=0.5\linewidth,keepaspectratio='true']{figures/snail.pdf}

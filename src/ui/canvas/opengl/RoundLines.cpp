@@ -18,11 +18,14 @@
 static constexpr unsigned COVERAGE_STEPS = 16;
 
 void
-RoundLines::AddSegment(FloatPoint2D a, FloatPoint2D b, float radius)
+RoundLines::AddSegment(FloatPoint2D a, FloatPoint2D b,
+                       float radius_a, float radius_b,
+                       Color color_a, Color color_b)
 {
   /* a quad which covers everything within the radius and the soft
      edge, plus one pixel */
-  const float margin = std::max(radius, 0.f) + softness / 2 + 1;
+  const float margin =
+    std::max({radius_a, radius_b, 0.f}) + softness / 2 + 1;
 
   FloatPoint2D d = b - a;
   const float length = std::hypot(d.x, d.y);
@@ -32,8 +35,14 @@ RoundLines::AddSegment(FloatPoint2D a, FloatPoint2D b, float radius)
   const FloatPoint2D p0 = a - d + n, p1 = a - d - n;
   const FloatPoint2D p2 = b + d + n, p3 = b + d - n;
 
-  for (const auto &p : {p0, p1, p2, p2, p1, p3})
-    vertices.push_back({p, a, b, radius});
+  /* the radius and the colour are interpolated across the quad */
+  const Vertex v0{p0, a, b, radius_a, color_a};
+  const Vertex v1{p1, a, b, radius_a, color_a};
+  const Vertex v2{p2, a, b, radius_b, color_b};
+  const Vertex v3{p3, a, b, radius_b, color_b};
+
+  for (const auto &v : {v0, v1, v2, v2, v1, v3})
+    vertices.push_back(v);
 }
 
 void
@@ -66,9 +75,13 @@ RoundLines::WithVertices(Color color, F &&draw) const noexcept
   glEnableVertexAttribArray(OpenGL::Attribute::RADIUS);
   glVertexAttribPointer(OpenGL::Attribute::RADIUS, 1, GL_FLOAT, GL_FALSE,
                         stride, &v.radius);
+  glEnableVertexAttribArray(OpenGL::Attribute::COLOR);
+  glVertexAttribPointer(OpenGL::Attribute::COLOR, 4, Color::TYPE, GL_FALSE,
+                        stride, &v.color);
 
   draw(GLsizei(vertices.size()));
 
+  glDisableVertexAttribArray(OpenGL::Attribute::COLOR);
   glDisableVertexAttribArray(OpenGL::Attribute::RADIUS);
   glDisableVertexAttribArray(OpenGL::Attribute::TEXCOORD);
 }

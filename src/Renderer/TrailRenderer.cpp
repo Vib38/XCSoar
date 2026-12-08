@@ -10,6 +10,7 @@
 #include "Computer/TraceComputer.hpp"
 #include "Projection/WindowProjection.hpp"
 #include "Geo/Math.hpp"
+#include "Math/CatmullRom.hpp"
 #include "Geo/GeoBounds.hpp"
 #include "Engine/Contest/ContestTrace.hpp"
 #include "Screen/Layout.hpp"
@@ -187,22 +188,20 @@ InterpolatePieceValue(TrailSettings::Type type,
   return prev_value * (1.0 - t) + curr_value * t;
 }
 
-struct CatmullRomWeights {
-  double c0, c1, c2, c3;
-};
+[[gnu::const]]
+static double
+PixelDistance(PixelPoint a, PixelPoint b) noexcept
+{
+  return std::hypot(double(b.x - a.x), double(b.y - a.y));
+}
 
 [[gnu::const]]
-static CatmullRomWeights
-ComputeCatmullRomWeights(double t) noexcept
+static CatmullRomSpline
+MakeSpline(PixelPoint p0, PixelPoint p1,
+           PixelPoint p2, PixelPoint p3) noexcept
 {
-  const double t2 = t * t;
-  const double t3 = t2 * t;
-  return {
-    -0.5 * t3 + t2 - 0.5 * t,
-    1.5 * t3 - 2.5 * t2 + 1.0,
-    -1.5 * t3 + 2.0 * t2 + 0.5 * t,
-    0.5 * t3 - 0.5 * t2,
-  };
+  return {PixelDistance(p0, p1), PixelDistance(p1, p2),
+          PixelDistance(p2, p3)};
 }
 
 /**
@@ -217,32 +216,44 @@ GetTrailSpacingPixels() noexcept
   return TRAIL_SPACING_PX;
 }
 
-/** Max number of recent trace points that receive Catmull-Rom smoothing. */
-static constexpr size_t MAX_SMOOTHED_TRAIL_POINTS = 180;
+/**
+ * Number of recent legs rebuilt when a fix arrives: thinning from the
+ * tip may move the newest kept fixes, and the spline of a leg depends
+ * on its neighbours.
+ */
+static constexpr size_t TRAIL_REBUILD_LEGS = 180;
 
 /**
- * Fixed Catmull-Rom sub-divisions per GPS leg in the smoothed tail.
- * Constant across zoom levels for visual consistency and bounded cost.
+ * Target on-screen length of one Catmull-Rom piece, in pixels.  A leg
+ * shorter than this is drawn straight; a longer one gets one piece per
+ * step, so the cost follows the drawn length, not the number of fixes.
  */
-static constexpr unsigned TRAIL_SMOOTH_SEGMENTS = 4;
+static constexpr double TRAIL_SMOOTH_STEP_PX = 8;
+static constexpr unsigned TRAIL_SMOOTH_MAX_SEGMENTS = 16;
 
-[[gnu::const]]
-static size_t
-GetFirstSmoothedPointIndex(size_t point_count) noexcept
+/**
+ * Number of Catmull-Rom pieces for the leg from \a a to \a b.  With
+ * merge-vario colouring, at least one piece per vario breakpoint.
+ */
+[[gnu::pure]]
+static unsigned
+GetSmoothSegmentCount(PixelPoint a, PixelPoint b, bool use_merge_vario,
+                      const std::vector<std::pair<double, double>> &bps)
+  noexcept
 {
-  return point_count > MAX_SMOOTHED_TRAIL_POINTS
-    ? point_count - MAX_SMOOTHED_TRAIL_POINTS
-    : 0;
+  const unsigned length_pieces =
+    unsigned(std::ceil(PixelDistance(a, b) / TRAIL_SMOOTH_STEP_PX));
+  const unsigned vario_pieces =
+    use_merge_vario && bps.size() > 2 ? unsigned(bps.size() - 1) : 1u;
+  return std::clamp(std::max(length_pieces, vario_pieces), 1u,
+                    TRAIL_SMOOTH_MAX_SEGMENTS);
 }
 
 [[gnu::pure]]
 static bool
-UseTrailSmoothing(TrailSettings::Type type, double map_scale) noexcept
+UseTrailSmoothing(TrailSettings::Type type) noexcept
 {
-  if (IsVarioDotsOnlyMode(type) || map_scale > TRAIL_ZOOMED_OUT_MAP_SCALE)
-    return false;
-
-  return true;
+  return !IsVarioDotsOnlyMode(type);
 }
 
 [[gnu::const]]
@@ -291,6 +302,23 @@ AppendFilteredTrailPoint(BulkPixelPoint *buffer, unsigned &n,
   buffer[n++] = pt;
 }
 
+/**
+ * Does the polyline turn by less than 45 degrees at \a b?  There, the
+ * notch between two ribbon quads is under a quarter of the half width
+ * deep, and the 0.5 px overlap hides it: no round join is needed.
+ */
+[[gnu::const]]
+static bool
+IsGentleTurn(PixelPoint a, PixelPoint b, PixelPoint c) noexcept
+{
+  const double ax = b.x - a.x, ay = b.y - a.y;
+  const double bx = c.x - b.x, by = c.y - b.y;
+  const double dot = ax * bx + ay * by;
+  /* cos(45°)² = 0.5 */
+  return dot > 0 &&
+    dot * dot > 0.5 * (ax * ax + ay * ay) * (bx * bx + by * by);
+}
+
 [[gnu::pure]]
 static double
 GetRibbonWidth(const TrailLook &look, unsigned color_index) noexcept
@@ -333,21 +361,15 @@ BuildDirectSegmentPoints(const PixelPoint &p1, const PixelPoint &p2,
   result.push_back(p2);
 }
 
-/**
- * Catmull-Rom spline interpolation between two points.
- */
 [[gnu::pure]]
 static PixelPoint
-CatmullRomInterpolate(const PixelPoint &p0, const PixelPoint &p1,
-                      const PixelPoint &p2, const PixelPoint &p3,
-                      double t) noexcept
+CatmullRomInterpolate(const CatmullRomSpline::Weights &c,
+                      const PixelPoint &p0, const PixelPoint &p1,
+                      const PixelPoint &p2, const PixelPoint &p3) noexcept
 {
-  const CatmullRomWeights c = ComputeCatmullRomWeights(t);
-
-  return PixelPoint(
-    static_cast<int>(c.c0 * p0.x + c.c1 * p1.x + c.c2 * p2.x + c.c3 * p3.x),
-    static_cast<int>(c.c0 * p0.y + c.c1 * p1.y + c.c2 * p2.y + c.c3 * p3.y)
-  );
+  return RoundRibbonPoint(
+    c.w0 * p0.x + c.w1 * p1.x + c.w2 * p2.x + c.w3 * p3.x,
+    c.w0 * p0.y + c.w1 * p1.y + c.w2 * p2.y + c.w3 * p3.y);
 }
 
 [[gnu::pure]]
@@ -365,17 +387,15 @@ TrailGeoPoint(const TracePoint &tp, bool enable_traildrift,
 
 [[gnu::pure]]
 static GeoPoint
-CatmullRomGeo(const GeoPoint &p0, const GeoPoint &p1,
-              const GeoPoint &p2, const GeoPoint &p3,
-              double t) noexcept
+CatmullRomGeo(const CatmullRomSpline::Weights &c,
+              const GeoPoint &p0, const GeoPoint &p1,
+              const GeoPoint &p2, const GeoPoint &p3) noexcept
 {
-  const CatmullRomWeights c = ComputeCatmullRomWeights(t);
-
   return GeoPoint(
-    Angle::Native(c.c0 * p0.longitude.Native() + c.c1 * p1.longitude.Native() +
-                  c.c2 * p2.longitude.Native() + c.c3 * p3.longitude.Native()),
-    Angle::Native(c.c0 * p0.latitude.Native() + c.c1 * p1.latitude.Native() +
-                  c.c2 * p2.latitude.Native() + c.c3 * p3.latitude.Native()));
+    Angle::Native(c.w0 * p0.longitude.Native() + c.w1 * p1.longitude.Native() +
+                  c.w2 * p2.longitude.Native() + c.w3 * p3.longitude.Native()),
+    Angle::Native(c.w0 * p0.latitude.Native() + c.w1 * p1.latitude.Native() +
+                  c.w2 * p2.latitude.Native() + c.w3 * p3.latitude.Native()));
 }
 
 [[gnu::pure]]
@@ -626,6 +646,21 @@ TrailRenderer::ColorScale::Index(double value) const noexcept
   return unsigned(idx);
 }
 
+double
+TrailRenderer::ColorScale::Level(double value) const noexcept
+{
+  static constexpr double max_level = TrailLook::NUMSNAILCOLORS - 1;
+
+  if (is_altitude)
+    return std::clamp((value - alt_min) * alt_inv_range, 0., max_level);
+
+  /* Index() truncates: colour i stands for [i, i+1), centred on
+     i + 0.5 */
+  const double cv = value < 0 ? value * neg_inv_min : value * inv_max;
+  return std::clamp((cv + 1) * (TrailLook::NUMSNAILCOLORS * 0.5) - 0.5,
+                    0., max_level);
+}
+
 TrailRenderer::ColorScale
 TrailRenderer::ColorScale::FromMinMax(TrailSettings::Type type,
                                       double value_min,
@@ -709,6 +744,60 @@ TrailRenderer::ProjectCachedColourRun(
       simplify_projected);
 }
 
+#ifdef ENABLE_OPENGL
+
+[[gnu::const]]
+static Color
+LerpColor(Color a, Color b, double t) noexcept
+{
+  const auto mix = [t](uint8_t x, uint8_t y) noexcept {
+    return uint8_t(std::lround(x + (y - x) * t));
+  };
+
+  return Color(mix(a.Red(), b.Red()), mix(a.Green(), b.Green()),
+               mix(a.Blue(), b.Blue()));
+}
+
+void
+TrailRenderer::AddRoundSegment(PixelPoint a, double level_a,
+                               PixelPoint b, double level_b,
+                               TrailSettings::Type type,
+                               bool scaled_trail)
+{
+  /* the colour and the width between the two nearest trail colours,
+     so neither changes in steps along the trail */
+  const auto style = [&](double level, Color &color, float &radius) {
+    static constexpr unsigned max_index = TrailLook::NUMSNAILCOLORS - 1;
+    const unsigned i = std::min(unsigned(level), max_index - 1);
+    const unsigned j = i + 1;
+    const double t = std::clamp(level - i, 0., 1.);
+
+    color = LerpColor(look.trail_brushes[i].GetColor(),
+                      look.trail_brushes[j].GetColor(), t);
+
+    double width;
+    if (!scaled_trail)
+      width = look.trail_widths[0];
+    else if (UseRibbonTrail(type, scaled_trail))
+      width = GetRibbonWidth(look, i) * (1 - t) +
+        GetRibbonWidth(look, j) * t;
+    else
+      width = look.trail_widths[i] * (1 - t) + look.trail_widths[j] * t;
+
+    radius = float(width / 2);
+  };
+
+  Color color_a, color_b;
+  float radius_a, radius_b;
+  style(level_a, color_a, radius_a);
+  style(level_b, color_b, radius_b);
+
+  round_lines.AddSegment(FloatPoint2D(a.x, a.y), FloatPoint2D(b.x, b.y),
+                         radius_a, radius_b, color_a, color_b);
+}
+
+#endif
+
 void
 TrailRenderer::DrawCachedSegments(Canvas &canvas,
                                   const WindowProjection &projection,
@@ -724,6 +813,44 @@ TrailRenderer::DrawCachedSegments(Canvas &canvas,
   const bool simplify_projected = IsLowDpiTrail() && use_ribbon;
   static constexpr unsigned null_color_index =
     TrailLook::NUMSNAILCOLORS / 2;
+
+#ifdef ENABLE_OPENGL
+  /* one anti-aliased line whose colour and width fade along the
+     trail */
+  try {
+    round_lines.clear();
+
+    bool have_previous = false;
+    PixelPoint previous{};
+    double previous_level = 0;
+
+    for (const auto &seg : segments) {
+      for (const auto &run : seg.colour_runs) {
+        const bool suppressed =
+          suppress_sink_lines && run.color_index < null_color_index;
+
+        for (const auto &p : run.points) {
+          const PixelPoint pt =
+            ProjectCachedPathPoint(p, projection, enable_traildrift,
+                                   traildrift, drift_now);
+          if (have_previous && pt != previous && !suppressed)
+            AddRoundSegment(previous, previous_level, pt, p.level,
+                            type, scaled_trail);
+
+          have_previous = true;
+          previous = pt;
+          previous_level = p.level;
+        }
+      }
+    }
+
+    round_lines.Draw(COLOR_WHITE);
+  } catch (const std::bad_alloc &) {
+    /* out of memory: skip the trail, the next frame draws it again */
+  }
+
+  return;
+#endif
 
   if (use_ribbon) {
     for (const auto &seg : segments) {
@@ -820,9 +947,13 @@ TrailRenderer::DrawCachedSegments(Canvas &canvas,
 
 void
 TrailRenderer::AppendColourRun(std::vector<CachedColourRun> &runs,
-                               const unsigned color_index,
-                               const CachedPathPoint &pt) noexcept
+                               const ColorScale &color_scale,
+                               const double value,
+                               CachedPathPoint pt) noexcept
 {
+  const unsigned color_index = color_scale.Index(value);
+  pt.level = float(color_scale.Level(value));
+
   if (!runs.empty() && runs.back().color_index == color_index) {
     runs.back().points.push_back(pt);
     return;
@@ -878,14 +1009,14 @@ TrailRenderer::BuildDirectColourRuns(
                             unsigned(j), piece_count, use_merge_vario,
                             vario_breakpoints);
 
-    AppendColourRun(runs, color_scale.Index(interp_value),
+    AppendColourRun(runs, color_scale, interp_value,
                     LerpCachedPathPoint(prev_geo, curr_geo,
                                         prev_data.time, curr_data.time,
                                         prev_drift_factor, curr_drift_factor,
                                         u));
   }
 
-  AppendColourRun(runs, color_scale.Index(curr_data.value),
+  AppendColourRun(runs, color_scale, curr_data.value,
                   {curr_geo, curr_data.time,
                    (uint16_t)curr_drift_factor});
 }
@@ -894,11 +1025,11 @@ void
 TrailRenderer::BuildSmoothColourRuns(
     const GeoPoint &g0, const GeoPoint &g1,
     const GeoPoint &g2, const GeoPoint &g3,
+    const PixelPoint (&screen)[4],
     const TracePoint::Time time1,
     const TracePoint::Time time2,
     const unsigned drift_factor1,
     const unsigned drift_factor2,
-    const unsigned num_segments,
     const TrailPointData &prev_data,
     const TrailPointData &curr_data,
     TrailSettings::Type type,
@@ -906,9 +1037,14 @@ TrailRenderer::BuildSmoothColourRuns(
     bool use_merge_vario,
     std::vector<CachedColourRun> &runs) noexcept
 {
+  const CatmullRomSpline spline =
+    MakeSpline(screen[0], screen[1], screen[2], screen[3]);
+  const unsigned num_segments =
+    GetSmoothSegmentCount(screen[1], screen[2], use_merge_vario,
+                          vario_breakpoints);
   const double piece_count = static_cast<double>(num_segments);
 
-  AppendColourRun(runs, color_scale.Index(prev_data.value),
+  AppendColourRun(runs, color_scale, prev_data.value,
                   {g1, time1, (uint16_t)drift_factor1});
 
   for (unsigned j = 0; j < num_segments; ++j) {
@@ -917,7 +1053,7 @@ TrailRenderer::BuildSmoothColourRuns(
     const GeoPoint next_geo =
       next_piece == num_segments
         ? g2
-        : CatmullRomGeo(g0, g1, g2, g3, t);
+        : CatmullRomGeo(spline.At(t), g0, g1, g2, g3);
 
     const double interp_value =
       InterpolatePieceValue(type, prev_data.value, curr_data.value,
@@ -928,7 +1064,7 @@ TrailRenderer::BuildSmoothColourRuns(
       LerpCachedPathPoint(g1, g2, time1, time2,
                           drift_factor1, drift_factor2, t);
 
-    AppendColourRun(runs, color_scale.Index(interp_value),
+    AppendColourRun(runs, color_scale, interp_value,
                     {next_geo, meta.time, meta.drift_factor});
   }
 }
@@ -939,8 +1075,6 @@ TrailRenderer::BuildCachedSegment(const WindowProjection &projection,
                                   TrailSettings::Type type,
                                   const ColorScale &color_scale,
                                   const bool use_smoothing,
-                                  const unsigned num_segments,
-                                  const size_t first_smoothed_point,
                                   size_t &merge_sample_index,
                                   CachedTrailSegment &dest) noexcept
 {
@@ -980,15 +1114,21 @@ TrailRenderer::BuildCachedSegment(const WindowProjection &projection,
     ? trace[leg_index + 2].GetLocation()
     : gp1;
 
-  if (use_smoothing && leg_index + 1 > first_smoothed_point) {
+  if (use_smoothing) {
+    const PixelPoint screen[4] = {
+      projection.GeoToScreen(g0),
+      projection.GeoToScreen(g1),
+      projection.GeoToScreen(g2),
+      projection.GeoToScreen(g3),
+    };
     const TrailPointData prev_data{
       PixelPoint{}, prev_value, prev_tp.GetTime()};
     const TrailPointData curr_data{
       PixelPoint{}, curr_value, curr_tp.GetTime()};
-    BuildSmoothColourRuns(g0, g1, g2, g3,
+    BuildSmoothColourRuns(g0, g1, g2, g3, screen,
                           prev_tp.GetTime(), curr_tp.GetTime(),
                           prev_tp.GetDriftFactor(), curr_tp.GetDriftFactor(),
-                          num_segments, prev_data, curr_data, type, color_scale,
+                          prev_data, curr_data, type, color_scale,
                           use_merge_vario, dest.colour_runs);
   } else {
     const PixelPoint p1s = projection.GeoToScreen(gp0);
@@ -1011,8 +1151,6 @@ TrailRenderer::UpdateSegmentCache(const WindowProjection &projection,
                                   TrailSettings::Type type,
                                   const ColorScale &color_scale,
                                   const bool use_smoothing,
-                                  const unsigned num_segments,
-                                  const size_t first_smoothed_point,
                                   const size_t from_leg,
                                   const bool rebuild) noexcept
 {
@@ -1038,8 +1176,7 @@ TrailRenderer::UpdateSegmentCache(const WindowProjection &projection,
 
   for (size_t leg = start_leg; leg + 1 < trace.size(); ++leg) {
     segment_cache.emplace_back();
-    BuildCachedSegment(projection, leg, type, color_scale,
-                       use_smoothing, num_segments, first_smoothed_point,
+    BuildCachedSegment(projection, leg, type, color_scale, use_smoothing,
                        merge_sample_search_index, segment_cache.back());
   }
 }
@@ -1050,8 +1187,6 @@ TrailRenderer::DrawOpenLeg(Canvas &canvas,
                            const ColorScale &color_scale,
                            const bool scaled_trail,
                            const bool use_smoothing,
-                           const unsigned num_segments,
-                           const size_t first_smoothed_point,
                            const NMEAInfo &basic,
                            const PixelPoint aircraft_pos) noexcept
 {
@@ -1082,15 +1217,14 @@ TrailRenderer::DrawOpenLeg(Canvas &canvas,
   else
     vario_breakpoints.clear();
 
-  if (use_smoothing && valid_points.size() > first_smoothed_point &&
-      valid_points.size() >= 2) {
+  if (use_smoothing && valid_points.size() >= 2) {
     const auto &prev_data = valid_points[valid_points.size() - 2];
     const PixelPoint p0 = valid_points.size() >= 3
       ? valid_points[valid_points.size() - 3].point
       : prev_data.point;
     DrawSmoothTailSegmentInline(canvas, p0, prev_data.point,
                                 last_data.point, aircraft_pos,
-                                num_segments, last_data, open_end,
+                                last_data, open_end,
                                 settings.type, color_scale, scaled_trail,
                                 use_merge_vario);
   } else {
@@ -1138,7 +1272,7 @@ TrailRenderer::Draw(Canvas &canvas, const TraceComputer &trace_computer,
   const bool zoomed_in = map_scale <= TRAIL_ZOOMED_OUT_MAP_SCALE;
   const bool scaled_trail = settings.scaling_enabled && zoomed_in;
 
-  const bool use_smoothing = UseTrailSmoothing(settings.type, map_scale);
+  const bool use_smoothing = UseTrailSmoothing(settings.type);
 
   const bool append_changed =
     synced_append_serial != cache_append_serial;
@@ -1165,11 +1299,6 @@ TrailRenderer::Draw(Canvas &canvas, const TraceComputer &trace_computer,
   if (valid_points.empty())
     return;
 
-  const size_t first_smoothed_point =
-    use_smoothing ? GetFirstSmoothedPointIndex(valid_points.size())
-                  : valid_points.size();
-  const unsigned num_segments = use_smoothing ? TRAIL_SMOOTH_SEGMENTS : 0u;
-
   const TrailDrawFingerprint new_fingerprint{
     projection.GetScale(),
     query.bounds,
@@ -1182,16 +1311,14 @@ TrailRenderer::Draw(Canvas &canvas, const TraceComputer &trace_computer,
 
   if (modify_changed || fingerprint_changed)
     UpdateSegmentCache(projection, settings.type, color_scale,
-                       use_smoothing, num_segments, first_smoothed_point,
-                       0, true);
+                       use_smoothing, 0, true);
   else if (leg_count > segment_cache.size()) {
     const size_t rebuild_from =
-      use_smoothing && leg_count > MAX_SMOOTHED_TRAIL_POINTS
-        ? leg_count - MAX_SMOOTHED_TRAIL_POINTS
+      use_smoothing && leg_count > TRAIL_REBUILD_LEGS
+        ? leg_count - TRAIL_REBUILD_LEGS
         : use_smoothing ? 0 : segment_cache.size();
     UpdateSegmentCache(projection, settings.type, color_scale,
-                       use_smoothing, num_segments, first_smoothed_point,
-                       rebuild_from, false);
+                       use_smoothing, rebuild_from, false);
   }
   else if (leg_count < segment_cache.size())
     segment_cache.resize(leg_count);
@@ -1233,8 +1360,7 @@ TrailRenderer::Draw(Canvas &canvas, const TraceComputer &trace_computer,
                      enable_traildrift, traildrift, stable_drift_time,
                      segment_cache);
   DrawOpenLeg(canvas, settings, color_scale, scaled_trail,
-              use_smoothing, num_segments, first_smoothed_point,
-              basic, pos);
+              use_smoothing, basic, pos);
 }
 
 void
@@ -1349,7 +1475,8 @@ TrailRenderer::DrawRibbonPolyline(Canvas &canvas, unsigned color_index,
 
   if (join_radius > 1) {
     for (unsigned i = 1; i + 1 < n; ++i)
-      canvas.DrawCircle({pts[i].x, pts[i].y}, join_radius);
+      if (!IsGentleTurn(pts[i - 1], pts[i], pts[i + 1]))
+        canvas.DrawCircle({pts[i].x, pts[i].y}, join_radius);
   }
 }
 
@@ -1368,6 +1495,31 @@ TrailRenderer::DrawVarioColouredPolyline(Canvas &canvas,
     return;
 
   const double piece_count = static_cast<double>(num_pieces);
+
+#ifdef ENABLE_OPENGL
+  try {
+    round_lines.clear();
+
+    double level_a = color_scale.Level(prev_data.value);
+    for (unsigned j = 0; j < num_pieces && j + 1 < pts.size(); ++j) {
+      const double level_b =
+        color_scale.Level(InterpolatePieceValue(type, prev_data.value,
+                                                curr_data.value, j,
+                                                piece_count,
+                                                use_merge_vario,
+                                                vario_breakpoints));
+      if (pts[j] != pts[j + 1])
+        AddRoundSegment(pts[j], level_a, pts[j + 1], level_b,
+                        type, scaled_trail);
+      level_a = level_b;
+    }
+
+    round_lines.Draw(COLOR_WHITE);
+  } catch (const std::bad_alloc &) {
+  }
+
+  return;
+#endif
 
   size_t run_start = 0;
   unsigned run_color = 0;
@@ -1407,7 +1559,6 @@ TrailRenderer::DrawSmoothTailSegmentInline(
     Canvas &canvas,
     const PixelPoint &p0, const PixelPoint &p1,
     const PixelPoint &p2, const PixelPoint &p3,
-    unsigned num_segments,
     const TrailPointData &prev_data,
     const TrailPointData &curr_data,
     TrailSettings::Type type,
@@ -1415,6 +1566,9 @@ TrailRenderer::DrawSmoothTailSegmentInline(
     bool scaled_trail,
     bool use_merge_vario) noexcept
 {
+  const CatmullRomSpline spline = MakeSpline(p0, p1, p2, p3);
+  const unsigned num_segments =
+    GetSmoothSegmentCount(p1, p2, use_merge_vario, vario_breakpoints);
   const double piece_count = static_cast<double>(num_segments);
 
   interpolated.clear();
@@ -1426,7 +1580,7 @@ TrailRenderer::DrawSmoothTailSegmentInline(
     interpolated.push_back(
       next_piece == num_segments
         ? p2
-        : CatmullRomInterpolate(p0, p1, p2, p3, t));
+        : CatmullRomInterpolate(spline.At(t), p0, p1, p2, p3));
   }
 
   DrawVarioColouredPolyline(canvas, interpolated, type,

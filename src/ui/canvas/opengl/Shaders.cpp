@@ -288,13 +288,16 @@ static constexpr char round_line_vertex_shader[] =
     attribute vec4 position;
     attribute vec4 texcoord;
     attribute float radius;
+    attribute vec4 color;
     varying highp vec2 vert_pos;
     varying highp vec4 segment;
     varying highp float radiusvar;
+    varying vec4 colorvar;
     void main() {
       vert_pos = position.xy;
       segment = texcoord;
       radiusvar = radius;
+      colorvar = color;
       gl_Position = position;
       gl_Position.xy += translate;
       gl_Position = projection * gl_Position;
@@ -311,6 +314,7 @@ static constexpr char round_line_fragment_shader[] =
     varying highp vec2 vert_pos;
     varying highp vec4 segment;
     varying highp float radiusvar;
+    varying vec4 colorvar;
     void main() {
       highp vec2 a = segment.xy;
       highp vec2 ab = segment.zw - a;
@@ -327,7 +331,8 @@ static constexpr char round_line_fragment_shader[] =
                                   (radiusvar - d) / softness + 0.5);
       if (coverage <= 0.0 || coverage < min_coverage) discard;
 
-      gl_FragColor = vec4(color.rgb, color.a * coverage);
+      vec4 c = color * colorvar;
+      gl_FragColor = vec4(c.rgb, c.a * coverage);
     }
 )glsl";
 
@@ -623,6 +628,7 @@ OpenGL::InitShaders()
   round_line_shader->BindAttribLocation(Attribute::POSITION, "position");
   round_line_shader->BindAttribLocation(Attribute::TEXCOORD, "texcoord");
   round_line_shader->BindAttribLocation(Attribute::RADIUS, "radius");
+  round_line_shader->BindAttribLocation(Attribute::COLOR, "color");
   LinkProgram(*round_line_shader);
 
   round_line_projection = round_line_shader->GetUniformLocation("projection");

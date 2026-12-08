@@ -66,6 +66,11 @@ Version 7.47 - not yet released
     kilometre keep the newer one #3093
   - draw own-ship, Cloud, and SkyLines wave lines from one list
     #3094
+  - draw the whole snail trail as a smooth curve at every zoom
+    level, not only its last few minutes, and without overshoot
+    where fixes are unevenly spaced
+  - draw the snail trail with anti-aliased edges, and let its colour
+    and width change gradually instead of in steps (OpenGL)
 * task
   - sign in to SoaringScoring from Services and load the contest task
     from its task manager page, shown while signed in. Upload Flight
