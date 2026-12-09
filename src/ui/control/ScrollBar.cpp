@@ -7,6 +7,8 @@
 #include "ui/window/PaintWindow.hpp"
 #include "Asset.hpp"
 #include "Look/ButtonLook.hpp"
+#include "Look/Colors.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
 #include "util/Macros.hpp"
 
 #include <cassert>
@@ -101,6 +103,11 @@ ScrollBar::ToOrigin(unsigned size, unsigned view_size, int y) const noexcept
 void
 ScrollBar::Paint(Canvas &canvas) const noexcept
 {
+  if (button_renderer.GetLook().flat) {
+    PaintFlat(canvas);
+    return;
+  }
+
   const bool up_pressed = arrow_pressed && arrow == Arrow::UP;
   const bool down_pressed = arrow_pressed && arrow == Arrow::DOWN;
   const ButtonState up_state = up_pressed
@@ -180,6 +187,36 @@ ScrollBar::Paint(Canvas &canvas) const noexcept
   if (rc_slider.bottom + 1 < down_arrow_rect.top - 1)
     canvas.DrawFilledRectangle({rc.left + 1, rc_slider.bottom + 1, rc.right, down_arrow_rect.top - 1},
                                background_color);
+}
+
+void
+ScrollBar::PaintFlat(Canvas &canvas) const noexcept
+{
+  /* XCSoar Lite: a pale track with a rounded slider and two small
+     chevrons; the arrows and the slider keep their touch areas */
+  canvas.DrawFilledRectangle(rc, COLOR_SEPARATOR);
+
+  const unsigned width = GetWidth();
+  const unsigned icon_size = width / 2;
+  const PixelPoint center{(rc.left + rc.right) / 2, 0};
+  const bool up_pressed = arrow_pressed && arrow == Arrow::UP;
+  const bool down_pressed = arrow_pressed && arrow == Arrow::DOWN;
+
+  DrawLiteIcon(canvas, LiteIcon::CHEVRON_UP,
+               {center.x, rc.top + int(width) / 2}, icon_size,
+               up_pressed ? COLOR_XCSOAR : COLOR_TEXT_SECONDARY);
+  DrawLiteIcon(canvas, LiteIcon::CHEVRON_DOWN,
+               {center.x, rc.bottom - int(width) / 2}, icon_size,
+               down_pressed ? COLOR_XCSOAR : COLOR_TEXT_SECONDARY);
+
+  if (rc_slider.top + 4 < rc_slider.bottom) {
+    PixelRect slider = rc_slider;
+    const int inset = int(width) / 4;
+    slider.left += inset;
+    slider.right -= inset;
+    FillLiteRoundRect(canvas, slider, slider.GetWidth() / 2,
+                      dragging ? COLOR_XCSOAR : Color(0x94, 0xa3, 0xb8));
+  }
 }
 
 bool

@@ -11715,3 +11715,98 @@ msgstr ""
 msgctxt "Lite menu"
 msgid "Zones and warnings on the map"
 msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Touch to unlock"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Above the maximum take-off mass"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Airspace and traffic"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "At the dump rate of the plane profile"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Dump ballast"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Dumping"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Flight"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Information"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Map"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Navigation"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Other"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "System"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Glider and flight"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Field names"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "With the arrival height"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "InfoBox sets"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Active: %s"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Active: %s (automatic)"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Follows the phase of the flight"
+msgstr ""

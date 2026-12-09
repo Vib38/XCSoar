@@ -358,6 +358,7 @@ private:
   [[gnu::pure]]
   PixelRect GetAreaStackRect() const noexcept;
 
+public:
   /**
    * The part of the main area that is covered neither by InfoBoxes,
    * nor by the top and bottom areas, nor by system UI.  The HUD
@@ -372,6 +373,7 @@ private:
   [[gnu::pure]]
   PixelRect GetHudRect() const noexcept;
 
+private:
   /**
    * The visible #GlueMapWindow area.  After layout, this is
    * #GlueMapWindow::GetPosition(); otherwise it is computed from

@@ -307,9 +307,10 @@ AppendFilteredTrailPoint(BulkPixelPoint *buffer, unsigned &n,
  * notch between two ribbon quads is under a quarter of the half width
  * deep, and the 0.5 px overlap hides it: no round join is needed.
  */
+template<typename P>
 [[gnu::const]]
 static bool
-IsGentleTurn(PixelPoint a, PixelPoint b, PixelPoint c) noexcept
+IsGentleTurn(P a, P b, P c) noexcept
 {
   const double ax = b.x - a.x, ay = b.y - a.y;
   const double bx = c.x - b.x, by = c.y - b.y;

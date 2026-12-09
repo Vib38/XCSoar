@@ -235,12 +235,15 @@ Button::OnMouseMove(PixelPoint p, unsigned keys) noexcept
 bool
 Button::OnMouseDown([[maybe_unused]] PixelPoint p) noexcept
 {
-  if (IsTabStop())
-    SetFocus();
-
   SetDown(true);
   SetCapture();
   dragging = true;
+
+  /* after "dragging", so OnSetFocus() knows the press moved the
+     focus, not a key */
+  if (IsTabStop())
+    SetFocus();
+
   return true;
 }
 
@@ -266,6 +269,12 @@ Button::OnSetFocus() noexcept
   PaintWindow::OnSetFocus();
   if (cursor_key_group != nullptr)
     cursor_key_group->OnButtonGainedFocus(*this);
+
+  /* a key moved the focus here: show the button in a panel that
+     scrolls (a press does not scroll it away from under the finger) */
+  if (!dragging)
+    ScrollParentTo();
+
   Invalidate();
 }
 

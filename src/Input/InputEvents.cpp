@@ -600,7 +600,7 @@ InputEvents::ProcessTimer() noexcept
 void
 InputEvents::eventLockScreen([[maybe_unused]] const char *mode)
 {
-  ShowLockBox();
+  ShowLockBox(CommonInterface::main_window->GetHudRect());
 }
 
 // WeatherOverlay

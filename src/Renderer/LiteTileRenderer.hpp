@@ -32,7 +32,29 @@ enum class LiteIcon : uint8_t {
   MENU,
   BACK,
   CHEVRON,
+  CHEVRON_UP,
+  CHEVRON_DOWN,
+  PLUS,
+  MINUS,
+  CHECK,
 };
+
+/**
+ * The margin between a #LiteTileRenderer button's edge and the tile
+ * it draws.
+ */
+[[gnu::pure]]
+unsigned
+GetLiteTileInset() noexcept;
+
+/**
+ * The margin between the edge of a row drawn by DrawLiteRow() and its
+ * content: the title, the switch, the chevron.  Buttons placed on a
+ * row line up with that content.
+ */
+[[gnu::pure]]
+unsigned
+GetLiteRowContentInset() noexcept;
 
 /**
  * Draw @p icon centred on @p center, @p size pixels wide, with
@@ -63,7 +85,8 @@ public:
     PRIMARY,
     /** dark slate tile, white label */
     DARK,
-    /** pale grey tile on a white card, dark label */
+    /** white tile with a light grey outline, to sit on a white
+        card: the secondary action */
     SOFT,
   };
 
@@ -108,15 +131,30 @@ struct LiteRow {
     SWITCH_ON,
     /** a chevron: the row opens another page */
     CHEVRON,
+    /** a tick: the chosen one of several rows */
+    CHECK,
   };
 
   StaticString<64> title;
   StaticString<64> detail;
 
-  /** a large value below the title, e.g. "40 L" */
+  /** a large value below the title, e.g. "40 L": the title becomes a
+      small label, the number is large and the unit after the last
+      space small; a detail is then shown right of the label */
   StaticString<32> value;
 
   Trailing trailing = Trailing::NONE;
+
+  /** an icon in a tinted rounded square on the left, like the
+      prototype's link rows */
+  LiteIcon icon = LiteIcon::NONE;
+  Color icon_color = COLOR_BLACK, icon_background = COLOR_WHITE;
+
+  /** the function is not available: grey text */
+  bool disabled = false;
+
+  /** the value is out of limits: red value, the detail says why */
+  bool warning = false;
 
   LiteRow() noexcept {
     title.clear();
@@ -124,6 +162,18 @@ struct LiteRow {
     value.clear();
   }
 };
+
+/**
+ * Draw a row of an XCSoar Lite settings page or list into @p rc.
+ *
+ * @param right_margin the width kept free on the right, e.g. for -/+
+ * buttons
+ */
+void
+DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
+            ButtonState state, const Font &title_font,
+            const Font &detail_font, const Font &value_font,
+            unsigned right_margin=0) noexcept;
 
 /**
  * A row of an XCSoar Lite settings page: a white card with a bold

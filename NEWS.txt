@@ -21,13 +21,21 @@ Version 7.47 - not yet released
   - XCSoar Lite Quick Menu: eight large tiles over the darkened map
     (go to, landables, task, glider, display, my flight, settings,
     info), with lock, more and close below.  "More" lists every
-    function of the former quick menu, now drawn as rounded cards.
+    function of the former quick menu as cards that scroll, grouped
+    by theme.
     On touch screens a dark "Menu" button in the bottom right corner
     of the map opens it
   - XCSoar Lite "Display" and "Glider" pages: rounded cards with
     switches for what the map shows (terrain, topography, airspace,
-    trail, waypoint names, distance rings, auto zoom), and large
-    -/+ buttons for ballast, bugs, crew, QNH and MacCready
+    trail, field names, distance rings, auto zoom) and the choice of
+    the InfoBox set (automatic or held), and large
+    -/+ buttons for crew, ballast, bugs, QNH, maximum temperature and
+    MacCready; the glider page also dumps ballast, switches auto
+    MacCready and shows the wing loading, red above the maximum
+    take-off mass
+  - XCSoar Lite lock screen: the map and the InfoBoxes stay visible;
+    a dark band at the bottom of the map holds the "Touch to unlock"
+    button
   - add a ground-side shadow to the artificial horizon line so it
     stays visible on both sky and ground
   - draw the artificial-horizon aircraft reference as a yellow bar

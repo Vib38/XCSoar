@@ -18,12 +18,26 @@
 #include <array>
 #include <cmath>
 #include <initializer_list>
+#include <string_view>
 
 /** the dark slate of the Lite charter (menu button, "Close") */
 static constexpr Color COLOR_SLATE = Color(0x0f, 0x17, 0x2a);
 
 /** the focus ring of the Lite charter */
 static constexpr Color COLOR_FOCUS_RING = Color(0x25, 0x63, 0xeb);
+
+/** the margin between a settings row's edge and its card */
+static unsigned
+GetCardInset() noexcept
+{
+  return Layout::Scale(3);
+}
+
+static unsigned
+GetCardRadius() noexcept
+{
+  return Layout::Scale(12);
+}
 
 namespace {
 
@@ -212,11 +226,48 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
   case LiteIcon::CHEVRON:
     g.Polyline({{9, 5}, {16, 12}, {9, 19}});
     break;
+
+  case LiteIcon::CHEVRON_UP:
+    g.Polyline({{5, 15}, {12, 8}, {19, 15}});
+    break;
+
+  case LiteIcon::CHEVRON_DOWN:
+    g.Polyline({{5, 9}, {12, 16}, {19, 9}});
+    break;
+
+  case LiteIcon::PLUS:
+    /* drawn, not typed: a glyph sits on the text baseline, below the
+       centre of the button */
+    g.Polyline({{12, 7}, {12, 17}});
+    g.Polyline({{7, 12}, {17, 12}});
+    break;
+
+  case LiteIcon::MINUS:
+    g.Polyline({{7, 12}, {17, 12}});
+    break;
+
+  case LiteIcon::CHECK:
+    g.Polyline({{5, 12.5f}, {10, 17.5f}, {19, 7}});
+    break;
   }
 
 #ifdef ENABLE_OPENGL
   g.Draw(color);
 #endif
+}
+
+unsigned
+GetLiteTileInset() noexcept
+{
+  return Layout::Scale(4);
+}
+
+unsigned
+GetLiteRowContentInset() noexcept
+{
+  /* clear of the rounded corners, like the prototype's cards */
+  return GetCardInset() +
+    std::max(3 * Layout::GetTextPadding(), GetCardRadius());
 }
 
 void
@@ -279,7 +330,7 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
 
   /* the gap between two tiles is part of each tile's rectangle */
   PixelRect tile = rc;
-  tile.Grow(-int(Layout::Scale(4)));
+  tile.Grow(-int(GetLiteTileInset()));
 
   const unsigned radius = Layout::Scale(12);
 
@@ -317,7 +368,7 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
       break;
 
     case Style::SOFT:
-      background = pressed ? COLOR_BUTTON_BORDER : COLOR_SEPARATOR;
+      background = pressed ? COLOR_SEPARATOR : COLOR_WHITE;
       text = COLOR_TEXT;
       break;
     }
@@ -331,6 +382,10 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
     else if (style == Style::DARK) {
       ring_width = std::max(Layout::Scale(1u), 1u);
       ring_color = COLOR_WHITE;
+    } else if (style == Style::SOFT) {
+      /* the prototype's 2 px outline */
+      ring_width = std::max(Layout::Scale(1u), 1u);
+      ring_color = COLOR_SEPARATOR;
     }
 
     if (ring_width > 0) {
@@ -419,12 +474,22 @@ LiteRowRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   LiteRow row;
   content(row);
 
+  DrawLiteRow(canvas, rc, row, state, title_font, detail_font, value_font,
+              right_margin);
+}
+
+void
+DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
+            ButtonState state, const Font &title_font,
+            const Font &detail_font, const Font &value_font,
+            unsigned right_margin) noexcept
+{
   const bool pressed = state == ButtonState::PRESSED;
   const bool focused = state == ButtonState::FOCUSED;
 
   PixelRect card = rc;
-  card.Grow(-int(Layout::Scale(3)));
-  const unsigned radius = Layout::Scale(12);
+  card.Grow(-int(GetCardInset()));
+  const unsigned radius = GetCardRadius();
 
   if (!HasColors() || IsDithered()) {
     const Pen outline(Layout::ScalePenWidth(focused ? 3 : 1), COLOR_BLACK);
@@ -446,9 +511,10 @@ LiteRowRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   }
 
   const int padding = Layout::GetTextPadding();
+  const int inset = int(GetLiteRowContentInset() - GetCardInset());
   PixelRect content_rc = card;
-  content_rc.left += 3 * padding;
-  content_rc.right -= 3 * padding + int(right_margin);
+  content_rc.left += inset;
+  content_rc.right -= inset + int(right_margin);
 
   /* the trailing element */
   const int cy = card.GetCenter().y;
@@ -458,7 +524,8 @@ LiteRowRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
 
   case LiteRow::Trailing::SWITCH_OFF:
   case LiteRow::Trailing::SWITCH_ON: {
-    const unsigned height = std::max(title_font.GetHeight() * 3 / 2, 1u);
+    /* the prototype's 56 x 32 switch on a 64 high card */
+    const unsigned height = std::max(card.GetHeight() / 2, 1u);
     const unsigned width = height * 7 / 4;
     const PixelRect switch_rc{content_rc.right - int(width),
                               cy - int(height) / 2,
@@ -477,28 +544,101 @@ LiteRowRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
     content_rc.right -= int(size) + 2 * padding;
     break;
   }
+
+  case LiteRow::Trailing::CHECK: {
+    const unsigned size = title_font.GetHeight() * 3 / 2;
+    DrawLiteIcon(canvas, LiteIcon::CHECK,
+                 {content_rc.right - int(size) / 2, cy}, size,
+                 HasColors() && !IsDithered() ? COLOR_XCSOAR : COLOR_BLACK);
+    content_rc.right -= int(size) + 2 * padding;
+    break;
+  }
   }
 
-  /* the title, and the detail line or the value below it */
-  const Font &second_font = row.value.empty() ? detail_font : value_font;
-  const bool has_second = !row.value.empty() || !row.detail.empty();
-  const int text_height = int(title_font.GetHeight()) +
+  /* the icon in its tinted square */
+  if (row.icon != LiteIcon::NONE) {
+    const unsigned box = card.GetHeight() * 5 / 8;
+    const PixelRect box_rc{content_rc.left, cy - int(box) / 2,
+                           content_rc.left + int(box), cy + int(box) / 2};
+    const bool colours = HasColors() && !IsDithered();
+    if (colours)
+      FillLiteRoundRect(canvas, box_rc, box / 3, row.icon_background);
+    DrawLiteIcon(canvas, row.icon, box_rc.GetCenter(), box * 3 / 5,
+                 colours ? row.icon_color : COLOR_BLACK);
+    content_rc.left = box_rc.right + inset * 3 / 4;
+  }
+
+  const bool has_value = !row.value.empty();
+
+  /* a value row: a small label above a large value */
+  const Font &label_font = has_value ? detail_font : title_font;
+  const Font &second_font = has_value ? value_font : detail_font;
+  const bool has_second = has_value || !row.detail.empty();
+  const int text_height = int(label_font.GetHeight()) +
     (has_second ? int(second_font.GetHeight()) : 0);
   int y = cy - text_height / 2;
 
   canvas.SetBackgroundTransparent();
-  canvas.Select(title_font);
-  canvas.SetTextColor(HasColors() ? COLOR_TEXT : COLOR_BLACK);
+  canvas.Select(label_font);
+  const Color text_color = row.disabled
+    ? COLOR_GRAY
+    : (HasColors() ? COLOR_TEXT : COLOR_BLACK);
+  const Color secondary_color = row.disabled
+    ? COLOR_GRAY
+    : (HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+  canvas.SetTextColor(has_value ? secondary_color : text_color);
   canvas.DrawClippedText({content_rc.left, y}, content_rc, row.title);
-  y += int(title_font.GetHeight());
+
+  /* red for a value out of limits (the detail says why in words) */
+  const Color warning_color = HasColors() && !IsDithered()
+    ? Color(0xdc, 0x26, 0x26)
+    : COLOR_BLACK;
+  const Color detail_color = row.warning ? warning_color : secondary_color;
+
+  if (has_value && !row.detail.empty()) {
+    /* the detail goes right of the label, the value below */
+    const int title_width = canvas.CalcTextWidth(row.title);
+    PixelRect detail_rc = content_rc;
+    detail_rc.left += title_width + 2 * padding;
+    canvas.SetTextColor(detail_color);
+    canvas.DrawClippedText({detail_rc.left, y}, detail_rc, row.detail);
+  }
+
+  y += int(label_font.GetHeight());
 
   if (!has_second)
     return;
 
-  canvas.Select(second_font);
-  if (row.value.empty()) {
-    canvas.SetTextColor(HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+  if (!has_value) {
+    canvas.Select(detail_font);
+    canvas.SetTextColor(detail_color);
     canvas.DrawClippedText({content_rc.left, y}, content_rc, row.detail);
-  } else
-    canvas.DrawClippedText({content_rc.left, y}, content_rc, row.value);
+    return;
+  }
+
+  /* the number large, the unit after the last space small, sitting on
+     the same line */
+  const std::string_view value = row.value.c_str();
+  const auto space = value.rfind(' ');
+  const std::string_view number = space == value.npos
+    ? value
+    : value.substr(0, space);
+
+  canvas.Select(value_font);
+  canvas.SetTextColor(row.warning ? warning_color : text_color);
+  StaticString<32> number_buffer;
+  number_buffer.assign(number);
+  canvas.DrawClippedText({content_rc.left, y}, content_rc, number_buffer);
+
+  if (space != value.npos) {
+    const int number_width = canvas.CalcTextWidth(number_buffer);
+    PixelRect unit_rc = content_rc;
+    unit_rc.left += number_width + padding;
+    const int unit_y = y + int(value_font.GetHeight()) -
+      int(detail_font.GetHeight()) - int(value_font.GetHeight()) / 8;
+    canvas.Select(detail_font);
+    canvas.SetTextColor(row.warning ? warning_color : secondary_color);
+    canvas.DrawClippedText({unit_rc.left, unit_y}, unit_rc,
+                           value.data() + space + 1);
+  }
 }

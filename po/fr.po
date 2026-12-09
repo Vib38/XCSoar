@@ -13202,3 +13202,98 @@ msgstr "Noms des points"
 msgctxt "Lite menu"
 msgid "Zones and warnings on the map"
 msgstr "Zones et alertes sur la carte"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Touch to unlock"
+msgstr "Toucher pour déverrouiller"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Above the maximum take-off mass"
+msgstr "Au-dessus de la masse max. au décollage"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Airspace and traffic"
+msgstr "Espaces aériens et trafic"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "At the dump rate of the plane profile"
+msgstr "Au débit du profil planeur"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Dump ballast"
+msgstr "Vidange du ballast"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Dumping"
+msgstr "Vidange en cours"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Flight"
+msgstr "Vol"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Information"
+msgstr "Infos"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Map"
+msgstr "Carte"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Navigation"
+msgstr "Navigation"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Other"
+msgstr "Autres"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "System"
+msgstr "Système"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Glider and flight"
+msgstr "Planeur et vol"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Field names"
+msgstr "Noms des terrains"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "With the arrival height"
+msgstr "Avec la hauteur d'arrivée"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "InfoBox sets"
+msgstr "Jeux d'InfoBox"
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Active: %s"
+msgstr "Actif : %s"
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Active: %s (automatic)"
+msgstr "Actif : %s (automatique)"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Follows the phase of the flight"
+msgstr "Suit la phase de vol"

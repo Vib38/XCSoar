@@ -163,6 +163,12 @@ public:
   /** Paints the ScrollBar */
   void Paint(Canvas &canvas) const noexcept;
 
+private:
+  /** the flat XCSoar Lite variant of Paint() */
+  void PaintFlat(Canvas &canvas) const noexcept;
+
+public:
+
   /**
    * Returns whether the slider is currently being dragged
    * @return True if the slider is currently being dragged, False otherwise

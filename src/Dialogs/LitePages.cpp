@@ -6,24 +6,48 @@
 #include "Asset.hpp"
 #include "Form/Button.hpp"
 #include "Form/Form.hpp"
+#include "Atmosphere/Temperature.hpp"
+#include "Dialogs/InternalLink.hpp"
+#include "Dialogs/Message.hpp"
+#include "Dialogs/Weather/MosmixTemperature.hpp"
 #include "Formatter/UserUnits.hpp"
+#include "Session/SessionState.hpp"
+#include "Weather/MOSMIX/AutoUpdate.hpp"
+#include "time/BrokenDateTime.hpp"
+#include "NMEA/Info.hpp"
 #include "Input/InputEvents.hpp"
 #include "Interface.hpp"
+#include "UISettings.hpp"
+#include "DisplayMode.hpp"
+#include "InfoBoxes/InfoBoxSettings.hpp"
+#include "InfoBoxes/Content/Factory.hpp"
+#include "UIState.hpp"
 #include "Language/Language.hpp"
 #include "Look/Colors.hpp"
 #include "Look/DialogLook.hpp"
+#include "Look/FontDescription.hpp"
+#include "Menu/ButtonLabel.hpp"
+#include "Menu/MenuData.hpp"
 #include "Renderer/LiteTileRenderer.hpp"
 #include "Screen/Layout.hpp"
 #include "UIGlobals.hpp"
 #include "Units/Units.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "ui/event/PeriodicTimer.hpp"
+#include "Form/VScrollPanel.hpp"
 #include "ui/window/PaintWindow.hpp"
 
-#include <boost/container/static_vector.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <array>
+#include <cstdint>
+#include <iterator>
+#include <list>
 #include <memory>
+#include <optional>
+#include <string_view>
+#include <vector>
 
 namespace {
 
@@ -52,23 +76,44 @@ protected:
 
 /**
  * A full-screen page of the XCSoar Lite menu: a back button with the
- * title, then a column of rows.  A row is a switch, a link to another
- * dialog, or a value with "-" and "+" buttons.
+ * title, then a column of rows that scrolls when it does not fit.  A
+ * row is a switch, a link to another dialog, a value with "-" and
+ * "+" buttons, or a value to read only.
  */
-class LitePage final : public WndForm {
-  static constexpr unsigned MAX_ROWS = 10;
-
+class LitePage final : public WndForm, public VScrollPanelListener {
   struct Row {
     Button *card;
     Button *minus = nullptr, *plus = nullptr;
+    std::function<bool()> visible;
+
+    /** a group title above cards: lower than a card */
+    bool header = false;
   };
 
-  /* the windows are created in reverse paint order: a window created
-     later is drawn below the ones created before */
-  boost::container::static_vector<Button, 3 * MAX_ROWS + 1> buttons;
-  boost::container::static_vector<Row, MAX_ROWS> rows;
+  /** Space Grotesk, like the prototype's titles and values */
+  Font number_font;
 
+  Button back;
   LitePageTitle title;
+
+  /** the rows scroll in here */
+  std::unique_ptr<VScrollPanel> panel;
+
+  /* the windows are created in reverse paint order: a window created
+     later is drawn below the ones created before; a list, because a
+     window must not move in memory */
+  std::list<Button> buttons;
+  std::vector<Row> rows;
+
+  unsigned row_height = 0, section_height = 0;
+
+  /** runs every second while the page is open */
+  std::function<void()> on_timer;
+  UI::PeriodicTimer timer{[this]{
+    if (on_timer)
+      on_timer();
+    Refresh();
+  }};
 
 public:
   explicit LitePage(const char *_title) noexcept;
@@ -76,9 +121,21 @@ public:
   /**
    * A row with a switch; @p toggle runs when it is touched.
    */
+  void AddSwitch(LiteRowRenderer::Content content,
+                 std::function<void()> toggle,
+                 std::function<bool()> visible=nullptr) noexcept;
+
   void AddSwitch(const char *text, const char *detail,
                  std::function<bool()> get,
-                 std::function<void()> toggle) noexcept;
+                 std::function<void()> toggle) noexcept {
+    AddSwitch([text, detail, get](LiteRow &row){
+      row.title = text;
+      row.detail = detail;
+      row.trailing = get()
+        ? LiteRow::Trailing::SWITCH_ON
+        : LiteRow::Trailing::SWITCH_OFF;
+    }, std::move(toggle));
+  }
 
   /**
    * A row that opens another dialog.
@@ -92,11 +149,32 @@ public:
   void AddStepper(const char *text,
                   std::function<void(LiteRow &)> value,
                   std::function<void()> decrease,
-                  std::function<void()> increase) noexcept;
+                  std::function<void()> increase,
+                  std::function<bool()> visible=nullptr) noexcept;
 
-  void Run() noexcept {
+  /**
+   * A row that shows a value and cannot be touched.
+   *
+   * @param visible hides the row while it returns false
+   */
+  void AddInfo(LiteRowRenderer::Content content,
+               std::function<bool()> visible=nullptr) noexcept;
+
+  /**
+   * A group title, like the prototype's sections.
+   */
+  void AddHeader(const char *text) noexcept;
+
+  void SetTimer(std::function<void()> _on_timer) noexcept {
+    on_timer = std::move(_on_timer);
+  }
+
+  int Run() noexcept {
     LayoutRows();
-    ShowModal();
+    timer.Schedule(std::chrono::seconds{1});
+    const int result = ShowModal();
+    timer.Cancel();
+    return result;
   }
 
 private:
@@ -104,36 +182,65 @@ private:
                     std::function<void()> callback,
                     bool tab_stop=true) noexcept;
 
-  /** the value of a setting changed: redraw the rows */
-  void Refresh() noexcept {
-    for (auto &row : rows)
-      row.card->Invalidate();
-  }
+  Button &AddCard(LiteRowRenderer::Content content,
+                  std::function<void()> callback,
+                  unsigned right_margin=0) noexcept;
+
+  /** a setting changed: redraw the rows, show or hide them */
+  void Refresh() noexcept;
 
   unsigned GetStepperButtonWidth() const noexcept {
     return std::max(Layout::Scale(40u), Layout::GetMinimumControlHeight());
   }
 
+  [[gnu::pure]]
+  bool IsRowVisible(const Row &row) const noexcept {
+    return !row.visible || row.visible();
+  }
+
   void LayoutRows() noexcept;
+
+  /** move the rows to the scroll position */
+  void PlaceRows() noexcept;
+
+  /* virtual methods from class VScrollPanelListener */
+  void OnVScrollPanelChange() noexcept override {
+    PlaceRows();
+  }
 };
 
 LitePage::LitePage(const char *_title) noexcept
   :WndForm(UIGlobals::GetDialogLook()),
-   title(UIGlobals::GetDialogLook().heading1_font, _title)
+   title(number_font, _title)
 {
+  /* the prototype's 24 px titles and values on a 390 px wide phone:
+     a sixteenth of the short edge, at most twice the dialog text */
+  const unsigned text_height = Layout::FontScale(12);
+  number_font.Load(FontDescription(std::min(text_height * 2u,
+                                            Layout::min_screen_pixels / 16))
+                   .WithBold().WithDigits());
+
   WndForm::Create(UIGlobals::GetMainWindow());
   SetFillsClient(true);
 
   const auto &look = GetLook();
 
-  /* the back button */
-  AddButton(std::make_unique<LiteTileRenderer>(look.bold_font, "",
-                                               LiteIcon::BACK, COLOR_TEXT,
-                                               LiteTileRenderer::Style::LIGHT,
-                                               true),
-            MakeModalResultCallback(mrCancel));
+  WindowStyle back_style;
+  back_style.TabStop();
+  using Style = LiteTileRenderer::Style;
+  back.Create(client_area, {0, 0, 1, 1}, back_style,
+              std::make_unique<LiteTileRenderer>(look.bold_font, "",
+                                                 LiteIcon::BACK, COLOR_TEXT,
+                                                 Style::LIGHT, true),
+              MakeModalResultCallback(mrCancel));
 
   title.Create(client_area, {0, 0, 1, 1});
+
+  WindowStyle panel_style;
+  panel_style.ControlParent();
+  panel = std::make_unique<VScrollPanel>(client_area, look,
+                                         PixelRect{0, 0, 1, 1},
+                                         panel_style, *this);
 
   client_layout_function = [this]{ LayoutRows(); };
 }
@@ -146,76 +253,112 @@ LitePage::AddButton(std::unique_ptr<ButtonRenderer> renderer,
   if (tab_stop)
     style.TabStop();
 
-  return buttons.emplace_back(client_area, PixelRect{0, 0, 1, 1}, style,
+  return buttons.emplace_back(*panel, PixelRect{0, 0, 1, 1}, style,
                               std::move(renderer), std::move(callback));
 }
 
-void
-LitePage::AddSwitch(const char *text, const char *detail,
-                    std::function<bool()> get,
-                    std::function<void()> toggle) noexcept
+Button &
+LitePage::AddCard(LiteRowRenderer::Content content,
+                  std::function<void()> callback,
+                  unsigned right_margin) noexcept
 {
-  if (rows.size() >= rows.max_size())
-    return;
-
   const auto &look = GetLook();
-  auto content = [text, detail, get](LiteRow &row){
-    row.title = text;
-    row.detail = detail;
-    row.trailing = get()
-      ? LiteRow::Trailing::SWITCH_ON
-      : LiteRow::Trailing::SWITCH_OFF;
-  };
+  const bool tab_stop = callback != nullptr;
+  if (callback)
+    callback = [this, callback]{ callback(); Refresh(); };
 
-  Button &card =
-    AddButton(std::make_unique<LiteRowRenderer>(look.bold_font,
-                                                look.small_font,
-                                                look.heading1_font,
-                                                std::move(content)),
-              [this, toggle]{ toggle(); Refresh(); });
-  rows.push_back({&card});
+  return AddButton(std::make_unique<LiteRowRenderer>(look.bold_font,
+                                                     look.small_font,
+                                                     number_font,
+                                                     std::move(content),
+                                                     right_margin),
+                   std::move(callback), tab_stop);
+}
+
+/**
+ * Draws a group title of a #LitePage at the bottom of its row, in
+ * line with the left edge of the cards.
+ */
+class LiteHeaderRenderer final : public ButtonRenderer {
+  const Font &font;
+  const char *const text;
+
+public:
+  LiteHeaderRenderer(const Font &_font, const char *_text) noexcept
+    :font(_font), text(_text) {}
+
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState) const noexcept override {
+    canvas.Select(font);
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+    const int x = rc.left + Layout::Scale(4);
+    canvas.DrawClippedText({x, rc.bottom - int(font.GetHeight())},
+                           rc, text);
+  }
+};
+
+void
+LitePage::AddHeader(const char *text) noexcept
+{
+  Button &label =
+    AddButton(std::make_unique<LiteHeaderRenderer>(GetLook()
+                                                   .small_font_bold,
+                                                   text),
+              nullptr, false);
+  rows.push_back({&label, nullptr, nullptr, nullptr, true});
+}
+
+void
+LitePage::AddSwitch(LiteRowRenderer::Content content,
+                    std::function<void()> toggle,
+                    std::function<bool()> visible) noexcept
+{
+  Button &card = AddCard(std::move(content), std::move(toggle));
+  rows.push_back({&card, nullptr, nullptr, std::move(visible)});
 }
 
 void
 LitePage::AddLink(LiteRowRenderer::Content content,
                   std::function<void()> action) noexcept
 {
-  if (rows.size() >= rows.max_size())
-    return;
-
-  const auto &look = GetLook();
-  Button &card =
-    AddButton(std::make_unique<LiteRowRenderer>(look.bold_font,
-                                                look.small_font,
-                                                look.heading1_font,
-                                                std::move(content)),
-              [this, action]{ action(); Refresh(); });
+  Button &card = AddCard(std::move(content), std::move(action));
   rows.push_back({&card});
+}
+
+void
+LitePage::AddInfo(LiteRowRenderer::Content content,
+                  std::function<bool()> visible) noexcept
+{
+  auto localised = [content = std::move(content)](LiteRow &row){
+    content(row);
+    UseLanguageDecimalSeparator(row.value.buffer());
+  };
+
+  Button &card = AddCard(std::move(localised), nullptr);
+  rows.push_back({&card, nullptr, nullptr, std::move(visible)});
 }
 
 void
 LitePage::AddStepper(const char *text,
                      std::function<void(LiteRow &)> value,
                      std::function<void()> decrease,
-                     std::function<void()> increase) noexcept
+                     std::function<void()> increase,
+                     std::function<bool()> visible) noexcept
 {
-  if (rows.size() >= rows.max_size())
-    return;
-
   const auto &look = GetLook();
 
   using Style = LiteTileRenderer::Style;
 
   /* the "-" and "+" buttons first, so they are drawn on the card */
   Button &minus =
-    AddButton(std::make_unique<LiteTileRenderer>(look.heading1_font,
-                                                 "\xe2\x88\x92",
-                                                 LiteIcon::NONE, COLOR_TEXT,
+    AddButton(std::make_unique<LiteTileRenderer>(look.heading1_font, "",
+                                                 LiteIcon::MINUS, COLOR_TEXT,
                                                  Style::SOFT, true),
               [this, decrease]{ decrease(); Refresh(); });
   Button &plus =
-    AddButton(std::make_unique<LiteTileRenderer>(look.heading1_font, "+",
-                                                 LiteIcon::NONE, COLOR_WHITE,
+    AddButton(std::make_unique<LiteTileRenderer>(look.heading1_font, "",
+                                                 LiteIcon::PLUS, COLOR_WHITE,
                                                  Style::PRIMARY, true),
               [this, increase]{ increase(); Refresh(); });
 
@@ -227,13 +370,23 @@ LitePage::AddStepper(const char *text,
 
   const unsigned margin = 2 * GetStepperButtonWidth() +
     Layout::GetTextPadding();
-  Button &card =
-    AddButton(std::make_unique<LiteRowRenderer>(look.small_font,
-                                                look.small_font,
-                                                look.heading1_font,
-                                                std::move(content), margin),
-              nullptr, false);
-  rows.push_back({&card, &minus, &plus});
+  Button &card = AddCard(std::move(content), nullptr, margin);
+  rows.push_back({&card, &minus, &plus, std::move(visible)});
+}
+
+void
+LitePage::Refresh() noexcept
+{
+  bool layout_changed = false;
+  for (auto &row : rows) {
+    if (IsRowVisible(row) != row.card->IsVisible())
+      layout_changed = true;
+    else
+      row.card->Invalidate();
+  }
+
+  if (layout_changed)
+    LayoutRows();
 }
 
 void
@@ -244,38 +397,83 @@ LitePage::LayoutRows() noexcept
   const int left = rc.left + margin, right = rc.right - margin;
 
   /* the back button and the title */
-  const unsigned header_height = std::max(Layout::Scale(44u),
+  /* the prototype's 52 px back button */
+  const unsigned header_height = std::max(Layout::Scale(36u),
                                           Layout::GetMinimumControlHeight());
   const int header_top = rc.top + margin;
   const int header_bottom = header_top + int(header_height);
-  buttons.front().Move({left, header_top,
-                        left + int(header_height), header_bottom});
+  back.Move({left, header_top, left + int(header_height), header_bottom});
   title.Move({left + int(header_height) + 2 * margin, header_top,
               right, header_bottom});
 
-  if (rows.empty())
+  const PixelRect body_rc{left, header_bottom + margin,
+                          right, rc.bottom - margin};
+
+  panel->Move(body_rc);
+
+  unsigned n_cards = 0, n_headers = 0;
+  for (const auto &row : rows)
+    if (row.header)
+      ++n_headers;
+    else if (IsRowVisible(row))
+      ++n_cards;
+
+  if (n_cards == 0)
     return;
 
-  /* the rows, as high as the prototype's cards where they fit */
-  const int top = header_bottom + margin;
-  const unsigned available = std::max(rc.bottom - margin - top, 1);
-  const unsigned row_height =
-    std::min(std::max(Layout::Scale(46u), Layout::GetMinimumControlHeight()),
-             available / unsigned(rows.size()));
+  /* a section title: its text and the gap above it */
+  section_height = GetLook().small_font_bold.GetHeight() + Layout::Scale(8);
 
+  /* as high as the prototype's cards where they fit; lower down to
+     a comfortable touch target; then the column scrolls */
+  const unsigned headers_height = n_headers * section_height;
+  const unsigned available = body_rc.GetHeight() > headers_height
+    ? body_rc.GetHeight() - headers_height
+    : 0;
+  const unsigned min_height = std::max(Layout::Scale(40u),
+                                       Layout::GetMinimumControlHeight());
+  /* the prototype's cards: 64 px, 10 px apart */
+  const unsigned max_height = std::max(Layout::Scale(48u), min_height);
+  row_height = std::clamp(available / n_cards, min_height, max_height);
+
+  panel->SetVirtualHeight(n_cards * row_height + headers_height);
+  PlaceRows();
+}
+
+void
+LitePage::PlaceRows() noexcept
+{
+  if (row_height == 0)
+    /* the panel reports a scroll before the first LayoutRows() */
+    return;
+
+  const PixelRect rc = panel->GetVirtualRect();
   const unsigned button_width = GetStepperButtonWidth();
   const int button_gap = Layout::Scale(3);
 
-  int y = top;
+  int y = rc.top;
   for (auto &row : rows) {
-    const int bottom = y + int(row_height);
-    row.card->Move({left, y, right, bottom});
+    const bool visible = IsRowVisible(row);
+    row.card->SetVisible(visible);
+    if (row.plus != nullptr) {
+      row.plus->SetVisible(visible);
+      row.minus->SetVisible(visible);
+    }
+
+    if (!visible)
+      continue;
+
+    const int bottom = y + int(row.header ? section_height : row_height);
+    row.card->Move({rc.left, y, rc.right, bottom});
 
     if (row.plus != nullptr) {
-      const int plus_left = right - button_gap - int(button_width);
+      /* the "+" tile ends where a switch or a chevron ends */
+      const int plus_right = rc.right - int(GetLiteRowContentInset()) +
+        int(GetLiteTileInset());
+      const int plus_left = plus_right - int(button_width);
       const int minus_left = plus_left - int(button_width);
       row.plus->Move({plus_left, y + button_gap,
-                      plus_left + int(button_width), bottom - button_gap});
+                      plus_right, bottom - button_gap});
       row.minus->Move({minus_left, y + button_gap,
                        plus_left, bottom - button_gap});
     }
@@ -284,7 +482,223 @@ LitePage::LayoutRows() noexcept
   }
 }
 
+/**
+ * The groups of the "More" list.
+ */
+enum class FunctionGroup : uint8_t {
+  FLIGHT,
+  NAVIGATION,
+  MAP,
+  AIRSPACE,
+  INFO,
+  SYSTEM,
+  OTHER,
+};
+
+static constexpr const char *function_group_names[] = {
+  NC_("Lite menu", "Flight"),
+  NC_("Lite menu", "Navigation"),
+  NC_("Lite menu", "Map"),
+  NC_("Lite menu", "Airspace and traffic"),
+  NC_("Lite menu", "Information"),
+  NC_("Lite menu", "System"),
+  NC_("Lite menu", "Other"),
+};
+
+/**
+ * The group of an entry of the "RemoteStick" menu, by its location
+ * in Data/Input/default.xci.  A location that file does not use (a
+ * custom input file) goes to "Other".
+ */
+[[gnu::const]]
+static FunctionGroup
+GetFunctionGroup(unsigned location) noexcept
+{
+  switch (location) {
+  case 1: case 2: case 16: case 17: case 19: case 29: case 36: case 37:
+  case 43:
+    return FunctionGroup::FLIGHT;
+
+  case 6: case 12: case 13: case 14: case 15: case 18: case 22: case 23:
+  case 27:
+    return FunctionGroup::NAVIGATION;
+
+  case 7: case 8: case 9: case 10: case 11: case 20: case 21: case 30:
+  case 42: case 45: case 46:
+    return FunctionGroup::MAP;
+
+  case 4: case 24: case 25: case 28: case 35:
+    return FunctionGroup::AIRSPACE;
+
+  case 26: case 31: case 32: case 33: case 34: case 41:
+    return FunctionGroup::INFO;
+
+  case 3: case 5: case 38: case 39: case 40: case 44:
+    return FunctionGroup::SYSTEM;
+
+  default:
+    return FunctionGroup::OTHER;
+  }
+}
+
 } // anonymous namespace
+
+/**
+ * Every function of a menu as cards that scroll, in groups; a label
+ * with two lines ("Trail\nShort") shows the second one as the
+ * detail.
+ */
+int
+ShowLiteFunctionList(const Menu &menu) noexcept
+{
+  struct Function {
+    LiteRow row;
+    unsigned event;
+  };
+
+  std::array<std::vector<Function>, std::size(function_group_names)> groups;
+
+  for (unsigned i = 0; i < menu.MAX_ITEMS; ++i) {
+    const auto &menu_item = menu[i];
+    if (!menu_item.IsDefined())
+      continue;
+
+    char buffer[100];
+    const auto expanded =
+      ButtonLabel::Expand(menu_item.label, std::span{buffer});
+    if (!expanded.visible || expanded.text == nullptr ||
+        *expanded.text == '\0')
+      continue;
+
+    Function function;
+    function.event = menu_item.event;
+    function.row.disabled = !expanded.enabled;
+
+    const std::string_view text{expanded.text};
+    const auto newline = text.find('\n');
+    if (newline == text.npos)
+      function.row.title = text;
+    else {
+      function.row.title = text.substr(0, newline);
+      function.row.detail = text.substr(newline + 1);
+    }
+
+    groups[unsigned(GetFunctionGroup(i))].push_back(function);
+  }
+
+  LitePage page(C_("Lite menu", "All functions"));
+  int chosen_event = -1;
+
+  for (unsigned g = 0; g < groups.size(); ++g) {
+    if (groups[g].empty())
+      continue;
+
+    page.AddHeader(C_("Lite menu", function_group_names[g]));
+
+    for (const auto &function : groups[g]) {
+      const LiteRow row = function.row;
+      const unsigned event = function.event;
+      page.AddLink([row](LiteRow &dest){ dest = row; },
+                   row.disabled
+                   ? std::function<void()>{}
+                   : [&page, &chosen_event, event]{
+                       chosen_event = event;
+                       page.SetModalResult(mrOK);
+                     });
+    }
+  }
+
+  if (page.Run() != mrOK)
+    return -1;
+  return chosen_event;
+}
+
+/**
+ * Does the InfoBox set follow the phase of the flight (circling,
+ * cruise, final glide)?
+ */
+[[gnu::pure]]
+static bool
+IsAutomaticInfoBoxSet(const UIState &ui_state) noexcept
+{
+  return !ui_state.auxiliary_enabled &&
+    ui_state.force_display_mode == DisplayMode::NONE;
+}
+
+/**
+ * The first InfoBoxes of a set, e.g. "Vario, Alt GPS, ...": what the
+ * pilot sees at the top of the screen.
+ */
+static void
+FormatInfoBoxSetContents(LiteRow &row, unsigned panel_index) noexcept
+{
+  const auto &panel =
+    CommonInterface::GetUISettings().info_boxes.panels[panel_index];
+
+  row.detail.clear();
+  for (unsigned i = 0; i < 4; ++i) {
+    const char *caption = InfoBoxFactory::GetCaption(panel.contents[i]);
+    if (caption == nullptr)
+      continue;
+
+    if (!row.detail.empty())
+      row.detail.append(", ");
+    row.detail.append(gettext(caption));
+  }
+}
+
+/**
+ * Choose the InfoBox set: automatic, by the phase of the flight, or
+ * one held whatever the phase (the "force" events of the menu).
+ */
+static void
+ShowLiteInfoBoxSetsPage() noexcept
+{
+  LitePage page(C_("Lite menu", "InfoBox sets"));
+
+  page.AddLink([](LiteRow &row){
+    row.title = _("Automatic");
+    row.detail = C_("Lite menu", "Follows the phase of the flight");
+    row.icon = LiteIcon::GRID;
+    row.icon_color = Color(0x0f, 0x76, 0x6e);
+    row.icon_background = Color(0xd5, 0xf0, 0xee);
+    if (IsAutomaticInfoBoxSet(CommonInterface::GetUIState()))
+      row.trailing = LiteRow::Trailing::CHECK;
+  }, []{
+    CommonInterface::SetUIState().auxiliary_enabled = false;
+    InputEvents::eventUserDisplayModeForce("unforce");
+  });
+
+  static constexpr struct {
+    unsigned panel;
+    DisplayMode mode;
+    const char *event;
+  } sets[] = {
+    {InfoBoxSettings::PANEL_CIRCLING, DisplayMode::CIRCLING, "forceclimb"},
+    {InfoBoxSettings::PANEL_CRUISE, DisplayMode::CRUISE, "forcecruise"},
+    {InfoBoxSettings::PANEL_FINAL_GLIDE, DisplayMode::FINAL_GLIDE,
+     "forcefinal"},
+  };
+
+  for (const auto &set : sets)
+    page.AddLink([&set](LiteRow &row){
+      const UIState &ui_state = CommonInterface::GetUIState();
+      row.title = gettext(CommonInterface::GetUISettings().info_boxes
+                          .panels[set.panel].name);
+      FormatInfoBoxSetContents(row, set.panel);
+      row.icon = LiteIcon::GRID;
+      row.icon_color = Color(0x0f, 0x76, 0x6e);
+      row.icon_background = Color(0xd5, 0xf0, 0xee);
+      if (!ui_state.auxiliary_enabled &&
+          ui_state.force_display_mode == set.mode)
+        row.trailing = LiteRow::Trailing::CHECK;
+    }, [&set]{
+      CommonInterface::SetUIState().auxiliary_enabled = false;
+      InputEvents::eventUserDisplayModeForce(set.event);
+    });
+
+  page.Run();
+}
 
 void
 ShowLiteDisplayPage() noexcept
@@ -338,8 +752,8 @@ ShowLiteDisplayPage() noexcept
                    InputEvents::eventSnailTrail(on ? "off" : "long");
                  });
 
-  page.AddSwitch(C_("Lite menu", "Waypoint names"),
-                 C_("Lite menu", "Landables and task"),
+  page.AddSwitch(C_("Lite menu", "Field names"),
+                 C_("Lite menu", "With the arrival height"),
                  []{
                    return CommonInterface::GetMapSettings()
                      .waypoint.label_selection !=
@@ -375,9 +789,27 @@ ShowLiteDisplayPage() noexcept
                  });
 
   page.AddLink([](LiteRow &row){
+    const UIState &ui_state = CommonInterface::GetUIState();
+    const char *name = gettext(CommonInterface::GetUISettings().info_boxes
+                               .panels[ui_state.panel_index].name);
+    row.title = C_("Lite menu", "InfoBox sets");
+    if (IsAutomaticInfoBoxSet(ui_state))
+      row.detail.Format(C_("Lite menu", "Active: %s (automatic)"), name);
+    else
+      row.detail.Format(C_("Lite menu", "Active: %s"), name);
+    row.trailing = LiteRow::Trailing::CHEVRON;
+    row.icon = LiteIcon::GRID;
+    row.icon_color = Color(0x0f, 0x76, 0x6e);
+    row.icon_background = Color(0xd5, 0xf0, 0xee);
+  }, ShowLiteInfoBoxSetsPage);
+
+  page.AddLink([](LiteRow &row){
     row.title = C_("Lite menu", "All map settings");
     row.detail = C_("Lite menu", "Configuration");
     row.trailing = LiteRow::Trailing::CHEVRON;
+    row.icon = LiteIcon::GEAR;
+    row.icon_color = Color(0x33, 0x41, 0x55);
+    row.icon_background = Color(0xd5, 0xf0, 0xee);
   }, []{ InputEvents::eventSetup("System"); });
 
   page.Run();
@@ -389,10 +821,78 @@ GetGlidePolar() noexcept
   return CommonInterface::GetComputerSettings().polar.glide_polar_task;
 }
 
+/**
+ * Record a change of the polar in the session file, so a restart in
+ * flight offers it again (like the flight setup dialogue).
+ */
+static void
+FlushSession() noexcept
+{
+  Session::Flush();
+}
+
+/**
+ * The altitude above QNH from the barometer, as the flight setup
+ * dialogue shows it below the QNH.
+ */
+static std::optional<double>
+GetQNHAltitude() noexcept
+{
+  const NMEAInfo &basic = CommonInterface::Basic();
+  const auto &settings = CommonInterface::GetComputerSettings();
+
+  if (basic.pressure_altitude_available && settings.pressure_available)
+    return settings.pressure.PressureAltitudeToQNHAltitude(
+      basic.pressure_altitude);
+
+  if (basic.baro_altitude_available)
+    return basic.baro_altitude;
+
+  return std::nullopt;
+}
+
+/**
+ * Change the maximum temperature by hand: the forecast no longer
+ * overwrites it today.
+ */
+static void
+SetMaxTemperatureByHand(double delta_user) noexcept
+{
+  auto &settings = CommonInterface::SetComputerSettings();
+  const double user = settings.forecast_temperature.ToUser() + delta_user;
+  settings.forecast_temperature =
+    Temperature::FromUser(std::clamp(user,
+                                     Temperature::FromCelsius(-50).ToUser(),
+                                     Temperature::FromCelsius(60).ToUser()));
+
+  if (const BrokenDate today = BrokenDateTime::NowUTC();
+      today.IsPlausible())
+    MOSMIX::RememberManualEntry(today);
+}
+
+static void
+ToggleBallastDump() noexcept
+{
+  const auto &settings = CommonInterface::GetComputerSettings();
+  const bool active = !settings.polar.ballast_timer_active;
+
+  if (active && settings.plane.dump_time == 0) {
+    /* the same question as the flight setup dialogue */
+    if (ShowMessageBox(_("Ballast dump time is 0 in plane profile.\n"
+                         "Open Plane configuration now?"),
+                       _("Flight Setup"),
+                       MB_YESNO | MB_ICONEXCLAMATION) == IDYES)
+      HandleInternalLink("xcsoar://config/planes");
+    return;
+  }
+
+  ActionInterface::SetBallastDump(active);
+}
+
 void
 ShowLiteGliderPage() noexcept
 {
-  LitePage page(C_("Lite menu", "Glider"));
+  LitePage page(C_("Lite menu", "Glider and flight"));
 
   page.AddLink([](LiteRow &row){
     const auto &plane = CommonInterface::GetComputerSettings().plane;
@@ -405,29 +905,80 @@ ShowLiteGliderPage() noexcept
     else
       row.detail = C_("Lite menu", "Change glider");
     row.trailing = LiteRow::Trailing::CHEVRON;
+    /* the colours of the menu's glider tile */
+    row.icon = LiteIcon::GLIDER;
+    row.icon_color = Color(0x08, 0x91, 0xb2);
+    row.icon_background = Color(0xcf, 0xfa, 0xfe);
   }, []{ InputEvents::eventSetup("Plane"); });
 
-  if (GetGlidePolar().IsBallastable())
-    page.AddStepper(C_("Lite menu", "Ballast"),
-                    [](LiteRow &row){
-                      row.value.Format("%.0f L",
-                                       GetGlidePolar().GetBallastLitres());
-                    },
-                    []{
-                      const double l = GetGlidePolar().GetBallastLitres();
-                      ActionInterface::SetBallastLitres(std::max(l - 10, 0.));
-                    },
-                    []{
-                      const auto &polar = GetGlidePolar();
-                      double max = polar.GetMaxBallast();
-                      if (max < 10)
-                        max = 400;
-                      ActionInterface::SetBallastLitres(
-                        std::min(polar.GetBallastLitres() + 10, max));
-                    });
+  page.AddStepper(_("Crew"),
+                  [](LiteRow &row){
+                    FormatUserMass(GetGlidePolar().GetCrewMass(),
+                                   row.value.buffer());
+                  },
+                  []{
+                    const double crew = GetGlidePolar().GetCrewMass();
+                    ActionInterface::SetCrewMass(std::max(crew - 5, 0.));
+                    FlushSession();
+                  },
+                  []{
+                    const double crew = GetGlidePolar().GetCrewMass();
+                    ActionInterface::SetCrewMass(std::min(crew + 5, 300.));
+                    FlushSession();
+                  });
+
+  const auto ballastable = []{ return GetGlidePolar().IsBallastable(); };
+
+  page.AddStepper(_("Ballast"),
+                  [](LiteRow &row){
+                    row.value.Format("%.0f L",
+                                     GetGlidePolar().GetBallastLitres());
+                  },
+                  []{
+                    const double l = GetGlidePolar().GetBallastLitres();
+                    ActionInterface::SetBallastLitres(std::max(l - 5, 0.));
+                    FlushSession();
+                  },
+                  []{
+                    const auto &polar = GetGlidePolar();
+                    /* the flight setup dialogue's ceiling */
+                    double max = polar.GetMaxBallast();
+                    if (max < 5)
+                      max = 400;
+                    ActionInterface::SetBallastLitres(
+                      std::min(polar.GetBallastLitres() + 5, max));
+                    FlushSession();
+                  },
+                  ballastable);
+
+  page.AddSwitch([](LiteRow &row){
+    const bool active =
+      CommonInterface::GetComputerSettings().polar.ballast_timer_active;
+    row.title = C_("Lite menu", "Dump ballast");
+    row.detail = active
+      ? C_("Lite menu", "Dumping")
+      : C_("Lite menu", "At the dump rate of the plane profile");
+    row.trailing = active
+      ? LiteRow::Trailing::SWITCH_ON
+      : LiteRow::Trailing::SWITCH_OFF;
+    row.disabled = !GetGlidePolar().HasBallast() && !active;
+  }, ToggleBallastDump, ballastable);
+
+  page.AddInfo([](LiteRow &row){
+    const auto &polar = GetGlidePolar();
+    row.title = _("Wing loading");
+    FormatUserWingLoading(polar.GetWingLoading(), row.value.buffer(),
+                          row.value.capacity());
+    if (CommonInterface::GetComputerSettings().plane
+        .IsOverMaxTakeoffMass(polar.GetTotalMass())) {
+      /* red, and said in words: above the maximum take-off mass */
+      row.warning = true;
+      row.detail = C_("Lite menu", "Above the maximum take-off mass");
+    }
+  }, []{ return GetGlidePolar().GetWingLoading() > 0; });
 
   /* bugs as the loss of performance: 0 % is a clean glider */
-  page.AddStepper(C_("Lite menu", "Bugs"),
+  page.AddStepper(_("Bugs"),
                   [](LiteRow &row){
                     const double bugs =
                       CommonInterface::GetComputerSettings().polar.bugs;
@@ -437,28 +988,16 @@ ShowLiteGliderPage() noexcept
                     const double bugs =
                       CommonInterface::GetComputerSettings().polar.bugs;
                     ActionInterface::SetBugs(std::min(bugs + 0.05, 1.));
+                    FlushSession();
                   },
                   []{
                     const double bugs =
                       CommonInterface::GetComputerSettings().polar.bugs;
                     ActionInterface::SetBugs(std::max(bugs - 0.05, 0.5));
+                    FlushSession();
                   });
 
-  page.AddStepper(C_("Lite menu", "Crew"),
-                  [](LiteRow &row){
-                    FormatUserMass(GetGlidePolar().GetCrewMass(),
-                                   row.value.buffer());
-                  },
-                  []{
-                    const double crew = GetGlidePolar().GetCrewMass();
-                    ActionInterface::SetCrewMass(std::max(crew - 5, 0.));
-                  },
-                  []{
-                    const double crew = GetGlidePolar().GetCrewMass();
-                    ActionInterface::SetCrewMass(std::min(crew + 5, 300.));
-                  });
-
-  page.AddStepper("QNH",
+  page.AddStepper(_("QNH"),
                   [](LiteRow &row){
                     FormatUserPressure(
                       CommonInterface::GetComputerSettings().pressure,
@@ -477,7 +1016,47 @@ ShowLiteGliderPage() noexcept
                       Units::ToUserPressure(qnh) + GetUserPressureStep()));
                   });
 
-  page.AddStepper(C_("Lite menu", "MacCready"),
+  page.AddInfo([](LiteRow &row){
+    row.title = _("Altitude");
+    if (const auto altitude = GetQNHAltitude())
+      FormatUserAltitude(*altitude, row.value.buffer());
+  }, []{ return GetQNHAltitude().has_value(); });
+
+  /* the forecast fills in the maximum temperature, as in the flight
+     setup dialogue, unless the pilot changes it first */
+  auto forecast = std::make_shared<std::optional<Temperature>>();
+  ForecastTemperatureFetcher fetcher;
+  const auto opened_with =
+    CommonInterface::GetComputerSettings().forecast_temperature;
+  fetcher.Start([forecast, opened_with](Temperature value){
+    auto &settings = CommonInterface::SetComputerSettings();
+    if (fabs(settings.forecast_temperature.ToKelvin() -
+             opened_with.ToKelvin()) > 0.01)
+      return;
+
+    settings.forecast_temperature = value;
+    *forecast = value;
+  });
+
+  page.AddStepper(_("Max. temp."),
+                  [forecast](LiteRow &row){
+                    const auto t =
+                      CommonInterface::GetComputerSettings()
+                      .forecast_temperature;
+                    row.value.Format("%.0f %s", t.ToUser(),
+                                     Units::GetTemperatureName());
+                    if (forecast->has_value() &&
+                        fabs((*forecast)->ToKelvin() - t.ToKelvin()) < 0.01) {
+                      row.value.Format("%.1f %s", t.ToUser(),
+                                       Units::GetTemperatureName());
+                      /* the source, right of the label */
+                      row.detail = "DWD MOSMIX";
+                    }
+                  },
+                  []{ SetMaxTemperatureByHand(-1); },
+                  []{ SetMaxTemperatureByHand(1); });
+
+  page.AddStepper(_("MacCready"),
                   [](LiteRow &row){
                     FormatUserVerticalSpeed(GetGlidePolar().GetMC(),
                                             row.value.buffer(), true, false);
@@ -492,6 +1071,14 @@ ShowLiteGliderPage() noexcept
                      .task.auto_mc;
                  },
                  []{ InputEvents::eventMacCready("auto toggle"); });
+
+  /* follow the ballast dump and the values a device sends */
+  page.SetTimer([]{
+    if (CommonInterface::GetComputerSettings().polar.ballast_timer_active)
+      /* the dump updates the polar on the process timer; push it to
+         the devices, like the flight setup dialogue */
+      ActionInterface::SetBallastLitres(GetGlidePolar().GetBallastLitres());
+  });
 
   page.Run();
 }

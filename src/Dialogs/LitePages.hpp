@@ -3,6 +3,8 @@
 
 #pragma once
 
+class Menu;
+
 /**
  * The "Display" page of the XCSoar Lite menu: switches for what the
  * map shows.
@@ -16,3 +18,11 @@ ShowLiteDisplayPage() noexcept;
  */
 void
 ShowLiteGliderPage() noexcept;
+
+/**
+ * Every function of @p menu as a list of cards that scrolls.
+ *
+ * @return the event of the chosen function, or -1
+ */
+int
+ShowLiteFunctionList(const Menu &menu) noexcept;
