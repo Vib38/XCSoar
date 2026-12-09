@@ -69,6 +69,10 @@ Version 7.47 - not yet released
   - draw the whole snail trail as a smooth curve at every zoom
     level, not only its last few minutes, and without overshoot
     where fixes are unevenly spaced
+  - draw the final glide bar as a slim column on the right of the map,
+    without a box: a green column up above final glide, red (amber while a
+    landable field is in reach) down below it, from a black reference
+    line, with the signed altitude difference at its tip
   - draw the snail trail with anti-aliased edges, and let its colour
     and width change gradually instead of in steps (OpenGL)
 * task

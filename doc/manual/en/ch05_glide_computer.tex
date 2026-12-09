@@ -553,17 +553,19 @@ estimated from the wind speed and ground speed.
 
 \section{Display of required altitude difference}
 
-On the left side of the map display, a box displays the calculated
-altitude difference required for the glider to complete the task, or
-reach the final waypoint.  If the glider is above the minimum altitude
-required, a green arrow bar is drawn above the box indicating the
-amount of excess height.
+Along the right edge of the map display, a black horizontal line marks
+final glide, and a bar starts from it.  The calculated altitude
+difference required for the glider to complete the task, or reach the
+final waypoint, is written at the tip of the bar, with its sign.  If the
+glider is above the minimum altitude required, a green bar rises above
+the line, indicating the amount of excess height.
 
-If the glider is below the minimum altitude required, a red arrow bar is
-drawn below the box indicating the amount of height deficit.  If,
-however, there are landable waypoints within glide range, but the
-glider is below the minimum altitude required to complete the task, the
-bar is coloured amber.
+If the glider is below the minimum altitude required, a red bar hangs
+below the line, indicating the amount of height deficit.  If, however,
+there are landable waypoints within glide range, but the glider is
+below the minimum altitude required to complete the task, the bar is
+coloured amber.  A bar beyond the scale stops at its full length; the
+number still gives the altitude difference.
 
 \begin{center}
 \begin{tabular}{c c}
@@ -571,7 +573,7 @@ bar is coloured amber.
 \includegraphics[angle=0,keepaspectratio='true']{figures/cut-fg-above.png} &
 \includegraphics[angle=0,keepaspectratio='true']{figures/cut-fg-below.png} \\
 \multicolumn{2}{l}{The scale of the final glide bar is $+/-$ 500~meters.} \\
-\multicolumn{2}{l}{A bar beyond this scale is indicated by a chopped-off tip.}
+\multicolumn{2}{l}{A bar beyond this scale stops at its full length.}
 \end{tabular}
 \end{center}
 The meaning of the height shown is affected by

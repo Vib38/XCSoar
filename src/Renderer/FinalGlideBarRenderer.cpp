@@ -10,9 +10,40 @@
 #include "Look/TaskLook.hpp"
 #include "Formatter/UserUnits.hpp"
 
-#ifdef ENABLE_OPENGL
-#include "ui/canvas/opengl/Scope.hpp"
-#endif
+#include <algorithm>
+#include <cmath>
+
+
+/** The altitude difference shown by a full bar, in metres. */
+static constexpr double FULL_BAR_ALTITUDE = 468;
+
+/**
+ * The length of the bar for an altitude difference, in pixels;
+ * negative below the reference line.
+ */
+[[gnu::const]]
+static int
+BarLength(double altitude_difference, int max_length) noexcept
+{
+  const double ratio =
+    std::clamp(altitude_difference / FULL_BAR_ALTITUDE, -1., 1.);
+  return int(std::lround(ratio * max_length));
+}
+
+/**
+ * The bar from the reference line at \a y0, up when \a length is
+ * positive, down otherwise.
+ */
+[[gnu::const]]
+static PixelRect
+BarRect(int cx, int y0, int length, unsigned width) noexcept
+{
+  const int left = cx - int(width / 2);
+  const int right = left + int(width);
+  return length >= 0
+    ? PixelRect{left, y0 - length, right, y0}
+    : PixelRect{left, y0, right, y0 - length};
+}
 
 void
 FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
@@ -20,25 +51,6 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
                             const GlideSettings &glide_settings,
                             const bool final_glide_bar_mc0_enabled) const
 {
-#ifdef ENABLE_OPENGL
-  const ScopeAlphaBlend alpha_blend;
-#endif
-
-  BulkPixelPoint GlideBar[6] = {
-      { 0, 0 }, { 9, -9 }, { 18, 0 }, { 18, 0 }, { 9, 0 }, { 0, 0 }
-  };
-  BulkPixelPoint GlideBar0[4] = {
-      { 0, 0 }, { 9, -9 }, { 9, 0 }, { 0, 0 }
-  };
-  BulkPixelPoint clipping_arrow[6] = {
-      { 0, 0 }, { 9, 9 }, { 18, 0 }, { 18, 6 }, { 9, 15 }, { 0, 6 }
-  };
-  BulkPixelPoint clipping_arrow0[4] = {
-      { 0, 0 }, { 9, 9 }, { 9, 15 }, { 0, 6 }
-  };
-
-  char Value[10];
-
   const TaskStats &task_stats = calculated.task_stats;
   const ElementStat &total = task_stats.total;
   const GlideResult &solution = total.solution_remaining;
@@ -47,191 +59,93 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   if (!task_stats.task_valid || !solution.IsOk() || !solution_mc0.IsDefined())
     return;
 
-  const int y0 = (rc.bottom + rc.top) / 2;
-
-  /* NOTE: size_divisor replaces the fixed value 9 that was used throughout
-   * the code below which caused fixed size rendering regardless of
-   * map size (except the effects of Layout::Scale()). This method
-   * is not usable with variable map sizes (e.g. because of the cross-section
-   * area). size_divisor is used to introduce a screen size dependent scaling.
-   * That workaround is an ugly hack and needs a rework. */
-  const int size_divisor =
-    std::max(Layout::Scale(3000u / rc.GetHeight()), 4u);
-
-  int dy_glidebar = 0;
-  int dy_glidebar0 = 0;
-
-  FormatUserAltitude(solution.SelectAltitudeDifference(glide_settings),
-                            Value, false);
-  canvas.Select(*look.font);
-  const PixelSize text_size = canvas.CalcTextSize(Value);
-
-  int clipping_arrow_offset = Layout::Scale(4);
-  int clipping_arrow0_offset = Layout::Scale(4);
-
-  // 468 meters is it's size. Will be divided by 9 to fit screen resolution.
-  int altitude_difference = (int)
+  const double altitude_difference =
     solution.SelectAltitudeDifference(glide_settings);
-  int altitude_difference0 = (int)
+  const double altitude_difference0 =
     solution_mc0.SelectAltitudeDifference(glide_settings);
-  // TODO feature: should be an angle if in final glide mode
 
-  // cut altitude_difference at +- 468 meters (55 units)
-  if (altitude_difference > 468)
-    altitude_difference = 468;
-  if (altitude_difference < -468)
-    altitude_difference = -468;
+  /* a slim column along the right edge, on the map without a box: the
+     reference line in the middle, the bar up (above final glide) or
+     down (below), the value at its tip */
+  const unsigned column_width = Layout::Scale(24u);
+  const unsigned bar_width = Layout::Scale(10u);
+  const unsigned line_width = Layout::Scale(18u);
+  const unsigned line_height = std::max(2u, Layout::ScalePenWidth(2));
+  const int cx = rc.right - int(column_width / 2);
+  const int y0 = (rc.top + rc.bottom) / 2;
+  const int max_length = int(rc.GetHeight() * 23 / 100);
 
-  // 55 units is size, 468 meters div by 9 means 55.
-  int Offset = altitude_difference / size_divisor;
-  
-  Offset = Layout::Scale(Offset);
-  if (altitude_difference <= 0) {
-    GlideBar[1].y = Layout::Scale(9);
-    dy_glidebar = text_size.height + 2;
-  } else {
-    GlideBar[1].y = -Layout::Scale(9);
-    clipping_arrow[1].y = -clipping_arrow[1].y;
-    clipping_arrow[3].y = -clipping_arrow[3].y;
-    clipping_arrow[4].y = -clipping_arrow[4].y;
-    clipping_arrow[5].y = -clipping_arrow[5].y;
-    clipping_arrow_offset = -clipping_arrow_offset;
-    dy_glidebar = -1;
+  const int length = BarLength(altitude_difference, max_length);
+
+  const Brush &brush = altitude_difference > 0
+    ? look.brush_above
+    : (calculated.common_stats.landable_reachable
+       ? look.brush_below_landable
+       : look.brush_below);
+
+  canvas.SelectNullPen();
+
+  /* the bar at MacCready 0, lighter, behind the current one */
+  if (final_glide_bar_mc0_enabled &&
+      altitude_difference0 != altitude_difference) {
+    const Brush &brush0 = altitude_difference0 > 0
+      ? look.brush_above_mc0
+      : (calculated.common_stats.landable_reachable
+         ? look.brush_below_landable_mc0
+         : look.brush_below_mc0);
+    canvas.DrawFilledRectangle(BarRect(cx, y0,
+                                       BarLength(altitude_difference0,
+                                                 max_length),
+                                       bar_width),
+                               brush0);
   }
 
-  // cut altitude_difference0 at +- 468 meters (55 units)
-  if (altitude_difference0 > 468)
-    altitude_difference0 = 468;
-  if (altitude_difference0 < -468)
-    altitude_difference0 = -468;
+  if (length != 0)
+    canvas.DrawFilledRectangle(BarRect(cx, y0, length, bar_width), brush);
 
-  // 55 units is size, therefore div by 9.
-  int Offset0 = altitude_difference0 / size_divisor;
-  
-  Offset0 = Layout::Scale(Offset0);
-  if (altitude_difference0 <= 0) {
-    GlideBar0[1].y = Layout::Scale(9);
-    dy_glidebar0 = text_size.height + 2;
-  } else {
-    GlideBar0[1].y = -Layout::Scale(9);
-    clipping_arrow0[1].y = -clipping_arrow0[1].y;
-    clipping_arrow0[2].y = -clipping_arrow0[2].y;
-    clipping_arrow0[3].y = -clipping_arrow0[3].y;
-    clipping_arrow0_offset = -clipping_arrow0_offset;
-    dy_glidebar0 = -1;
-  }
+  /* the reference line: final glide exactly */
+  canvas.DrawFilledRectangle(PixelRect{PixelPoint{cx - int(line_width / 2),
+                                                  y0 - int(line_height / 2)},
+                                       PixelSize{line_width, line_height}},
+                             COLOR_BLACK);
 
-  for (unsigned i = 0; i < 6; i++) {
-    GlideBar[i].y += y0 + dy_glidebar;
-    GlideBar[i].x = rc.right - Layout::Scale(GlideBar[i].x);
-  }
-
-  GlideBar[0].y -= Offset;
-  GlideBar[1].y -= Offset;
-  GlideBar[2].y -= Offset;
-
-  for (unsigned i = 0; i < 4; i++) {
-    GlideBar0[i].y += y0 + dy_glidebar0;
-    GlideBar0[i].x = rc.right - Layout::Scale(GlideBar0[i].x);
-  }
-
-  GlideBar0[0].y -= Offset0;
-  GlideBar0[1].y -= Offset0;
-
-  if ((altitude_difference0 >= altitude_difference) && (altitude_difference > 0)) {
-    // both above and mc0 arrow larger than mc arrow
-    GlideBar0[2].y = GlideBar[1].y;    // both below
-    GlideBar0[3].y = GlideBar[0].y;
-  }
-
-  // prepare clipping arrow
-  for (unsigned i = 0; i < 6; i++) {
-    clipping_arrow[i].y = Layout::Scale(clipping_arrow[i].y) + y0 - Offset
-      + clipping_arrow_offset + dy_glidebar;
-    clipping_arrow[i].x = rc.right - Layout::Scale(clipping_arrow[i].x);
-  }
-
-  // prepare clipping arrow mc0
-  for (unsigned i = 0; i < 4; i++) {
-    clipping_arrow0[i].y = Layout::Scale(clipping_arrow0[i].y) + y0 - Offset0
-      + clipping_arrow0_offset + dy_glidebar0;
-    clipping_arrow0[i].x = rc.right - Layout::Scale(clipping_arrow0[i].x);
-  }
-
-  // draw actual glide bar
-  if (altitude_difference <= 0) {
-    if (calculated.common_stats.landable_reachable) {
-      canvas.Select(look.pen_below_landable);
-      canvas.Select(look.brush_below_landable);
-    } else {
-      canvas.Select(look.pen_below);
-      canvas.Select(look.brush_below);
-    }
-  } else {
-    canvas.Select(look.pen_above);
-    canvas.Select(look.brush_above);
-  }
-  canvas.DrawPolygon(GlideBar, 6);
-
-  // draw clipping arrow
-  if ((altitude_difference <= -468 ) || (altitude_difference >= 468))
-    canvas.DrawPolygon(clipping_arrow, 6);
-
-  // draw glide bar at mc 0
-  if (altitude_difference0 <= 0 && final_glide_bar_mc0_enabled) {
-    if (calculated.common_stats.landable_reachable) {
-      canvas.Select(look.pen_below_landable);
-      canvas.Select(look.brush_below_landable_mc0);
-    } else {
-      canvas.Select(look.pen_below);
-      canvas.Select(look.brush_below_mc0);
-    }
-  } else {
-    canvas.Select(look.pen_above);
-    canvas.Select(look.brush_above_mc0);
-  }
-
-  if ( ( (altitude_difference != altitude_difference0) || (altitude_difference0 < 0) )
-      && final_glide_bar_mc0_enabled) {
-    canvas.DrawPolygon(GlideBar0, 4);
-
-    if ((altitude_difference0 <= -468 ) || (altitude_difference0 >= 468))
-      canvas.DrawPolygon(clipping_arrow0, 4);
-  }
-
-  // draw cross (x) on final glide bar if unreachable at current Mc
-  // or above final glide but impeded by obstacle
+  /* a cross on the bar if the goal cannot be reached at the current
+     MacCready, or if terrain is in the way although above final
+     glide: never shown by the colour alone */
   int cross_sign = 0;
-
   if (!total.IsAchievable())
     cross_sign = 1;
   if (calculated.terrain_warning_location.IsValid() &&
-      altitude_difference > 0 )
+      altitude_difference > 0)
     cross_sign = -1;
 
   if (cross_sign != 0) {
+    const int r = Layout::Scale(4);
+    const int cy = y0 + cross_sign * Layout::Scale(9);
     canvas.Select(task_look.bearing_pen);
-    canvas.DrawLine({rc.right - Layout::Scale(9 + 5),
-                     y0 + cross_sign * Layout::Scale(9 - 5)},
-                    {rc.right - Layout::Scale(9 - 5),
-                     y0 + cross_sign * Layout::Scale(9 + 5)});
-    canvas.DrawLine({rc.right - Layout::Scale(9 + 5),
-                     y0 + cross_sign * Layout::Scale(9 + 5)},
-                    {rc.right - Layout::Scale(9 - 5),
-                     y0 + cross_sign * Layout::Scale(9 - 5)});
+    canvas.DrawLine({cx - r, cy - r}, {cx + r, cy + r});
+    canvas.DrawLine({cx - r, cy + r}, {cx + r, cy - r});
   }
 
-  canvas.SetTextColor(COLOR_BLACK);
-  canvas.SetBackgroundColor(COLOR_WHITE);
+  /* the value with its sign, at the tip of the bar */
+  char value[16];
+  if (altitude_difference > 0) {
+    value[0] = '+';
+    FormatUserAltitude(altitude_difference, value + 1, false);
+  } else
+    FormatUserAltitude(altitude_difference, value, false);
+
+  canvas.Select(*look.font);
+  const PixelSize text_size = canvas.CalcTextSize(value);
+  const int gap = Layout::Scale(2);
+  const int text_y = length >= 0
+    ? y0 - length - gap - int(text_size.height)
+    : y0 - length + gap;
+  const int text_x =
+    std::min(rc.right - gap - int(text_size.width),
+             cx - int(text_size.width / 2));
 
   TextInBoxMode style;
-  style.shape = LabelShape::ROUNDED_BLACK;
-  style.move_in_view = true;
-
-  if (text_size.width < Layout::Scale(18u)) {
-    style.align = TextInBoxMode::Alignment::RIGHT;
-    TextInBox(canvas, Value, {rc.right, y0}, style, rc);
-  } else
-    TextInBox(canvas, Value, {rc.right - Layout::Scale(18), y0}, style, rc);
-
+  style.shape = LabelShape::OUTLINED;
+  TextInBox(canvas, value, {text_x, text_y}, style, rc);
 }
