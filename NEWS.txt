@@ -85,6 +85,8 @@ Version 7.47 - not yet released
     line, with the signed altitude difference at its tip
   - draw the snail trail with anti-aliased edges, and let its colour
     and width change gradually instead of in steps (OpenGL)
+  - draw the snail trail at one fixed width by default, still
+    coloured by the vario; "Trail scaled" is now off by default
 * task
   - sign in to SoaringScoring from Services and load the contest task
     from its task manager page, shown while signed in. Upload Flight

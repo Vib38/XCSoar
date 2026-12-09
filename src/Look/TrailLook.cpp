@@ -101,13 +101,16 @@ TrailLook::Initialise(const TrailSettings &settings)
 {
   unsigned iwidth;
   unsigned minwidth = Layout::ScalePenWidth(2);
+  /* without scaling, one width from the middle of the scaled range */
+  const unsigned fixed_width = Layout::ScalePenWidth(4);
 
   for (unsigned i = 0; i < NUMSNAILCOLORS; ++i) {
     short ih = i * 200 / (NUMSNAILCOLORS - 1);
     Color color = GetColor(settings.type, ih);
 
-    if (i < NUMSNAILCOLORS / 2 ||
-        !settings.scaling_enabled)
+    if (!settings.scaling_enabled)
+      iwidth = fixed_width;
+    else if (i < NUMSNAILCOLORS / 2)
       iwidth = minwidth;
     else
       iwidth = std::max(minwidth,
@@ -116,7 +119,8 @@ TrailLook::Initialise(const TrailSettings &settings)
 
     trail_widths[i] = iwidth;
     trail_brushes[i].Create(color);
-    trail_pens[i].Create(minwidth, color);
+    trail_pens[i].Create(settings.scaling_enabled ? minwidth : fixed_width,
+                         color);
     scaled_trail_pens[i].Create(iwidth, color);
   }
 

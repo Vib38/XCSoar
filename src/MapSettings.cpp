@@ -14,7 +14,7 @@ void
 TrailSettings::SetDefaults() noexcept
 {
   wind_drift_enabled = false;
-  scaling_enabled = true;
+  scaling_enabled = false;
   type = Type::VARIO_2;
   length = Length::LONG;
 }
