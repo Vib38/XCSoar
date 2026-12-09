@@ -76,3 +76,15 @@ reset_gettext_cache()
 
 #endif /* !HAVE_POSIX */
 
+
+void
+UseLanguageDecimalSeparator(char *s) noexcept
+{
+  const char *separator = C_("decimal separator", ".");
+  if (separator[0] == '.' || separator[0] == '\0' || separator[1] != '\0')
+    return;
+
+  for (char *p = s; *p != '\0'; ++p)
+    if (*p == '.')
+      *p = separator[0];
+}

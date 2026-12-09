@@ -435,7 +435,8 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
 {
   const PixelRect &area = layout.bottom;
 
-  int offset = 0;
+  /* left of the "Menu" button */
+  int offset = std::min(int(bottom_right_margin), int(area.GetWidth()) / 2);
   const int gap = int(Layout::GetTextPadding());
 
   // draw flight mode
@@ -571,6 +572,17 @@ GlueMapWindow::SetTopRightMargin(unsigned margin) noexcept
     return;
 
   top_right_margin = margin;
+  QuickRedraw();
+}
+
+void
+GlueMapWindow::SetBottomRightMargin(unsigned margin) noexcept
+{
+  if (margin == bottom_right_margin)
+    /* no change, don't redraw */
+    return;
+
+  bottom_right_margin = margin;
   QuickRedraw();
 }
 

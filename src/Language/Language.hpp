@@ -77,3 +77,11 @@ gettext_context(const char *context, const char *text)
 void reset_gettext_cache();
 
 #endif // !HAVE_POSIX
+
+/**
+ * Replace the dots of a number formatted for display with the
+ * decimal separator of the user's language ("6,78" in French).  Only
+ * for text that is displayed, never parsed again.
+ */
+void
+UseLanguageDecimalSeparator(char *s) noexcept;

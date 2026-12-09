@@ -4,6 +4,10 @@
 #include "SolidContainerWindow.hpp"
 #include "ui/canvas/Canvas.hpp"
 
+#ifdef ENABLE_OPENGL
+#include "ui/canvas/opengl/Scope.hpp"
+#endif
+
 /**
  * Draw a banded vertical gradient from @p top_color to
  * @p bottom_color using Canvas primitives only (no GL).
@@ -50,6 +54,13 @@ DrawBandedGradient(Canvas &canvas, const PixelRect &rc,
 void
 SolidContainerWindow::OnPaint(Canvas &canvas) noexcept
 {
+#ifdef ENABLE_OPENGL
+  if (!background_color.IsOpaque()) {
+    /* a translucent backdrop over the windows below */
+    const ScopeAlphaBlend alpha_blend;
+    canvas.Clear(background_color);
+  } else
+#endif
   if (has_gradient)
     DrawBandedGradient(canvas, GetClientRect(),
                        gradient_top_color, background_color);

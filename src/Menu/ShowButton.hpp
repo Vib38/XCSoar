@@ -23,7 +23,7 @@ protected:
   bool OnClicked() noexcept override;
 };
 
-/* map overlay QuickMenu button (bolt icon) */
+/* map overlay QuickMenu button ("Menu", bottom right) */
 class ShowQuickMenuButton : public Button {
 public:
   void Create(ContainerWindow &parent, const ButtonLook &look,

@@ -4,6 +4,8 @@
 #include "ShowButton.hpp"
 #include "Renderer/ButtonRenderer.hpp"
 #include "Renderer/SymbolButtonRenderer.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
+#include "Language/Language.hpp"
 #include "Look/ButtonLook.hpp"
 #include "Input/InputEvents.hpp"
 #include "PageActions.hpp"
@@ -70,7 +72,12 @@ ShowQuickMenuButton::Create(ContainerWindow &parent, const ButtonLook &look,
                             const PixelRect &rc,
                             WindowStyle style) noexcept
 {
-  Button::Create(parent, rc, style, MakeMapOverlaySymbolButton(look, "q"));
+  /* XCSoar Lite: a dark "Menu" button in the bottom right corner */
+  Button::Create(parent, rc, style,
+                 std::make_unique<ShowMapOverlayButtonRenderer>(
+                   std::make_unique<LiteTileRenderer>(
+                     *look.font, _("Menu"), LiteIcon::MENU, COLOR_WHITE,
+                     LiteTileRenderer::Style::DARK, true)));
 }
 
 bool

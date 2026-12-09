@@ -133,26 +133,32 @@ GetMapOverlayTopRightWidth(const PixelRect rc) noexcept
 {
   const UISettings &settings = CommonInterface::GetUISettings();
 
-  if (!settings.show_menu_button && !settings.show_quickmenu_button &&
-      !settings.show_zoom_button)
+  if (!settings.show_menu_button && !settings.show_zoom_button)
     return 0;
 
   const PixelRect button_rc = GetMapOverlayButtonRect(rc, rc.top);
   return unsigned(std::max(0, rc.right - button_rc.left));
 }
 
+/**
+ * The "Menu" button of XCSoar Lite sits in the bottom right corner,
+ * within reach of the thumb.
+ */
 [[gnu::pure]]
 PixelRect
 MainWindow::GetShowQuickMenuButtonRect(const PixelRect rc) noexcept
 {
-  const UISettings &settings = CommonInterface::GetUISettings();
   const unsigned padding = Layout::GetTextPadding();
+  const unsigned height = std::max(1u, Layout::GetMaximumControlHeight());
+  const unsigned width = height * 5 / 2;
 
-  int top = rc.top + int(padding);
-  if (settings.show_menu_button)
-    top = GetShowMenuButtonRect(rc).bottom + int(padding);
+  if (rc.GetWidth() < width + 2 * padding ||
+      rc.GetHeight() < height + 2 * padding)
+    return GetMapOverlayButtonRect(rc, rc.bottom - int(height));
 
-  return GetMapOverlayButtonRect(rc, top);
+  const int right = rc.right - int(padding);
+  const int bottom = rc.bottom - int(padding);
+  return PixelRect(right - int(width), bottom - int(height), right, bottom);
 }
 
 [[gnu::pure]]
@@ -164,9 +170,7 @@ MainWindow::GetShowZoomButtonRect(const PixelRect rc,
   const unsigned padding = Layout::GetTextPadding();
 
   int top = rc.top + int(padding);
-  if (settings.show_quickmenu_button)
-    top = GetShowQuickMenuButtonRect(rc).bottom + int(padding);
-  else if (settings.show_menu_button)
+  if (settings.show_menu_button)
     top = GetShowMenuButtonRect(rc).bottom + int(padding);
 
   if (sign == ShowZoomButton::Sign::ZOOM_OUT) {
@@ -625,11 +629,19 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
     show_rotate_button->Move(GetShowRotateButtonRect(button_rc));
 #endif
 
-  if (map != nullptr)
+  if (map != nullptr) {
     /* keep the north arrow clear of the overlay buttons */
     map->SetTopRightMargin(overlay_buttons_active
                            ? GetMapOverlayTopRightWidth(button_rc)
                            : 0);
+
+    /* and the flight mode icon clear of the "Menu" button */
+    int bottom_right = 0;
+    if (overlay_buttons_active && show_quickmenu_button != nullptr)
+      bottom_right = button_rc.right -
+        GetShowQuickMenuButtonRect(button_rc).left;
+    map->SetBottomRightMargin(unsigned(std::max(0, bottom_right)));
+  }
 
   /* Newly created overlay buttons are added after the map; keep the map
      underneath them (same as ReinitialiseLayout()). */

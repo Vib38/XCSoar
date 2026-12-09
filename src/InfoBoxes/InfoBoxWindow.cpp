@@ -148,11 +148,7 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
   /* the decimal separator of the user's language ("6,78" in
      French); the value is only displayed, never parsed again */
   StaticString<32> value = data.value;
-  if (const char *separator = C_("decimal separator", ".");
-      separator[0] != '.' && separator[0] != '\0' && separator[1] == '\0')
-    for (char *p = value.buffer(); *p != '\0'; ++p)
-      if (*p == '.')
-        *p = separator[0];
+  UseLanguageDecimalSeparator(value.buffer());
 
   /* the unit is plain text ("m/s"), smaller and lighter, right of
      the value; a glide ratio has none (":1") */

@@ -11550,3 +11550,168 @@ msgstr ""
 msgctxt "decimal separator"
 msgid "."
 msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Go to"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Landables"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Glider"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Display"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "My flight"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Settings"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Info"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Lock"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "All functions"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Adjusted from the thermals"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Airspace"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "All map settings"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Around the glider"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Auto MacCready"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Auto zoom"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Ballast"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Bugs"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Change glider"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Coloured by the vario"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Colours of the relief"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Configuration"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Crew"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Distance rings"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Follows the next waypoint"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Landables and task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "MacCready"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Roads, towns and rivers"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Terrain"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Topography"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Trail"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Waypoint names"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Zones and warnings on the map"
+msgstr ""

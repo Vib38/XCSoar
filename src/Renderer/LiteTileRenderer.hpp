@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright The XCSoar Project
+
+#pragma once
+
+#include "ButtonRenderer.hpp"
+#include "ui/canvas/Color.hpp"
+#include "util/StaticString.hxx"
+
+#include <cstdint>
+#include <functional>
+
+class Font;
+struct PixelPoint;
+struct PixelRect;
+
+/**
+ * The line icons of the XCSoar Lite menu, drawn on a 24 x 24 grid.
+ */
+enum class LiteIcon : uint8_t {
+  NONE,
+  GO,
+  LANDABLE,
+  TASK,
+  GLIDER,
+  EYE,
+  CHART,
+  GEAR,
+  INFO,
+  LOCK,
+  GRID,
+  MENU,
+  BACK,
+  CHEVRON,
+};
+
+/**
+ * Draw @p icon centred on @p center, @p size pixels wide, with
+ * lines of colour @p color.
+ */
+void
+DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
+             unsigned size, Color color) noexcept;
+
+/**
+ * Fill @p rc with round corners of @p radius; with OpenGL, the
+ * corners are anti-aliased.
+ */
+void
+FillLiteRoundRect(Canvas &canvas, PixelRect rc, unsigned radius,
+                  Color color) noexcept;
+
+/**
+ * A rounded tile of the XCSoar Lite menu: an optional icon and a
+ * bold label.  On e-paper the tile is white with a black outline.
+ */
+class LiteTileRenderer final : public ButtonRenderer {
+public:
+  enum class Style : uint8_t {
+    /** white tile, dark label, coloured icon */
+    LIGHT,
+    /** teal tile, white label: the main action */
+    PRIMARY,
+    /** dark slate tile, white label */
+    DARK,
+    /** pale grey tile on a white card, dark label */
+    SOFT,
+  };
+
+private:
+  const Font &font;
+  const StaticString<64> caption;
+  const LiteIcon icon;
+  const Color icon_color;
+  const Style style;
+  const bool center;
+
+public:
+  /**
+   * @param _icon_color the icon colour of a #Style::LIGHT tile; the
+   * other styles draw a white icon
+   * @param _center centre icon and label instead of aligning them
+   * on the left
+   */
+  LiteTileRenderer(const Font &_font, const char *_caption,
+                   LiteIcon _icon, Color _icon_color,
+                   Style _style, bool _center=false) noexcept
+    :font(_font), caption(_caption), icon(_icon),
+     icon_color(_icon_color), style(_style), center(_center) {}
+
+  [[gnu::pure]]
+  unsigned GetMinimumButtonWidth() const noexcept override;
+
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState state) const noexcept override;
+};
+
+/**
+ * What a #LiteRowRenderer shows; filled again on every paint, so the
+ * row follows the setting it stands for.
+ */
+struct LiteRow {
+  enum class Trailing : uint8_t {
+    NONE,
+    /** a switch, off */
+    SWITCH_OFF,
+    /** a switch, on */
+    SWITCH_ON,
+    /** a chevron: the row opens another page */
+    CHEVRON,
+  };
+
+  StaticString<64> title;
+  StaticString<64> detail;
+
+  /** a large value below the title, e.g. "40 L" */
+  StaticString<32> value;
+
+  Trailing trailing = Trailing::NONE;
+
+  LiteRow() noexcept {
+    title.clear();
+    detail.clear();
+    value.clear();
+  }
+};
+
+/**
+ * A row of an XCSoar Lite settings page: a white card with a bold
+ * title, a smaller detail line or a large value, and a switch or a
+ * chevron on the right.
+ */
+class LiteRowRenderer final : public ButtonRenderer {
+public:
+  using Content = std::function<void(LiteRow &row)>;
+
+private:
+  const Font &title_font, &detail_font, &value_font;
+  const Content content;
+
+  /** the width kept free on the right, e.g. for -/+ buttons */
+  const unsigned right_margin;
+
+public:
+  LiteRowRenderer(const Font &_title_font, const Font &_detail_font,
+                  const Font &_value_font, Content _content,
+                  unsigned _right_margin=0) noexcept
+    :title_font(_title_font), detail_font(_detail_font),
+     value_font(_value_font), content(std::move(_content)),
+     right_margin(_right_margin) {}
+
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState state) const noexcept override;
+};

@@ -24,6 +24,11 @@ public:
     ContainerWindow::Create(parent, rc, style);
   }
 
+  /**
+   * With OpenGL, a colour that is not opaque is blended over the
+   * windows below; declare the window transparent (see
+   * Window::SetTransparent()) so they are drawn.
+   */
   void SetBackgroundColor(Color _color) {
     background_color = _color;
     gradient_top_color = _color;

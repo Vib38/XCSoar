@@ -13037,3 +13037,168 @@ msgstr "Gain"
 msgctxt "decimal separator"
 msgid "."
 msgstr ","
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Go to"
+msgstr "Aller à"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Landables"
+msgstr "Terrains"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Task"
+msgstr "Circuit"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Glider"
+msgstr "Planeur"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Display"
+msgstr "Affichage"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "My flight"
+msgstr "Mon vol"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Settings"
+msgstr "Réglages"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Info"
+msgstr "Infos"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Lock"
+msgstr "Verrouiller"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "All functions"
+msgstr "Toutes les fonctions"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Adjusted from the thermals"
+msgstr "Ajusté selon les thermiques"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Airspace"
+msgstr "Espaces aériens"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "All map settings"
+msgstr "Tous les réglages de la carte"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Around the glider"
+msgstr "Autour du planeur"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Auto MacCready"
+msgstr "MacCready automatique"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Auto zoom"
+msgstr "Zoom automatique"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Ballast"
+msgstr "Ballast"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Bugs"
+msgstr "Moucherons"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Change glider"
+msgstr "Changer de planeur"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Coloured by the vario"
+msgstr "Colorée selon le vario"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Colours of the relief"
+msgstr "Couleurs du terrain"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Configuration"
+msgstr "Configuration"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Crew"
+msgstr "Équipage"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Distance rings"
+msgstr "Cercles de distance"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Follows the next waypoint"
+msgstr "Suit le prochain point"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Landables and task"
+msgstr "Terrains et circuit"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "MacCready"
+msgstr "MacCready"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Roads, towns and rivers"
+msgstr "Routes, villes et rivières"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Terrain"
+msgstr "Relief"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Topography"
+msgstr "Carte topographique"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Trail"
+msgstr "Trace"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Waypoint names"
+msgstr "Noms des points"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Zones and warnings on the map"
+msgstr "Zones et alertes sur la carte"

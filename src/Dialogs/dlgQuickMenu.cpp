@@ -3,25 +3,30 @@
 
 #include "Asset.hpp"
 #include "Dialogs/Dialogs.h"
+#include "Dialogs/LitePages.hpp"
 #include "Form/Button.hpp"
 #include "Form/GridView.hpp"
 #include "Input/InputEvents.hpp"
 #include "Language/Language.hpp"
+#include "Look/Colors.hpp"
 #include "Look/DialogLook.hpp"
 #include "Math/Util.hpp"
 #include "Menu/ButtonLabel.hpp"
 #include "Menu/MenuData.hpp"
 #include "Renderer/ButtonRenderer.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
 #include "Renderer/TextRenderer.hpp"
 #include "Screen/Layout.hpp"
 #include "UIGlobals.hpp"
 #include "Widget/WindowWidget.hpp"
 #include "WidgetDialog.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "ui/window/PaintWindow.hpp"
 #include "ui/event/KeyCode.hpp"
 #include "util/StaticString.hxx"
 
 #include <boost/container/static_vector.hpp>
+#include <array>
 #include <cstdlib>
 #include <memory>
 
@@ -58,15 +63,31 @@ void
 QuickMenuButtonRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
                                     ButtonState state) const noexcept
 {
-  // Draw focus rectangle
+  if (HasColors() && !IsDithered() && state != ButtonState::DISABLED) {
+    /* XCSoar Lite: each entry is a rounded white card; unavailable
+       ones have none, so they recede */
+    PixelRect card = rc;
+    card.Grow(-int(Layout::Scale(2)));
+
+    Color background = COLOR_WHITE;
+    if (state == ButtonState::PRESSED)
+      background = look.list.pressed.background_color;
+    else if (state == ButtonState::FOCUSED)
+      background = look.focused.background_color;
+
+    FillLiteRoundRect(canvas, card, Layout::Scale(10), background);
+  }
+
   switch (state) {
   case ButtonState::PRESSED:
-    canvas.DrawFilledRectangle(rc, look.list.pressed.background_color);
+    if (!HasColors() || IsDithered())
+      canvas.DrawFilledRectangle(rc, look.list.pressed.background_color);
     canvas.SetTextColor(look.list.pressed.text_color);
     break;
 
   case ButtonState::FOCUSED:
-    canvas.DrawFilledRectangle(rc, look.focused.background_color);
+    if (!HasColors() || IsDithered())
+      canvas.DrawFilledRectangle(rc, look.focused.background_color);
     canvas.SetTextColor(look.focused.text_color);
     break;
 
@@ -291,16 +312,16 @@ void
 QuickMenu::UpdateCaption() noexcept
 {
   auto &grid_view = GetWindow();
-  StaticString<32> buffer;
+  StaticString<64> buffer;
   unsigned pageSize = grid_view.GetNumColumns() * grid_view.GetNumRows();
   unsigned lastPage = std::max<unsigned>(1, DivideRoundUp(buttons.size(), pageSize));
   unsigned currentPage = std::min(grid_view.GetCurrentPage(), lastPage - 1u);
 
   if (lastPage > 1) {
-    buffer.Format("Quick Menu  %d/%d",
+    buffer.Format("%s  %d/%d", C_("Lite menu", "All functions"),
                   currentPage + 1, lastPage);
   } else {
-    buffer = "Quick Menu";
+    buffer = C_("Lite menu", "All functions");
   }
   dialog.SetCaption(buffer);
 
@@ -505,14 +526,220 @@ ShowQuickMenu(UI::SingleWindow &parent, const Menu &menu) noexcept
   return dialog.GetWidget().clicked_event;
 }
 
+/**
+ * Tapping the darkened map around the tiles closes the menu.
+ */
+class LiteMenuBackdrop final : public PaintWindow {
+  WndForm &dialog;
+
+public:
+  explicit LiteMenuBackdrop(WndForm &_dialog) noexcept
+    :dialog(_dialog) {}
+
+protected:
+  void OnPaint(Canvas &) noexcept override {
+    /* the form's translucent background shows through */
+  }
+
+  bool OnMouseUp(PixelPoint) noexcept override {
+    dialog.SetModalResult(mrCancel);
+    return true;
+  }
+};
+
+/**
+ * The main menu of XCSoar Lite: eight large tiles over the darkened
+ * map, and a row with "Lock", "More" (the full #QuickMenu) and
+ * "Close".
+ */
+class LiteMenu final : public WndForm {
+public:
+  /** one tile; @a action runs after the menu has closed */
+  struct Tile {
+    const char *label;
+    LiteIcon icon;
+    Color icon_color;
+    void (*action)();
+    bool primary = false;
+  };
+
+  static constexpr unsigned N_TILES = 8;
+
+private:
+  static const std::array<Tile, N_TILES> tiles;
+
+  LiteMenuBackdrop backdrop{*this};
+
+  boost::container::static_vector<Button, N_TILES + 3> buttons;
+
+  void (*action)() = nullptr;
+
+public:
+  explicit LiteMenu(UI::SingleWindow &parent) noexcept;
+
+  /**
+   * Show the menu, then run the action of the chosen tile.
+   */
+  void Run() noexcept;
+
+private:
+  void AddButton(const char *label, LiteIcon icon, Color icon_color,
+                 LiteTileRenderer::Style style, bool center,
+                 void (*_action)()) noexcept;
+  void LayoutTiles() noexcept;
+};
+
+const std::array<LiteMenu::Tile, LiteMenu::N_TILES> LiteMenu::tiles{{
+  {NC_("Lite menu", "Go to"), LiteIcon::GO, COLOR_WHITE,
+   []{ InputEvents::eventGotoLookup(""); }, true},
+  {NC_("Lite menu", "Landables"), LiteIcon::LANDABLE,
+   Color(0x1d, 0x4e, 0xd8),
+   []{ InputEvents::eventSetup("Alternates"); }},
+  {NC_("Lite menu", "Task"), LiteIcon::TASK, Color(0x6d, 0x28, 0xd9),
+   []{ InputEvents::eventCalculator(""); }},
+  {NC_("Lite menu", "Glider"), LiteIcon::GLIDER, Color(0x08, 0x91, 0xb2),
+   ShowLiteGliderPage},
+  {NC_("Lite menu", "Display"), LiteIcon::EYE, Color(0x0f, 0x76, 0x6e),
+   ShowLiteDisplayPage},
+  {NC_("Lite menu", "My flight"), LiteIcon::CHART, Color(0x43, 0x38, 0xca),
+   []{ InputEvents::eventAnalysis(""); }},
+  {NC_("Lite menu", "Settings"), LiteIcon::GEAR, Color(0x33, 0x41, 0x55),
+   []{ InputEvents::eventSetup("System"); }},
+  {NC_("Lite menu", "Info"), LiteIcon::INFO, Color(0x47, 0x55, 0x69),
+   []{ InputEvents::eventStatus("all"); }},
+}};
+
+static void
+ShowFullQuickMenu() noexcept;
+
+LiteMenu::LiteMenu(UI::SingleWindow &parent) noexcept
+  :WndForm(UIGlobals::GetDialogLook())
+{
+  WndForm::Create(parent);
+  SetFillsClient(true);
+
+#ifdef ENABLE_OPENGL
+  if (HasColors() && !IsDithered()) {
+    /* slate at 60 %: the map stays visible behind the tiles */
+    client_area.SetBackgroundColor(Color(0x0f, 0x17, 0x2a, 0x99));
+    SetTransparent();
+  }
+#endif
+
+  const auto &look = GetLook();
+  for (const auto &tile : tiles)
+    AddButton(C_("Lite menu", tile.label), tile.icon, tile.icon_color,
+              tile.primary
+              ? LiteTileRenderer::Style::PRIMARY
+              : LiteTileRenderer::Style::LIGHT,
+              false, tile.action);
+
+  AddButton(C_("Lite menu", "Lock"), LiteIcon::LOCK, look.text_color,
+            LiteTileRenderer::Style::LIGHT, true,
+            []{ InputEvents::eventLockScreen(""); });
+  AddButton(_("More"), LiteIcon::GRID, look.text_color,
+            LiteTileRenderer::Style::LIGHT, true,
+            ShowFullQuickMenu);
+  AddButton(_("Close"), LiteIcon::NONE, COLOR_WHITE,
+            LiteTileRenderer::Style::DARK, true, nullptr);
+
+  /* created last: the bottom-most child, below the tiles */
+  WindowStyle backdrop_style;
+  backdrop_style.Hide();
+  backdrop.Create(client_area, client_area.GetClientRect(), backdrop_style);
+
+  client_layout_function = [this]{ LayoutTiles(); };
+  LayoutTiles();
+  backdrop.Show();
+}
+
 void
-dlgQuickMenuShowModal(UI::SingleWindow &parent) noexcept
+LiteMenu::AddButton(const char *label, LiteIcon icon, Color icon_color,
+                    LiteTileRenderer::Style style, bool center,
+                    void (*_action)()) noexcept
+{
+  const auto &font = GetLook().bold_font;
+
+  WindowStyle button_style;
+  button_style.TabStop();
+
+  buttons.emplace_back(client_area, PixelRect{0, 0, 1, 1}, button_style,
+                       std::make_unique<LiteTileRenderer>(font, label, icon,
+                                                          icon_color, style,
+                                                          center),
+                       [this, _action]{
+                         action = _action;
+                         SetModalResult(mrOK);
+                       });
+}
+
+void
+LiteMenu::LayoutTiles() noexcept
+{
+  const PixelRect rc = client_area.GetClientRect();
+  backdrop.Move(rc);
+
+  /* two columns in portrait, four in landscape; the tiles sit at
+     the bottom, within reach of the thumb */
+  const bool landscape = rc.GetWidth() > rc.GetHeight();
+  const unsigned columns = landscape ? 4 : 2;
+  const unsigned rows = N_TILES / columns;
+
+  const int margin = Layout::Scale(8);
+  const unsigned tile_height = std::max(Layout::Scale(48u),
+                                        Layout::GetMaximumControlHeight());
+  const unsigned button_height = std::max(Layout::Scale(36u),
+                                          Layout::GetMaximumControlHeight());
+
+  const int width = std::max(int(rc.GetWidth()) - 2 * margin, 1);
+  int bottom = rc.bottom - margin;
+
+  /* the row of "Lock", "More" and "Close", right below the tiles:
+     one block, with the same gap everywhere */
+  const int buttons_top = bottom - int(button_height);
+  for (unsigned i = 0; i < 3; ++i)
+    buttons[N_TILES + i].Move({
+        rc.left + margin + width * int(i) / 3, buttons_top,
+        rc.left + margin + width * int(i + 1) / 3, bottom});
+
+  bottom = buttons_top;
+  const int grid_top = bottom - int(rows * tile_height);
+  for (unsigned i = 0; i < N_TILES; ++i) {
+    const unsigned column = i % columns, row = i / columns;
+    buttons[i].Move({
+        rc.left + margin + width * int(column) / int(columns),
+        grid_top + int(row * tile_height),
+        rc.left + margin + width * int(column + 1) / int(columns),
+        grid_top + int((row + 1) * tile_height)});
+  }
+}
+
+void
+LiteMenu::Run() noexcept
+{
+  /* the main action has the focus for the hardware keys */
+  if (HasCursorKeys())
+    buttons.front().SetFocus();
+
+  if (ShowModal() == mrOK && action != nullptr)
+    action();
+}
+
+static void
+ShowFullQuickMenu() noexcept
 {
   const auto *menu = InputEvents::GetMenu("RemoteStick");
   if (menu == nullptr)
     return;
 
-  const int event = ShowQuickMenu(parent, *menu);
+  const int event = ShowQuickMenu(UIGlobals::GetMainWindow(), *menu);
   if (event >= 0)
     InputEvents::ProcessEvent(event);
+}
+
+void
+dlgQuickMenuShowModal(UI::SingleWindow &parent) noexcept
+{
+  LiteMenu menu(parent);
+  menu.Run();
 }
