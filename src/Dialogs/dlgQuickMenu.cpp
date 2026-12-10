@@ -105,11 +105,11 @@ const std::array<LiteMenu::Tile, LiteMenu::N_TILES> LiteMenu::tiles{{
   {NC_("Lite menu", "Display"), LiteIcon::EYE, Color(0x0f, 0x76, 0x6e),
    ShowLiteDisplayPage},
   {NC_("Lite menu", "My flight"), LiteIcon::CHART, Color(0x43, 0x38, 0xca),
-   []{ InputEvents::eventAnalysis(""); }},
+   ShowLiteFlightPage},
   {NC_("Lite menu", "Settings"), LiteIcon::GEAR, Color(0x33, 0x41, 0x55),
-   []{ InputEvents::eventSetup("System"); }},
+   ShowLiteSettingsPage},
   {NC_("Lite menu", "Info"), LiteIcon::INFO, Color(0x47, 0x55, 0x69),
-   []{ InputEvents::eventStatus("all"); }},
+   ShowLiteInfoPage},
 }};
 
 static void

@@ -12173,3 +12173,323 @@ msgstr ""
 msgctxt "Lite keyboard"
 msgid "space"
 msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Barogram"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No data before the take-off"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Max. altitude"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Best thermal"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Send the flight"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Export the IGC files"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Detailed analysis"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Climb, task, contest, wind"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Choose each unit"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Sounds and alerts"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Vario sound"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Beeps when climbing"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "All sound settings"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No file"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Site files"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Download files"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Choose the files"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Instruments"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No instrument"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Add one in the device list"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Manage the devices"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Pilot"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "To be filled in"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Crew weight"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "About"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Free software, GNU GPL licence"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "XCSoar Lite is a simpler interface for XCSoar. It helps to keep track of the situation: it replaces neither the chart, nor the radio, nor the judgement of the pilot."
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Credits and licence"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Vario sound on, volume %u %%"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Vario sound off"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Map, waypoints, airspaces"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Name, weight"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "All settings"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "The full configuration of XCSoar"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No fix"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Simulator"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Replay"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Internal"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Instrument"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Fix %s, %d satellites"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Fix %s"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "GPS status"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Fix"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Source"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "GPS altitude"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No FLARM connected"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No traffic nearby"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Aircraft nearby: %u"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "FLARM traffic"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "FLARM radar"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Weather"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Direction"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Ceiling"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Set the wind"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Weather maps"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Help"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Touch Menu for everything else. Touch an InfoBox to set it or replace it. Go to chooses a destination; its values show at the bottom."
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Gestures"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Wind %s, %s"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Wind, ceiling, QNH"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "How to use the app"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Flight, system, task, times"
+msgstr ""
+
+#, c-format
+msgctxt "Lite menu"
+msgid "Device %c"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Tones, dead band, mode"
+msgstr ""

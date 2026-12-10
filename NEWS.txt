@@ -56,6 +56,15 @@ Version 7.47 - not yet released
   - XCSoar Lite lock screen: the map and the InfoBoxes stay visible;
     a dark band at the bottom of the map holds the "Touch to unlock"
     button
+  - XCSoar Lite "My flight" page: flight time, distance, maximum
+    altitude and best thermal, the barogram, send the flight, export
+    the IGC files and the detailed analysis
+  - XCSoar Lite "Settings" page: units (a preset or each unit), vario
+    sound and volume, site files, instruments with their state, pilot
+    name and crew weight, about, and the full configuration
+  - XCSoar Lite "Info" page: GPS status, FLARM traffic nearby with
+    distance, bearing and relative altitude, wind, ceiling and QNH,
+    help, the status dialog and the checklist
   - add a ground-side shadow to the artificial horizon line so it
     stays visible on both sky and ground
   - draw the artificial-horizon aircraft reference as a yellow bar

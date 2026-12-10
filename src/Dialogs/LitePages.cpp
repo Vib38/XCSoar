@@ -76,8 +76,39 @@
 #include "UIGlobals.hpp"
 #include "Units/Units.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "ui/canvas/TextFormat.hpp"
 #include "ui/event/PeriodicTimer.hpp"
 #include "Form/VScrollPanel.hpp"
+#include "Audio/VarioGlue.hpp"
+#include "Computer/GlideComputer.hpp"
+#include "Device/Config.hpp"
+#include "Device/Descriptor.hpp"
+#include "Device/Features.hpp"
+#include "Device/MultipleDevices.hpp"
+#include "Device/Register.hpp"
+#include "Dialogs/Dialogs.h"
+#include "Dialogs/DataManagement/ExportFlightsPanel.hpp"
+#include "Dialogs/Settings/Panels/AudioConfigPanel.hpp"
+#include "Dialogs/Settings/Panels/SiteConfigPanel.hpp"
+#include "Dialogs/Settings/Panels/UnitsConfigPanel.hpp"
+#include "Dialogs/Traffic/TrafficDialogs.hpp"
+#include "FLARM/Details.hpp"
+#include "FlightStatistics.hpp"
+#include "Formatter/GeoPointFormatter.hpp"
+#include "InfoBoxes/InfoBoxManager.hpp"
+#include "Look/Look.hpp"
+#include "MainWindow.hpp"
+#include "Profile/Keys.hpp"
+#include "Profile/Profile.hpp"
+#include "Renderer/BarographRenderer.hpp"
+#include "Units/Descriptor.hpp"
+#include "Units/UnitsStore.hpp"
+#include "UtilsSettings.hpp"
+#include "Version.hpp"
+#include "net/http/Features.hpp"
+#ifdef HAVE_DOWNLOAD_MANAGER
+#include "Dialogs/FileManager.hpp"
+#endif
 #include "ui/window/PaintWindow.hpp"
 
 
@@ -146,6 +177,9 @@ class LitePage final : public WndForm, public VScrollPanelListener {
 
     /** greys the card out while it returns false */
     std::function<bool()> enabled = nullptr;
+
+    /** the height, in rows: more than one for a chart or a text */
+    unsigned span = 1;
   };
 
   /** Space Grotesk, like the prototype's titles and values */
@@ -254,6 +288,18 @@ public:
    */
   void AddInfoPair(LiteRowRenderer::Content left,
                    LiteRowRenderer::Content right) noexcept;
+
+  /**
+   * A card @p span rows high, drawn by @p draw inside its margins,
+   * e.g. a chart or a paragraph; it cannot be touched.
+   */
+  void AddBlock(std::function<void(Canvas &, const PixelRect &)> draw,
+                unsigned span) noexcept;
+
+  /**
+   * A card with a paragraph of text, which wraps.
+   */
+  void AddText(const char *text, unsigned span) noexcept;
 
   /**
    * A full-width button, like the prototype's actions below the
@@ -668,6 +714,57 @@ LitePage::AddAction(const char *label, LiteIcon icon,
                   Row::Kind::CARD, std::move(enabled)});
 }
 
+/**
+ * Draws a card of a #LitePage and lets a function draw its content.
+ */
+class LiteBlockRenderer final : public ButtonRenderer {
+  const Font &font;
+  const std::function<void(Canvas &, const PixelRect &)> draw;
+
+public:
+  LiteBlockRenderer(const Font &_font,
+                    std::function<void(Canvas &, const PixelRect &)> _draw)
+    noexcept
+    :font(_font), draw(std::move(_draw)) {}
+
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState state) const noexcept override {
+    /* an empty row: only the card */
+    DrawLiteRow(canvas, rc, LiteRow{}, state, font, font, font);
+
+    PixelRect inner = rc;
+    inner.left += GetLiteRowContentInset();
+    inner.right -= GetLiteRowContentInset();
+    inner.top += GetLiteRowContentInset() / 2 + Layout::GetTextPadding();
+    inner.bottom -= GetLiteRowContentInset() / 2 + Layout::GetTextPadding();
+    draw(canvas, inner);
+  }
+};
+
+void
+LitePage::AddBlock(std::function<void(Canvas &, const PixelRect &)> draw,
+                   unsigned span) noexcept
+{
+  Button &card =
+    AddButton(std::make_unique<LiteBlockRenderer>(GetLook().text_font,
+                                                  std::move(draw)),
+              nullptr, false);
+  rows.push_back({&card, nullptr, nullptr, nullptr, Row::Kind::CARD,
+                  nullptr, std::max(span, 1u)});
+}
+
+void
+LitePage::AddText(const char *text, unsigned span) noexcept
+{
+  const Font &font = GetLook().text_font;
+  AddBlock([text, &font](Canvas &canvas, const PixelRect &rc){
+    canvas.Select(font);
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(HasColors() ? COLOR_TEXT : COLOR_BLACK);
+    canvas.DrawFormattedText(rc, text, DT_LEFT);
+  }, span);
+}
+
 void
 LitePage::Refresh() noexcept
 {
@@ -713,7 +810,7 @@ LitePage::LayoutRows() noexcept
     if (row.kind == Row::Kind::HEADER)
       ++n_headers;
     else if (IsRowVisible(row))
-      ++n_cards;
+      n_cards += row.span;
 
   if (n_cards == 0)
     return;
@@ -765,7 +862,7 @@ LitePage::PlaceRows() noexcept
 
     const int bottom = y + int(row.kind == Row::Kind::HEADER
                                ? section_height
-                               : row_height);
+                               : row.span * row_height);
     const int middle = (rc.left + rc.right) / 2;
 
     switch (row.kind) {
@@ -3044,5 +3141,936 @@ ShowLiteGotoPage() noexcept
   }
 
   page.SetTimer([&fields]{ fields.Update(); });
+  page.Run();
+}
+
+/* the colours of the icons of the "My flight", "Settings" and "Info"
+   pages, from the prototype */
+static constexpr Color FLIGHT_ICON_COLOR = Color(0x43, 0x38, 0xca);
+static constexpr Color FLIGHT_ICON_BACKGROUND = Color(0xe0, 0xe7, 0xff);
+static constexpr Color SETTINGS_ICON_COLOR = Color(0x33, 0x41, 0x55);
+static constexpr Color SETTINGS_ICON_BACKGROUND = Color(0xd5, 0xf0, 0xee);
+
+static void
+SetLiteSettingsIcon(LiteRow &row, LiteIcon icon) noexcept
+{
+  row.icon = icon;
+  row.icon_color = SETTINGS_ICON_COLOR;
+  row.icon_background = SETTINGS_ICON_BACKGROUND;
+}
+
+/**
+ * A row that opens a page: its title, an icon and a chevron.
+ */
+static LiteRowRenderer::Content
+LiteLinkRow(const char *title, LiteIcon icon,
+            std::function<void(LiteRow &)> detail=nullptr) noexcept
+{
+  return [title, icon, detail](LiteRow &row){
+    row.title = title;
+    if (detail)
+      detail(row);
+    SetLiteSettingsIcon(row, icon);
+    row.trailing = LiteRow::Trailing::CHEVRON;
+  };
+}
+
+static const FlightStatistics *
+GetFlightStatistics() noexcept
+{
+  return backend_components != nullptr &&
+    backend_components->glide_computer
+    ? &backend_components->glide_computer->GetFlightStats()
+    : nullptr;
+}
+
+/**
+ * The curve of the altitude since the take-off, as the barogram
+ * InfoBox draws it.
+ */
+static void
+DrawLiteBarogram(Canvas &canvas, const PixelRect &rc,
+                 const Font &label_font) noexcept
+{
+  canvas.Select(label_font);
+  canvas.SetBackgroundTransparent();
+  canvas.SetTextColor(HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+  canvas.DrawText(rc.GetTopLeft(), C_("Lite menu", "Barogram"));
+
+  PixelRect chart_rc = rc;
+  chart_rc.top += label_font.GetHeight() + Layout::GetTextPadding();
+
+  const FlightStatistics *fs = GetFlightStatistics();
+  bool empty = fs == nullptr;
+  if (fs != nullptr) {
+    const std::lock_guard lock{fs->mutex};
+    empty = !fs->altitude.HasResult();
+  }
+
+  if (empty) {
+    canvas.SetTextColor(HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+    const char *text = C_("Lite menu", "No data before the take-off");
+    const PixelSize size = canvas.CalcTextSize(text);
+    canvas.DrawText(chart_rc.CenteredTopLeft(size), text);
+    return;
+  }
+
+  const Look &look = UIGlobals::GetLook();
+  RenderBarographSpark(canvas, chart_rc, look.chart, look.cross_section,
+                       false, *fs,
+                       CommonInterface::Basic(),
+                       CommonInterface::Calculated(),
+                       backend_components->protected_task_manager.get());
+}
+
+void
+ShowLiteFlightPage() noexcept
+{
+  LitePage page(C_("Lite menu", "My flight"));
+  using Style = LiteTileRenderer::Style;
+
+  page.AddInfoPair([](LiteRow &row){
+    row.title = _("Flight time");
+    const auto &flight = CommonInterface::Calculated().flight;
+    if (flight.flight_time.count() > 0) {
+      const auto minutes = std::chrono::duration_cast<std::chrono::minutes>
+        (flight.flight_time).count();
+      /* "1:12 h": the unit after the last space is drawn small */
+      row.value.Format("%u:%02u h", unsigned(minutes / 60),
+                       unsigned(minutes % 60));
+    } else
+      row.value = "—";
+  }, [](LiteRow &row){
+    row.title = _("Distance");
+    const auto &result =
+      CommonInterface::Calculated().contest_stats.GetResult();
+    if (result.distance > 0)
+      FormatUserDistanceSmart(result.distance, row.value.buffer());
+    else
+      row.value = "—";
+  });
+
+  page.AddInfoPair([](LiteRow &row){
+    row.title = C_("Lite menu", "Max. altitude");
+    row.value = "—";
+    if (const FlightStatistics *fs = GetFlightStatistics()) {
+      const std::lock_guard lock{fs->mutex};
+      if (!fs->altitude.IsEmpty())
+        FormatUserAltitude(fs->altitude.GetMaxY(), row.value.buffer());
+    }
+  }, [](LiteRow &row){
+    row.title = C_("Lite menu", "Best thermal");
+    row.value = "—";
+    if (const FlightStatistics *fs = GetFlightStatistics()) {
+      const std::lock_guard lock{fs->mutex};
+      if (!fs->thermal_average.IsEmpty())
+        FormatUserVerticalSpeed(fs->thermal_average.GetMaxY(),
+                                row.value.buffer(), true, false);
+    }
+  });
+
+  const Font &label_font = UIGlobals::GetDialogLook().small_font_bold;
+  page.AddBlock([&label_font](Canvas &canvas, const PixelRect &rc){
+    DrawLiteBarogram(canvas, rc, label_font);
+  }, 2);
+
+#ifdef HAVE_HTTP
+  page.AddAction(C_("Lite menu", "Send the flight"), LiteIcon::UPLOAD,
+                 Style::PRIMARY, []{ ShowUploadFlightList(); });
+#endif
+
+  page.AddAction(C_("Lite menu", "Export the IGC files"), LiteIcon::NONE,
+                 Style::SOFT, []{ ShowExportFlightsDialog(); });
+
+  page.AddLink([](LiteRow &row){
+    row.title = C_("Lite menu", "Detailed analysis");
+    row.detail = C_("Lite menu", "Climb, task, contest, wind");
+    row.icon = LiteIcon::CHART;
+    row.icon_color = FLIGHT_ICON_COLOR;
+    row.icon_background = FLIGHT_ICON_BACKGROUND;
+    row.trailing = LiteRow::Trailing::CHEVRON;
+  }, []{ InputEvents::eventAnalysis(""); });
+
+  page.Run();
+}
+
+/**
+ * Use a set of units of Units::Store, as the "Preset" of the units
+ * configuration does, and save it in the profile.
+ */
+static void
+ApplyLiteUnitsPreset(unsigned i) noexcept
+{
+  UnitSetting &config = CommonInterface::SetUISettings().format.units;
+  config = Units::Store::Read(i);
+
+  Profile::Set(ProfileKeys::DistanceUnitsValue,
+               unsigned(config.distance_unit));
+  Profile::Set(ProfileKeys::AltitudeUnitsValue,
+               unsigned(config.altitude_unit));
+  Profile::Set(ProfileKeys::TemperatureUnitsValue,
+               unsigned(config.temperature_unit));
+  Profile::Set(ProfileKeys::SpeedUnitsValue, unsigned(config.speed_unit));
+  Profile::Set(ProfileKeys::LiftUnitsValue,
+               unsigned(config.vertical_speed_unit));
+  Profile::Set(ProfileKeys::TaskSpeedUnitsValue,
+               unsigned(config.task_speed_unit));
+  Profile::Set(ProfileKeys::PressureUnitsValue,
+               unsigned(config.pressure_unit));
+  Profile::Set(ProfileKeys::WingLoadingUnitValue,
+               unsigned(config.wing_loading_unit));
+  Profile::Set(ProfileKeys::MassUnitValue, unsigned(config.mass_unit));
+  Profile::Set(ProfileKeys::RotationUnitValue,
+               unsigned(config.rotation_unit));
+  Profile::Save();
+
+  Units::SetConfig(config);
+  InfoBoxManager::SetDirty();
+  CommonInterface::main_window->FullRedraw();
+}
+
+/**
+ * The units of a preset, e.g. "m, km/h, m/s, km".
+ */
+static void
+FormatLiteUnits(StaticString<64> &dest, const UnitSetting &units) noexcept
+{
+  dest.Format("%s, %s, %s, %s",
+              Units::GetUnitName(units.altitude_unit),
+              Units::GetUnitName(units.speed_unit),
+              Units::GetUnitName(units.vertical_speed_unit),
+              Units::GetUnitName(units.distance_unit));
+}
+
+static void
+ShowLiteUnitsPage() noexcept
+{
+  LitePage page(_("Units"));
+
+  for (unsigned i = 0; i < Units::Store::Count(); ++i)
+    page.AddLink([i](LiteRow &row){
+      row.title = gettext(Units::Store::GetName(i));
+      FormatLiteUnits(row.detail, Units::Store::Read(i));
+      SetLiteSettingsIcon(row, LiteIcon::RULER);
+      if (Units::Store::EqualsPresetUnits(CommonInterface::GetUISettings()
+                                          .format.units) == i + 1)
+        row.trailing = LiteRow::Trailing::CHECK;
+    }, [i]{ ApplyLiteUnitsPreset(i); });
+
+  page.AddLink([](LiteRow &row){
+    row.title = _("Custom");
+    const UnitSetting &units = CommonInterface::GetUISettings().format.units;
+    if (Units::Store::EqualsPresetUnits(units) == 0)
+      FormatLiteUnits(row.detail, units);
+    else
+      row.detail = C_("Lite menu", "Choose each unit");
+    SetLiteSettingsIcon(row, LiteIcon::GEAR);
+    row.trailing = LiteRow::Trailing::CHEVRON;
+  }, []{ dlgConfigurationShowPage(CreateUnitsConfigPanel); });
+
+  page.Run();
+}
+
+static void
+SaveLiteVarioSound() noexcept
+{
+  const auto &settings = CommonInterface::GetUISettings().sound.vario;
+  AudioVarioGlue::Configure(settings);
+  Profile::Set(ProfileKeys::SoundAudioVario, settings.enabled);
+  Profile::Set(ProfileKeys::SoundVolume, unsigned(settings.volume));
+  Profile::Save();
+}
+
+static void
+ShowLiteSoundPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Sounds and alerts"));
+
+  page.AddSwitch(C_("Lite menu", "Vario sound"),
+                 C_("Lite menu", "Beeps when climbing"),
+                 []{
+                   return CommonInterface::GetUISettings().sound.vario
+                     .enabled;
+                 },
+                 []{
+                   auto &settings = CommonInterface::SetUISettings()
+                     .sound.vario;
+                   settings.enabled = !settings.enabled;
+                   SaveLiteVarioSound();
+                 });
+
+  page.AddStepper(_("Volume"),
+                  [](LiteRow &row){
+                    row.value.Format("%u %%",
+                                     unsigned(CommonInterface::GetUISettings()
+                                              .sound.vario.volume));
+                  },
+                  []{
+                    auto &settings = CommonInterface::SetUISettings()
+                      .sound.vario;
+                    settings.volume = settings.volume > 10
+                      ? settings.volume - 10
+                      : 0;
+                    SaveLiteVarioSound();
+                  },
+                  []{
+                    auto &settings = CommonInterface::SetUISettings()
+                      .sound.vario;
+                    settings.volume = std::min(settings.volume + 10, 100);
+                    SaveLiteVarioSound();
+                  },
+                  []{
+                    return CommonInterface::GetUISettings().sound.vario
+                      .enabled;
+                  });
+
+#ifdef HAVE_PCM_PLAYER
+  page.AddLink(LiteLinkRow(C_("Lite menu", "All sound settings"),
+                           LiteIcon::GEAR,
+                           [](LiteRow &row){
+                             row.detail = C_("Lite menu",
+                                             "Tones, dead band, mode");
+                           }),
+               []{ dlgConfigurationShowPage(CreateAudioConfigPanel); });
+#endif
+
+  page.Run();
+}
+
+/**
+ * The names of the files configured under @p key, e.g.
+ * "France.cup, Alpes.cup".
+ */
+static void
+FormatLiteFileNames(StaticString<64> &dest, std::string_view key,
+                    FileType type) noexcept
+{
+  dest.clear();
+  for (const auto &path : Profile::GetMultiplePaths(key,
+                                                    GetFileTypePatterns(type))) {
+    if (!dest.empty())
+      dest.append(", ");
+    dest.append(path.GetBase().c_str());
+  }
+
+  if (dest.empty())
+    dest = C_("Lite menu", "No file");
+}
+
+static void
+ShowLiteSiteFilesPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Site files"));
+
+  page.AddInfo([](LiteRow &row){
+    row.title = _("Map database");
+    const auto path = Profile::GetPath(ProfileKeys::MapFile);
+    if (path != nullptr)
+      row.detail = path.GetBase().c_str();
+    else
+      row.detail = C_("Lite menu", "No file");
+    SetLiteSettingsIcon(row, LiteIcon::FOLDER);
+  });
+
+  page.AddInfo([](LiteRow &row){
+    row.title = _("Waypoints");
+    FormatLiteFileNames(row.detail, ProfileKeys::WaypointFileList,
+                        FileType::WAYPOINT);
+    SetLiteSettingsIcon(row, LiteIcon::FOLDER);
+  });
+
+  page.AddInfo([](LiteRow &row){
+    row.title = _("Airspaces");
+    FormatLiteFileNames(row.detail, ProfileKeys::AirspaceFileList,
+                        FileType::AIRSPACE);
+    SetLiteSettingsIcon(row, LiteIcon::FOLDER);
+  });
+
+  using Style = LiteTileRenderer::Style;
+#ifdef HAVE_DOWNLOAD_MANAGER
+  page.AddAction(C_("Lite menu", "Download files"), LiteIcon::NONE,
+                 Style::PRIMARY, []{ ShowFileManager(); });
+#endif
+
+  page.AddAction(C_("Lite menu", "Choose the files"), LiteIcon::NONE,
+                 Style::SOFT,
+                 []{ dlgConfigurationShowPage(CreateSiteConfigPanel); });
+
+  page.Run();
+}
+
+/**
+ * The state of a device, in the words of the device list.
+ */
+static const char *
+GetLiteDeviceState(const DeviceConfig &config,
+                   const DeviceDescriptor *device) noexcept
+{
+  if (config.IsDisabled())
+    return _("Disabled");
+
+  if (is_simulator() || !config.IsAvailable())
+    return _("N/A");
+
+  if (device == nullptr)
+    return _("Not connected");
+
+  if (device->IsAlive())
+    return _("Connected");
+
+  switch (device->GetState()) {
+  case PortState::READY:
+    return _("No data");
+
+  case PortState::FAILED:
+    return _("Error");
+
+  case PortState::LIMBO:
+    break;
+  }
+
+  return _("Connecting...");
+}
+
+static const DeviceDescriptor *
+GetLiteDevice(unsigned i) noexcept
+{
+  return backend_components != nullptr && backend_components->devices
+    ? &(*backend_components->devices)[i]
+    : nullptr;
+}
+
+/**
+ * The name of device @p i: its driver, else its port, else its
+ * letter, as in the device list.
+ */
+static void
+FormatLiteDeviceName(StaticString<64> &dest, unsigned i,
+                     const DeviceConfig &config) noexcept
+{
+  char buffer[64];
+  const char *port_name = config.GetPortName(buffer, std::size(buffer));
+  const char *driver_name = config.UsesDriver()
+    ? FindDriverDisplayName(config.driver_name)
+    : nullptr;
+
+  if (driver_name != nullptr && *driver_name != '\0')
+    dest = driver_name;
+  else if (port_name != nullptr && *port_name != '\0')
+    dest = port_name;
+  else
+    dest.Format(C_("Lite menu", "Device %c"), char('A' + i));
+}
+
+/**
+ * The port of device @p i, if its name does not show it already, and
+ * its state, e.g. "/dev/ttyUSB0 · Connected".
+ */
+static void
+FormatLiteDeviceDetail(StaticString<64> &dest, unsigned i,
+                       const DeviceConfig &config) noexcept
+{
+  dest.clear();
+
+  char buffer[64];
+  const char *port_name = config.GetPortName(buffer, std::size(buffer));
+  const char *driver_name = config.UsesDriver()
+    ? FindDriverDisplayName(config.driver_name)
+    : nullptr;
+  if (driver_name != nullptr && *driver_name != '\0' &&
+      port_name != nullptr && *port_name != '\0') {
+    dest = port_name;
+    dest.append(" · ");
+  }
+
+  dest.append(GetLiteDeviceState(config, GetLiteDevice(i)));
+}
+
+
+static void
+ShowLiteDevicesPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Instruments"));
+
+  for (unsigned i = 0; i < NUMDEV; ++i)
+    page.AddLink([i](LiteRow &row){
+      const DeviceConfig &config =
+        CommonInterface::GetSystemSettings().devices[i];
+      const DeviceDescriptor *device = GetLiteDevice(i);
+      FormatLiteDeviceName(row.title, i, config);
+      FormatLiteDeviceDetail(row.detail, i, config);
+
+      const bool alive = device != nullptr && device->IsAlive();
+      row.icon = LiteIcon::PLUG;
+      row.icon_color = alive ? COLOR_WHITE : SETTINGS_ICON_COLOR;
+      /* green with a text: never the colour alone */
+      row.icon_background = alive
+        ? Color(0x16, 0xa3, 0x4a)
+        : COLOR_SEPARATOR;
+      row.trailing = LiteRow::Trailing::CHEVRON;
+    }, []{ InputEvents::eventDevice("list"); }, [i]{
+      return !CommonInterface::GetSystemSettings().devices[i].IsDisabled();
+    });
+
+  page.AddInfo([](LiteRow &row){
+    row.title = C_("Lite menu", "No instrument");
+    row.detail = C_("Lite menu", "Add one in the device list");
+    SetLiteSettingsIcon(row, LiteIcon::PLUG);
+  }, []{
+    const auto &devices = CommonInterface::GetSystemSettings().devices;
+    return std::all_of(devices.begin(), devices.end(),
+                       [](const DeviceConfig &config){
+                         return config.IsDisabled();
+                       });
+  });
+
+  page.AddAction(C_("Lite menu", "Manage the devices"), LiteIcon::NONE,
+                 LiteTileRenderer::Style::PRIMARY,
+                 []{ InputEvents::eventDevice("list"); });
+
+  page.Run();
+}
+
+static void
+ShowLitePilotPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Pilot"));
+
+  page.AddLink([](LiteRow &row){
+    row.title = _("Pilot name");
+    const auto &name = CommonInterface::GetComputerSettings().logger
+      .pilot_name;
+    if (name.empty())
+      row.detail = C_("Lite menu", "To be filled in");
+    else
+      row.detail = name.c_str();
+    SetLiteSettingsIcon(row, LiteIcon::GLIDER);
+    row.trailing = LiteRow::Trailing::CHEVRON;
+  }, []{
+    auto &name = CommonInterface::SetComputerSettings().logger.pilot_name;
+    StaticString<64> buffer(name.c_str());
+    if (!LiteTextEntry(buffer, _("Pilot name")))
+      return;
+
+    name = buffer.c_str();
+    Profile::Set(ProfileKeys::PilotName, name.c_str());
+    Profile::Save();
+  });
+
+  page.AddStepper(C_("Lite menu", "Crew weight"),
+                  [](LiteRow &row){
+                    FormatUserMass(GetGlidePolar().GetCrewMass(),
+                                   row.value.buffer());
+                  },
+                  []{
+                    const double crew = GetGlidePolar().GetCrewMass();
+                    ActionInterface::SetCrewMass(std::max(crew - 5, 0.));
+                    FlushSession();
+                  },
+                  []{
+                    const double crew = GetGlidePolar().GetCrewMass();
+                    ActionInterface::SetCrewMass(std::min(crew + 5, 300.));
+                    FlushSession();
+                  });
+
+  page.Run();
+}
+
+static void
+ShowLiteAboutPage() noexcept
+{
+  LitePage page(C_("Lite menu", "About"));
+
+  static StaticString<64> version;
+  version.Format("XCSoar Lite · %s", XCSoar_VersionString);
+  page.AddInfo([](LiteRow &row){
+    row.title = version.c_str();
+    row.detail = C_("Lite menu", "Free software, GNU GPL licence");
+    SetLiteSettingsIcon(row, LiteIcon::INFO);
+  });
+
+  page.AddText(C_("Lite menu",
+                  "XCSoar Lite is a simpler interface for XCSoar. "
+                  "It helps to keep track of the situation: it replaces "
+                  "neither the chart, nor the radio, nor the judgement "
+                  "of the pilot."),
+               2);
+
+  page.AddAction(C_("Lite menu", "Credits and licence"), LiteIcon::NONE,
+                 LiteTileRenderer::Style::SOFT,
+                 []{ InputEvents::eventCredits(""); });
+
+  page.Run();
+}
+
+void
+ShowLiteSettingsPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Settings"));
+
+  page.AddLink(LiteLinkRow(_("Units"), LiteIcon::RULER, [](LiteRow &row){
+    const unsigned preset = Units::Store::EqualsPresetUnits(
+      CommonInterface::GetUISettings().format.units);
+    row.detail = preset > 0
+      ? gettext(Units::Store::GetName(preset - 1))
+      : _("Custom");
+  }), ShowLiteUnitsPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "Sounds and alerts"),
+                           LiteIcon::BELL, [](LiteRow &row){
+    const auto &vario = CommonInterface::GetUISettings().sound.vario;
+    if (vario.enabled)
+      row.detail.Format(C_("Lite menu", "Vario sound on, volume %u %%"),
+                        unsigned(vario.volume));
+    else
+      row.detail = C_("Lite menu", "Vario sound off");
+  }), ShowLiteSoundPage, []{ return AudioVarioGlue::HaveAudioVario(); });
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "Site files"), LiteIcon::FOLDER,
+                           [](LiteRow &row){
+    const auto path = Profile::GetPath(ProfileKeys::MapFile);
+    if (path != nullptr)
+      row.detail = path.GetBase().c_str();
+    else
+      row.detail = C_("Lite menu", "Map, waypoints, airspaces");
+  }), ShowLiteSiteFilesPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "Instruments"), LiteIcon::PLUG,
+                           [](LiteRow &row){
+    const auto &devices = CommonInterface::GetSystemSettings().devices;
+    for (unsigned i = 0; i < NUMDEV; ++i) {
+      if (devices[i].IsDisabled())
+        continue;
+
+      StaticString<64> name;
+      FormatLiteDeviceName(name, i, devices[i]);
+      row.detail.Format("%s · %s", name.c_str(),
+                        GetLiteDeviceState(devices[i], GetLiteDevice(i)));
+      return;
+    }
+
+    row.detail = C_("Lite menu", "No instrument");
+  }), ShowLiteDevicesPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "Pilot"), LiteIcon::GLIDER,
+                           [](LiteRow &row){
+    const auto &name = CommonInterface::GetComputerSettings().logger
+      .pilot_name;
+    row.detail = name.empty()
+      ? C_("Lite menu", "Name, weight")
+      : name.c_str();
+  }), ShowLitePilotPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "About"), LiteIcon::INFO),
+               ShowLiteAboutPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "All settings"), LiteIcon::GEAR,
+                           [](LiteRow &row){
+    row.detail = C_("Lite menu", "The full configuration of XCSoar");
+  }), []{ SystemConfiguration(); });
+
+  page.Run();
+}
+
+/**
+ * The quality of the GPS fix, e.g. "3D".
+ */
+static const char *
+GetLiteFixName(const NMEAInfo &basic) noexcept
+{
+  if (!basic.alive)
+    return _("Disconnected");
+
+  if (!basic.location_available)
+    return C_("Lite menu", "No fix");
+
+  if (basic.gps.fix_quality_available &&
+      basic.gps.fix_quality == FixQuality::DGPS)
+    return "DGPS";
+
+  return basic.gps_altitude_available ? "3D" : "2D";
+}
+
+/**
+ * Where the position comes from: the simulator, a replay, the
+ * internal GPS or an instrument.
+ */
+static const char *
+GetLiteGpsSource(const NMEAInfo &basic) noexcept
+{
+  if (basic.gps.simulator)
+    return C_("Lite menu", "Simulator");
+
+  if (basic.gps.replay)
+    return C_("Lite menu", "Replay");
+
+  if (basic.gps.nonexpiring_internal_gps)
+    return C_("Lite menu", "Internal");
+
+  return C_("Lite menu", "Instrument");
+}
+
+static void
+FormatLiteGpsSummary(StaticString<64> &dest) noexcept
+{
+  const NMEAInfo &basic = CommonInterface::Basic();
+  if (basic.gps.satellites_used_available && basic.alive)
+    dest.Format(C_("Lite menu", "Fix %s, %d satellites"),
+                GetLiteFixName(basic), basic.gps.satellites_used);
+  else if (basic.alive && basic.location_available)
+    dest.Format(C_("Lite menu", "Fix %s"), GetLiteFixName(basic));
+  else
+    dest = GetLiteFixName(basic);
+}
+
+static void
+ShowLiteGpsPage() noexcept
+{
+  LitePage page(C_("Lite menu", "GPS status"));
+
+  page.AddInfoPair([](LiteRow &row){
+    row.title = C_("Lite menu", "Fix");
+    row.value = GetLiteFixName(CommonInterface::Basic());
+  }, [](LiteRow &row){
+    row.title = _("Satellites");
+    const NMEAInfo &basic = CommonInterface::Basic();
+    if (basic.alive && basic.gps.satellites_used_available)
+      row.value.Format("%d", basic.gps.satellites_used);
+    else
+      row.value = "—";
+  });
+
+  page.AddInfoPair([](LiteRow &row){
+    row.title = "HDOP";
+    const NMEAInfo &basic = CommonInterface::Basic();
+    if (basic.alive && basic.location_available && basic.gps.hdop > 0)
+      row.value.Format("%.1f", basic.gps.hdop);
+    else
+      row.value = "—";
+  }, [](LiteRow &row){
+    row.title = C_("Lite menu", "Source");
+    row.value = GetLiteGpsSource(CommonInterface::Basic());
+  });
+
+  page.AddInfo([](LiteRow &row){
+    row.title = _("Location");
+    const NMEAInfo &basic = CommonInterface::Basic();
+    if (basic.location_available)
+      FormatGeoPoint(basic.location, row.detail.buffer(),
+                     row.detail.capacity(),
+                     CommonInterface::GetUISettings().format
+                     .coordinate_format);
+    else
+      row.detail = "—";
+    SetLiteSettingsIcon(row, LiteIcon::LANDABLE);
+  });
+
+  page.AddInfo([](LiteRow &row){
+    row.title = C_("Lite menu", "GPS altitude");
+    const NMEAInfo &basic = CommonInterface::Basic();
+    if (basic.gps_altitude_available)
+      FormatUserAltitude(basic.gps_altitude, row.detail.buffer());
+    else
+      row.detail = "—";
+    SetLiteSettingsIcon(row, LiteIcon::SATELLITE);
+  });
+
+  page.Run();
+}
+
+/** the traffic rows of the "FLARM traffic" page */
+static constexpr unsigned LITE_TRAFFIC_ROWS = 10;
+
+static const FlarmTraffic *
+GetLiteTraffic(unsigned i) noexcept
+{
+  const auto &list = CommonInterface::Basic().flarm.traffic.list;
+  return i < list.size() ? &list[i] : nullptr;
+}
+
+static void
+FormatLiteTrafficRow(LiteRow &row, const FlarmTraffic &traffic) noexcept
+{
+  if (const char *callsign = FlarmDetails::LookupCallsign(traffic.id);
+      callsign != nullptr && *callsign != '\0')
+    row.title = callsign;
+  else if (traffic.HasName())
+    row.title = traffic.name.c_str();
+  else {
+    char id[10];
+    traffic.id.Format(id);
+    row.title = id;
+  }
+
+  if (traffic.location_available) {
+    row.detail.Format("%s · %s",
+                      FormatUserDistanceSmart(traffic.distance).c_str(),
+                      FormatBearing(traffic.Bearing()).c_str());
+    UseLanguageDecimalSeparator(row.detail.buffer());
+  } else
+    row.detail = FlarmTraffic::GetTypeString(traffic.type);
+
+  if (traffic.altitude_available)
+    FormatRelativeUserAltitude(traffic.relative_altitude,
+                               row.right.buffer());
+
+  row.icon = LiteIcon::TRAFFIC;
+  row.icon_color = traffic.HasAlarm() ? COLOR_WHITE : SETTINGS_ICON_COLOR;
+  row.icon_background = traffic.HasAlarm()
+    ? Color(0xe1, 0x1d, 0x48)
+    : SETTINGS_ICON_BACKGROUND;
+  row.trailing = LiteRow::Trailing::CHEVRON;
+}
+
+static void
+FormatLiteTrafficSummary(StaticString<64> &dest) noexcept
+{
+  const auto &flarm = CommonInterface::Basic().flarm;
+  if (!flarm.status.available)
+    dest = C_("Lite menu", "No FLARM connected");
+  else if (flarm.traffic.list.empty())
+    dest = C_("Lite menu", "No traffic nearby");
+  else
+    dest.Format(C_("Lite menu", "Aircraft nearby: %u"),
+                unsigned(flarm.traffic.list.size()));
+}
+
+static void
+ShowLiteTrafficPage() noexcept
+{
+  LitePage page(C_("Lite menu", "FLARM traffic"));
+
+  for (unsigned i = 0; i < LITE_TRAFFIC_ROWS; ++i)
+    page.AddLink([i](LiteRow &row){
+      if (const FlarmTraffic *traffic = GetLiteTraffic(i))
+        FormatLiteTrafficRow(row, *traffic);
+    }, [i]{
+      if (const FlarmTraffic *traffic = GetLiteTraffic(i))
+        (void)dlgFlarmTrafficDetailsShowModal(traffic->id);
+    }, [i]{ return GetLiteTraffic(i) != nullptr; });
+
+  page.AddInfo([](LiteRow &row){
+    FormatLiteTrafficSummary(row.title);
+    row.icon = LiteIcon::TRAFFIC;
+    row.icon_color = SETTINGS_ICON_COLOR;
+    row.icon_background = SETTINGS_ICON_BACKGROUND;
+  }, []{ return GetLiteTraffic(0) == nullptr; });
+
+  page.AddAction(C_("Lite menu", "FLARM radar"), LiteIcon::NONE,
+                 LiteTileRenderer::Style::SOFT,
+                 []{ InputEvents::eventFlarmTraffic(""); });
+
+  page.Run();
+}
+
+static void
+ShowLiteWeatherPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Weather"));
+
+  page.AddInfoPair([](LiteRow &row){
+    row.title = _("Wind");
+    const DerivedInfo &calculated = CommonInterface::Calculated();
+    if (calculated.wind_available)
+      FormatUserWindSpeed(calculated.wind.norm, row.value.buffer(),
+                          true, false);
+    else
+      row.value = "—";
+  }, [](LiteRow &row){
+    row.title = C_("Lite menu", "Direction");
+    const DerivedInfo &calculated = CommonInterface::Calculated();
+    if (calculated.wind_available)
+      FormatBearing(row.value.buffer(), row.value.capacity(),
+                    calculated.wind.bearing);
+    else
+      row.value = "—";
+  });
+
+  page.AddInfoPair([](LiteRow &row){
+    row.title = C_("Lite menu", "Ceiling");
+    row.value = "—";
+    if (const FlightStatistics *fs = GetFlightStatistics()) {
+      const std::lock_guard lock{fs->mutex};
+      if (!fs->altitude_ceiling.IsEmpty())
+        FormatUserAltitude(fs->GetMaxWorkingHeight(), row.value.buffer());
+    }
+  }, [](LiteRow &row){
+    row.title = _("QNH");
+    FormatUserPressure(CommonInterface::GetComputerSettings().pressure,
+                       row.value.buffer());
+  });
+
+  using Style = LiteTileRenderer::Style;
+  page.AddAction(C_("Lite menu", "Set the wind"), LiteIcon::NONE,
+                 Style::SOFT, []{ InputEvents::eventSetup("Wind"); });
+  page.AddAction(C_("Lite menu", "Weather maps"), LiteIcon::NONE,
+                 Style::SOFT, []{ InputEvents::eventWeather(""); });
+
+  page.Run();
+}
+
+static void
+ShowLiteHelpPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Help"));
+
+  page.AddText(C_("Lite menu",
+                  "Touch Menu for everything else. Touch an InfoBox to "
+                  "set it or replace it. Go to chooses a destination; "
+                  "its values show at the bottom."),
+               2);
+
+  using Style = LiteTileRenderer::Style;
+  page.AddAction(_("Quick Guide"), LiteIcon::NONE, Style::SOFT,
+                 []{ InputEvents::eventQuickGuide(""); });
+  page.AddAction(C_("Lite menu", "Gestures"), LiteIcon::NONE, Style::SOFT,
+                 []{ InputEvents::eventGestureHelp(""); });
+
+  page.Run();
+}
+
+void
+ShowLiteInfoPage() noexcept
+{
+  LitePage page(C_("Lite menu", "Info"));
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "GPS status"),
+                           LiteIcon::SATELLITE,
+                           [](LiteRow &row){
+                             FormatLiteGpsSummary(row.detail);
+                           }),
+               ShowLiteGpsPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "FLARM traffic"),
+                           LiteIcon::TRAFFIC,
+                           [](LiteRow &row){
+                             FormatLiteTrafficSummary(row.detail);
+                           }),
+               ShowLiteTrafficPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "Weather"), LiteIcon::CLOUD,
+                           [](LiteRow &row){
+    const DerivedInfo &calculated = CommonInterface::Calculated();
+    if (calculated.wind_available)
+      row.detail.Format(C_("Lite menu", "Wind %s, %s"),
+                        FormatUserWindSpeed(calculated.wind.norm,
+                                            true, false).c_str(),
+                        FormatBearing(calculated.wind.bearing).c_str());
+    else
+      row.detail = C_("Lite menu", "Wind, ceiling, QNH");
+  }), ShowLiteWeatherPage);
+
+  page.AddLink(LiteLinkRow(C_("Lite menu", "Help"), LiteIcon::INFO,
+                           [](LiteRow &row){
+    row.detail = C_("Lite menu", "How to use the app");
+  }), ShowLiteHelpPage);
+
+  page.AddLink(LiteLinkRow(_("Status"), LiteIcon::GRID, [](LiteRow &row){
+    row.detail = C_("Lite menu", "Flight, system, task, times");
+  }), []{ InputEvents::eventStatus("all"); });
+
+  page.AddLink(LiteLinkRow(_("Checklist"), LiteIcon::CHECK),
+               []{ InputEvents::eventChecklist(""); });
+
   page.Run();
 }

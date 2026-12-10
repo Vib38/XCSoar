@@ -54,6 +54,27 @@ void
 ShowLiteTaskPage() noexcept;
 
 /**
+ * The "My flight" page of the XCSoar Lite menu: the statistics and
+ * the barogram of the flight, send it, export the IGC files.
+ */
+void
+ShowLiteFlightPage() noexcept;
+
+/**
+ * The "Settings" page of the XCSoar Lite menu: units, sounds, site
+ * files, instruments, pilot, about, and the full configuration.
+ */
+void
+ShowLiteSettingsPage() noexcept;
+
+/**
+ * The "Info" page of the XCSoar Lite menu: GPS status, FLARM
+ * traffic, weather, help, and the status dialog.
+ */
+void
+ShowLiteInfoPage() noexcept;
+
+/**
  * Every function of @p menu as a list of cards that scrolls.
  *
  * @return the event of the chosen function, or -1

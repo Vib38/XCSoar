@@ -42,6 +42,20 @@ enum class LiteIcon : uint8_t {
   SHIFT,
   /** the "erase" key of a keyboard: a tag pointing left, with a cross */
   BACKSPACE,
+  /** a satellite: the GPS */
+  SATELLITE,
+  /** a triangle, like the traffic on the map */
+  TRAFFIC,
+  CLOUD,
+  /** units */
+  RULER,
+  /** sounds and alerts */
+  BELL,
+  FOLDER,
+  /** a plug: the instruments */
+  PLUG,
+  /** an arrow up out of a tray: send a file */
+  UPLOAD,
 };
 
 /**

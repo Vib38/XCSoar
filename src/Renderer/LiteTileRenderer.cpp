@@ -265,6 +265,59 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Line(12, 9, 18, 15);
     g.Line(18, 9, 12, 15);
     break;
+
+  case LiteIcon::SATELLITE:
+    /* a body between two solar panels, and its antenna */
+    g.Rectangle(9, 8, 15, 14);
+    g.Rectangle(2, 9, 7, 13);
+    g.Rectangle(17, 9, 22, 13);
+    g.Line(7, 11, 9, 11);
+    g.Line(15, 11, 17, 11);
+    g.Line(12, 14, 12, 17);
+    g.Polyline({{8.5f, 20.5f}, {12, 17}, {15.5f, 20.5f}});
+    break;
+
+  case LiteIcon::TRAFFIC:
+    g.Polyline({{12, 3}, {20, 19}, {4, 19}, {12, 3}});
+    break;
+
+  case LiteIcon::CLOUD:
+    g.Polyline({{7, 18}, {17, 18}, {19.8f, 16.8f}, {21, 14}, {19.8f, 11.2f},
+                {17, 10}, {15.2f, 6.7f}, {12, 5}, {8.2f, 5.8f}, {5.4f, 11.5f},
+                {3.9f, 12.5f}, {3.5f, 14.5f}, {4.5f, 16.9f}, {7, 18}});
+    break;
+
+  case LiteIcon::RULER:
+    g.Polyline({{3, 17}, {17, 3}, {21, 7}, {7, 21}, {3, 17}});
+    g.Line(7, 13, 9, 15);
+    g.Line(10, 10, 12, 12);
+    g.Line(13, 7, 15, 9);
+    break;
+
+  case LiteIcon::BELL:
+    g.Polyline({{6, 16}, {6, 11}, {7.8f, 6.8f}, {12, 5}, {16.2f, 6.8f},
+                {18, 11}, {18, 16}, {20, 18}, {4, 18}, {6, 16}});
+    g.Line(10, 21, 14, 21);
+    break;
+
+  case LiteIcon::FOLDER:
+    g.Polyline({{3, 6}, {9, 6}, {11, 8}, {21, 8}, {21, 19}, {3, 19},
+                {3, 6}});
+    break;
+
+  case LiteIcon::PLUG:
+    g.Line(9, 2, 9, 8);
+    g.Line(15, 2, 15, 8);
+    g.Polyline({{6, 8}, {18, 8}, {18, 12}, {16.2f, 16.2f}, {12, 18},
+                {7.8f, 16.2f}, {6, 12}, {6, 8}});
+    g.Line(12, 18, 12, 22);
+    break;
+
+  case LiteIcon::UPLOAD:
+    g.Line(12, 15, 12, 4);
+    g.Polyline({{7, 9}, {12, 4}, {17, 9}});
+    g.Polyline({{4, 15}, {4, 20}, {20, 20}, {20, 15}});
+    break;
   }
 
 #ifdef ENABLE_OPENGL
