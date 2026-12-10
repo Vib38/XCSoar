@@ -37,6 +37,7 @@ enum class LiteIcon : uint8_t {
   PLUS,
   MINUS,
   CHECK,
+  CROSS,
 };
 
 /**
@@ -143,6 +144,10 @@ struct LiteRow {
       space small; a detail is then shown right of the label */
   StaticString<32> value;
 
+  /** a short bold text on the right, before the trailing element,
+      e.g. an arrival height */
+  StaticString<32> right;
+
   Trailing trailing = Trailing::NONE;
 
   /** an icon in a tinted rounded square on the left, like the
@@ -160,6 +165,7 @@ struct LiteRow {
     title.clear();
     detail.clear();
     value.clear();
+    right.clear();
   }
 };
 

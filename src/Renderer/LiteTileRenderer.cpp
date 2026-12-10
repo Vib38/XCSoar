@@ -249,6 +249,11 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
   case LiteIcon::CHECK:
     g.Polyline({{5, 12.5f}, {10, 17.5f}, {19, 7}});
     break;
+
+  case LiteIcon::CROSS:
+    g.Polyline({{6, 6}, {18, 18}});
+    g.Polyline({{18, 6}, {6, 18}});
+    break;
   }
 
 #ifdef ENABLE_OPENGL
@@ -553,6 +558,20 @@ DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
     content_rc.right -= int(size) + 2 * padding;
     break;
   }
+  }
+
+  /* the short text on the right */
+  if (!row.right.empty()) {
+    canvas.Select(title_font);
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(row.disabled
+                        ? COLOR_GRAY
+                        : (HasColors() ? COLOR_TEXT : COLOR_BLACK));
+    const int width = canvas.CalcTextWidth(row.right);
+    canvas.DrawText({content_rc.right - width,
+                     cy - int(title_font.GetHeight()) / 2},
+                    row.right);
+    content_rc.right -= width + 2 * padding;
   }
 
   /* the icon in its tinted square */

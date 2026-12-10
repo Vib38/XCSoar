@@ -3,6 +3,20 @@
 
 #include "LitePages.hpp"
 #include "ActionInterface.hpp"
+#include "BackendComponents.hpp"
+#include "Components.hpp"
+#include "DataComponents.hpp"
+#include "Dialogs/Waypoint/GetWaypointReachability.hpp"
+#include "Dialogs/Waypoint/WaypointDialogs.hpp"
+#include "Engine/Task/TaskManager.hpp"
+#include "Engine/Task/Unordered/AlternateList.hpp"
+#include "Engine/Waypoint/Waypoint.hpp"
+#include "Engine/Waypoint/Waypoints.hpp"
+#include "Formatter/AngleFormatter.hpp"
+#include <Message.hpp>
+#include "Pan.hpp"
+#include "Protection.hpp"
+#include "Task/ProtectedTaskManager.hpp"
 #include "Asset.hpp"
 #include "Form/Button.hpp"
 #include "Form/Form.hpp"
@@ -82,12 +96,22 @@ protected:
  */
 class LitePage final : public WndForm, public VScrollPanelListener {
   struct Row {
-    Button *card;
-    Button *minus = nullptr, *plus = nullptr;
-    std::function<bool()> visible;
+    enum class Kind : uint8_t {
+      CARD,
+      /** a group title above cards: lower than a card */
+      HEADER,
+      /** #first and #second are "-" and "+" on the right of the card */
+      STEPPER,
+      /** #first and #second share the card, a track, half each */
+      SEGMENTED,
+      /** the card on the left half, #first on the right half */
+      PAIR,
+    };
 
-    /** a group title above cards: lower than a card */
-    bool header = false;
+    Button *card;
+    Button *first = nullptr, *second = nullptr;
+    std::function<bool()> visible;
+    Kind kind = Kind::CARD;
   };
 
   /** Space Grotesk, like the prototype's titles and values */
@@ -141,7 +165,8 @@ public:
    * A row that opens another dialog.
    */
   void AddLink(LiteRowRenderer::Content content,
-               std::function<void()> action) noexcept;
+               std::function<void()> action,
+               std::function<bool()> visible=nullptr) noexcept;
 
   /**
    * A row with a value and "-" / "+" buttons.
@@ -164,6 +189,28 @@ public:
    * A group title, like the prototype's sections.
    */
   void AddHeader(const char *text) noexcept;
+
+  /**
+   * A choice between two options, like the prototype's segmented
+   * control; @p is_second tells which one is chosen.
+   */
+  void AddSegmented(const char *first_label, const char *second_label,
+                    std::function<bool()> is_second,
+                    std::function<void(bool second)> choose) noexcept;
+
+  /**
+   * Two values side by side, like the prototype's statistics.
+   */
+  void AddInfoPair(LiteRowRenderer::Content left,
+                   LiteRowRenderer::Content right) noexcept;
+
+  /**
+   * A full-width button, like the prototype's actions below the
+   * cards.
+   */
+  void AddAction(const char *label, LiteIcon icon,
+                 LiteTileRenderer::Style style,
+                 std::function<void()> action) noexcept;
 
   void SetTimer(std::function<void()> _on_timer) noexcept {
     on_timer = std::move(_on_timer);
@@ -306,7 +353,7 @@ LitePage::AddHeader(const char *text) noexcept
                                                    .small_font_bold,
                                                    text),
               nullptr, false);
-  rows.push_back({&label, nullptr, nullptr, nullptr, true});
+  rows.push_back({&label, nullptr, nullptr, nullptr, Row::Kind::HEADER});
 }
 
 void
@@ -320,10 +367,11 @@ LitePage::AddSwitch(LiteRowRenderer::Content content,
 
 void
 LitePage::AddLink(LiteRowRenderer::Content content,
-                  std::function<void()> action) noexcept
+                  std::function<void()> action,
+                  std::function<bool()> visible) noexcept
 {
   Button &card = AddCard(std::move(content), std::move(action));
-  rows.push_back({&card});
+  rows.push_back({&card, nullptr, nullptr, std::move(visible)});
 }
 
 void
@@ -371,7 +419,135 @@ LitePage::AddStepper(const char *text,
   const unsigned margin = 2 * GetStepperButtonWidth() +
     Layout::GetTextPadding();
   Button &card = AddCard(std::move(content), nullptr, margin);
-  rows.push_back({&card, &minus, &plus, std::move(visible)});
+  rows.push_back({&card, &minus, &plus, std::move(visible),
+                  Row::Kind::STEPPER});
+}
+
+/**
+ * Draws one option of a segmented row: white and raised when chosen.
+ */
+class LiteSegmentRenderer final : public ButtonRenderer {
+  const Font &font;
+  const char *const label;
+  const std::function<bool()> chosen;
+
+public:
+  LiteSegmentRenderer(const Font &_font, const char *_label,
+                      std::function<bool()> _chosen) noexcept
+    :font(_font), label(_label), chosen(std::move(_chosen)) {}
+
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState state) const noexcept override {
+    PixelRect segment = rc;
+    segment.Grow(-int(Layout::Scale(3)));
+    const unsigned radius = Layout::Scale(8);
+    const bool selected = chosen();
+    const bool colours = HasColors() && !IsDithered();
+
+    if (state == ButtonState::FOCUSED && colours) {
+      PixelRect ring = segment;
+      ring.Grow(int(Layout::Scale(2)));
+      FillLiteRoundRect(canvas, ring, radius + Layout::Scale(2),
+                        Color(0x25, 0x63, 0xeb));
+    }
+
+    if (selected || state == ButtonState::FOCUSED) {
+      if (colours)
+        FillLiteRoundRect(canvas, segment, radius, COLOR_WHITE);
+      else {
+        const Pen pen(Layout::ScalePenWidth(selected ? 3 : 1),
+                      COLOR_BLACK);
+        canvas.Select(pen);
+        canvas.SelectWhiteBrush();
+        canvas.DrawRoundRectangle(segment, {radius * 2, radius * 2});
+      }
+    }
+
+    canvas.Select(font);
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(colours ? COLOR_TEXT : COLOR_BLACK);
+    const PixelSize size = canvas.CalcTextSize(label);
+    canvas.DrawClippedText(segment.CenteredTopLeft(size), segment, label);
+  }
+};
+
+/**
+ * Draws the grey track of a segmented row.
+ */
+class LiteTrackRenderer final : public ButtonRenderer {
+public:
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState) const noexcept override {
+    PixelRect track = rc;
+    track.Grow(-int(Layout::Scale(3)));
+    const unsigned radius = Layout::Scale(10);
+    if (HasColors() && !IsDithered())
+      FillLiteRoundRect(canvas, track, radius, COLOR_SEPARATOR);
+    else {
+      const Pen pen(Layout::ScalePenWidth(1), COLOR_BLACK);
+      canvas.Select(pen);
+      canvas.SelectWhiteBrush();
+      canvas.DrawRoundRectangle(track, {radius * 2, radius * 2});
+    }
+  }
+};
+
+void
+LitePage::AddSegmented(const char *first_label, const char *second_label,
+                       std::function<bool()> is_second,
+                       std::function<void(bool second)> choose) noexcept
+{
+  const Font &font = GetLook().bold_font;
+
+  /* the options first, so they are drawn on the track */
+  Button &first =
+    AddButton(std::make_unique<LiteSegmentRenderer>(font, first_label,
+                                                    [is_second]{
+                                                      return !is_second();
+                                                    }),
+              [this, choose]{ choose(false); Refresh(); });
+  Button &second =
+    AddButton(std::make_unique<LiteSegmentRenderer>(font, second_label,
+                                                    is_second),
+              [this, choose]{ choose(true); Refresh(); });
+  Button &track = AddButton(std::make_unique<LiteTrackRenderer>(),
+                            nullptr, false);
+  rows.push_back({&track, &first, &second, nullptr,
+                  Row::Kind::SEGMENTED});
+}
+
+void
+LitePage::AddInfoPair(LiteRowRenderer::Content left,
+                      LiteRowRenderer::Content right) noexcept
+{
+  auto localised = [](LiteRowRenderer::Content content){
+    return [content = std::move(content)](LiteRow &row){
+      content(row);
+      UseLanguageDecimalSeparator(row.value.buffer());
+    };
+  };
+
+  Button &right_card = AddCard(localised(std::move(right)), nullptr);
+  Button &left_card = AddCard(localised(std::move(left)), nullptr);
+  rows.push_back({&left_card, &right_card, nullptr, nullptr,
+                  Row::Kind::PAIR});
+}
+
+void
+LitePage::AddAction(const char *label, LiteIcon icon,
+                    LiteTileRenderer::Style style,
+                    std::function<void()> action) noexcept
+{
+  using Style = LiteTileRenderer::Style;
+  const Color icon_color = style == Style::PRIMARY || style == Style::DARK
+    ? COLOR_WHITE
+    : COLOR_TEXT;
+  Button &button =
+    AddButton(std::make_unique<LiteTileRenderer>(GetLook().bold_font,
+                                                 label, icon, icon_color,
+                                                 style, true),
+              [this, action]{ action(); Refresh(); });
+  rows.push_back({&button});
 }
 
 void
@@ -413,7 +589,7 @@ LitePage::LayoutRows() noexcept
 
   unsigned n_cards = 0, n_headers = 0;
   for (const auto &row : rows)
-    if (row.header)
+    if (row.kind == Row::Kind::HEADER)
       ++n_headers;
     else if (IsRowVisible(row))
       ++n_cards;
@@ -455,27 +631,54 @@ LitePage::PlaceRows() noexcept
   for (auto &row : rows) {
     const bool visible = IsRowVisible(row);
     row.card->SetVisible(visible);
-    if (row.plus != nullptr) {
-      row.plus->SetVisible(visible);
-      row.minus->SetVisible(visible);
-    }
+    if (row.first != nullptr)
+      row.first->SetVisible(visible);
+    if (row.second != nullptr)
+      row.second->SetVisible(visible);
 
     if (!visible)
       continue;
 
-    const int bottom = y + int(row.header ? section_height : row_height);
-    row.card->Move({rc.left, y, rc.right, bottom});
+    const int bottom = y + int(row.kind == Row::Kind::HEADER
+                               ? section_height
+                               : row_height);
+    const int middle = (rc.left + rc.right) / 2;
 
-    if (row.plus != nullptr) {
+    switch (row.kind) {
+    case Row::Kind::CARD:
+    case Row::Kind::HEADER:
+      row.card->Move({rc.left, y, rc.right, bottom});
+      break;
+
+    case Row::Kind::STEPPER: {
+      row.card->Move({rc.left, y, rc.right, bottom});
+
       /* the "+" tile ends where a switch or a chevron ends */
       const int plus_right = rc.right - int(GetLiteRowContentInset()) +
         int(GetLiteTileInset());
       const int plus_left = plus_right - int(button_width);
       const int minus_left = plus_left - int(button_width);
-      row.plus->Move({plus_left, y + button_gap,
-                      plus_right, bottom - button_gap});
-      row.minus->Move({minus_left, y + button_gap,
+      row.second->Move({plus_left, y + button_gap,
+                        plus_right, bottom - button_gap});
+      row.first->Move({minus_left, y + button_gap,
                        plus_left, bottom - button_gap});
+      break;
+    }
+
+    case Row::Kind::SEGMENTED: {
+      row.card->Move({rc.left, y, rc.right, bottom});
+      const int inset = Layout::Scale(3);
+      row.first->Move({rc.left + inset, y + inset,
+                       middle, bottom - inset});
+      row.second->Move({middle, y + inset,
+                        rc.right - inset, bottom - inset});
+      break;
+    }
+
+    case Row::Kind::PAIR:
+      row.card->Move({rc.left, y, middle, bottom});
+      row.first->Move({middle, y, rc.right, bottom});
+      break;
     }
 
     y = bottom;
@@ -1080,5 +1283,226 @@ ShowLiteGliderPage() noexcept
       ActionInterface::SetBallastLitres(GetGlidePolar().GetBallastLitres());
   });
 
+  page.Run();
+}
+
+/**
+ * The alternates of the task manager, as a page opened them: the rows
+ * keep this order, and #Update() refreshes their glide solutions.
+ */
+struct LiteFieldList {
+  AlternateList alternates;
+
+  LiteFieldList() noexcept {
+    ProtectedTaskManager::Lease lease(*backend_components
+                                      ->protected_task_manager);
+    alternates = lease->GetAlternates();
+  }
+
+  void Update() noexcept {
+    ProtectedTaskManager::Lease lease(*backend_components
+                                      ->protected_task_manager);
+    const AlternateList &latest = lease->GetAlternates();
+    for (auto &a : alternates)
+      for (const auto &fresh : latest)
+        if (fresh.waypoint->id == a.waypoint->id) {
+          a.solution = fresh.solution;
+          break;
+        }
+  }
+};
+
+struct LiteFieldArrival {
+  double height;
+  bool reachable;
+};
+
+[[gnu::pure]]
+static LiteFieldArrival
+GetLiteFieldArrival(const AlternatePoint &field) noexcept
+{
+  const auto reach = GetWaypointReach(*field.waypoint);
+  const double height = GetAlternateArrivalHeight(field.solution, reach);
+  const bool reachable = reach.reachability != WaypointReachability::INVALID
+    ? reach.IsReachable()
+    : field.solution.IsOk() && height >= 0;
+  return {height, reachable};
+}
+
+/**
+ * The pin on a green square, or a cross on an amber one: the shape
+ * says it as well as the colour.
+ */
+static void
+SetLiteFieldIcon(LiteRow &row, bool reachable) noexcept
+{
+  row.icon = reachable ? LiteIcon::LANDABLE : LiteIcon::CROSS;
+  row.icon_color = COLOR_WHITE;
+  row.icon_background = reachable
+    ? Color(0x16, 0xa3, 0x4a)
+    : Color(0xb4, 0x53, 0x09);
+}
+
+/**
+ * "Airfield" or "Field", and the runway length where it is known.
+ */
+static void
+FormatLiteFieldType(StaticString<64> &buffer,
+                    const Waypoint &waypoint) noexcept
+{
+  buffer = waypoint.IsAirport()
+    ? C_("Lite menu", "Airfield")
+    : C_("Lite menu", "Field");
+
+  if (waypoint.runway.IsLengthDefined()) {
+    char length[32];
+    FormatSmallUserDistance(length, waypoint.runway.GetLength());
+    buffer.append(" \xc2\xb7 ");
+    buffer.append(length);
+  }
+}
+
+/**
+ * The sheet of one field: reachable or not, distance, arrival,
+ * required glide ratio and bearing, then the actions.
+ *
+ * @return true if the pilot chose an action that leaves for the map
+ */
+static bool
+ShowLiteFieldPage(LiteFieldList &fields, unsigned index) noexcept
+{
+  const AlternatePoint &field = fields.alternates[index];
+  StaticString<64> title;
+  title.SetUTF8(field.waypoint->name.c_str());
+  LitePage page(title);
+
+  page.AddInfo([&field](LiteRow &row){
+    const auto arrival = GetLiteFieldArrival(field);
+    row.title = arrival.reachable
+      ? C_("Lite menu", "Reachable")
+      : C_("Lite menu", "Out of reach");
+    FormatLiteFieldType(row.detail, *field.waypoint);
+    SetLiteFieldIcon(row, arrival.reachable);
+  });
+
+  page.AddInfoPair([&field](LiteRow &row){
+    row.title = _("Distance");
+    FormatUserDistanceSmart(field.solution.vector.distance,
+                            row.value.buffer());
+  }, [&field](LiteRow &row){
+    row.title = _("Arrival");
+    FormatRelativeUserAltitude(GetLiteFieldArrival(field).height,
+                               row.value.buffer());
+  });
+
+  page.AddInfoPair([&field](LiteRow &row){
+    row.title = _("Required glide ratio");
+    const auto &solution = field.solution;
+    const double height = solution.start_altitude -
+      solution.min_arrival_altitude;
+    if (solution.IsOk() && height > 0)
+      row.value.Format("%.0f", solution.vector.distance / height);
+    else
+      row.value = "\xe2\x80\x94";
+  }, [&field](LiteRow &row){
+    row.title = _("Bearing");
+    FormatBearing(row.value.buffer(), row.value.capacity(),
+                  field.solution.vector.bearing);
+  });
+
+  page.SetTimer([&fields]{ fields.Update(); });
+
+  using Style = LiteTileRenderer::Style;
+  const WaypointPtr waypoint = field.waypoint;
+
+  page.AddAction(C_("Lite menu", "Go here"), LiteIcon::GO, Style::PRIMARY,
+                 [&page, waypoint]{
+                   if (data_components != nullptr &&
+                       data_components->waypoints != nullptr) {
+                     ScopeSuspendAllThreads suspend;
+                     data_components->waypoints->EraseTempGoto();
+                   }
+
+                   backend_components->protected_task_manager
+                     ->DoGoto(waypoint);
+                   page.SetModalResult(mrOK);
+                 });
+
+  page.AddAction(C_("Lite menu", "Show on the map"), LiteIcon::NONE,
+                 Style::SOFT, [&page, waypoint]{
+                   page.SetModalResult(mrOK);
+                   PanTo(waypoint->location);
+                 });
+
+  page.AddAction(C_("Lite menu", "Frequency and information"),
+                 LiteIcon::NONE, Style::SOFT, [waypoint]{
+                   dlgWaypointDetailsShowModal(data_components
+                                               ->waypoints.get(),
+                                               waypoint, true, false);
+                 });
+
+  return page.Run() == mrOK;
+}
+
+void
+ShowLiteLandablesPage() noexcept
+{
+  if (!backend_components->protected_task_manager)
+    return;
+
+  LiteFieldList fields;
+  if (fields.alternates.empty()) {
+    Message::AddMessage(_("No alternates available"));
+    return;
+  }
+
+  LitePage page(C_("Lite menu", "Nearby fields"));
+
+  /* "All" or only the fields within reach, like the prototype */
+  auto reachable_only = std::make_shared<bool>(false);
+  page.AddSegmented(_("All"), C_("Lite menu", "Within reach"),
+                    [reachable_only]{ return *reachable_only; },
+                    [reachable_only](bool second){
+                      *reachable_only = second;
+                    });
+
+  for (unsigned i = 0; i < fields.alternates.size(); ++i) {
+    page.AddLink([&fields, i](LiteRow &row){
+      const AlternatePoint &field = fields.alternates[i];
+      const auto arrival = GetLiteFieldArrival(field);
+      row.title.SetUTF8(field.waypoint->name.c_str());
+
+      StaticString<64> type;
+      FormatLiteFieldType(type, *field.waypoint);
+      row.detail.Format("%s \xc2\xb7 %s",
+                        FormatUserDistanceSmart(field.solution.vector
+                                                .distance).c_str(),
+                        type.c_str());
+      UseLanguageDecimalSeparator(row.detail.buffer());
+      FormatRelativeUserAltitude(arrival.height, row.right.buffer());
+      SetLiteFieldIcon(row, arrival.reachable);
+      row.trailing = LiteRow::Trailing::CHEVRON;
+    }, [&page, &fields, i]{
+      if (ShowLiteFieldPage(fields, i))
+        page.SetModalResult(mrOK);
+    }, [&fields, i, reachable_only]{
+      return !*reachable_only ||
+        GetLiteFieldArrival(fields.alternates[i]).reachable;
+    });
+  }
+
+  /* say so instead of showing an empty page */
+  page.AddInfo([](LiteRow &row){
+    row.title = C_("Lite menu", "No field within reach");
+    SetLiteFieldIcon(row, false);
+  }, [&fields, reachable_only]{
+    return *reachable_only &&
+      std::none_of(fields.alternates.begin(), fields.alternates.end(),
+                   [](const AlternatePoint &field){
+                     return GetLiteFieldArrival(field).reachable;
+                   });
+  });
+
+  page.SetTimer([&fields]{ fields.Update(); });
   page.Run();
 }

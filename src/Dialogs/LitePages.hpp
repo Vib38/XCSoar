@@ -20,6 +20,14 @@ void
 ShowLiteGliderPage() noexcept;
 
 /**
+ * The "Landables" page of the XCSoar Lite menu: the alternates with
+ * their arrival heights, all or only those within reach, and a sheet
+ * for each.
+ */
+void
+ShowLiteLandablesPage() noexcept;
+
+/**
  * Every function of @p menu as a list of cards that scrolls.
  *
  * @return the event of the chosen function, or -1

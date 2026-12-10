@@ -97,7 +97,7 @@ const std::array<LiteMenu::Tile, LiteMenu::N_TILES> LiteMenu::tiles{{
    []{ InputEvents::eventGotoLookup(""); }, true},
   {NC_("Lite menu", "Landables"), LiteIcon::LANDABLE,
    Color(0x1d, 0x4e, 0xd8),
-   []{ InputEvents::eventSetup("Alternates"); }},
+   ShowLiteLandablesPage},
   {NC_("Lite menu", "Task"), LiteIcon::TASK, Color(0x6d, 0x28, 0xd9),
    []{ InputEvents::eventCalculator(""); }},
   {NC_("Lite menu", "Glider"), LiteIcon::GLIDER, Color(0x08, 0x91, 0xb2),

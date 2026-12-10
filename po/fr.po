@@ -13297,3 +13297,53 @@ msgstr "Actif : %s (automatique)"
 msgctxt "Lite menu"
 msgid "Follows the phase of the flight"
 msgstr "Suit la phase de vol"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Airfield"
+msgstr "Aérodrome"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Field"
+msgstr "Champ"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Reachable"
+msgstr "Atteignable"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Out of reach"
+msgstr "Hors de portée"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Go here"
+msgstr "Aller ici"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Show on the map"
+msgstr "Voir sur la carte"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Frequency and information"
+msgstr "Fréquence et infos"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Nearby fields"
+msgstr "Terrains proches"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Within reach"
+msgstr "Atteignables"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No field within reach"
+msgstr "Aucun terrain atteignable"

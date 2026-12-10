@@ -11810,3 +11810,53 @@ msgstr ""
 msgctxt "Lite menu"
 msgid "Follows the phase of the flight"
 msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Airfield"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Field"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Reachable"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Out of reach"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Go here"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Show on the map"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Frequency and information"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Nearby fields"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Within reach"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No field within reach"
+msgstr ""
