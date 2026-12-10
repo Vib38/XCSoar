@@ -28,6 +28,13 @@ void
 ShowLiteLandablesPage() noexcept;
 
 /**
+ * The "Task" page of the XCSoar Lite menu: the current task, its
+ * points, the saved tasks.
+ */
+void
+ShowLiteTaskPage() noexcept;
+
+/**
  * Every function of @p menu as a list of cards that scrolls.
  *
  * @return the event of the chosen function, or -1

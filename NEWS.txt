@@ -38,6 +38,12 @@ Version 7.47 - not yet released
     reach and orange when not, a "Within reach" filter, and a page
     per field with required glide ratio, bearing, "Go here", "Show on
     the map" and the field details
+  - XCSoar Lite "Task" page: the current task as cards with its
+    distance, "Fly this task" and "Edit the task" (points with a
+    remove button, add, reverse, clear, save; per point the zone, its
+    radius, move up or down, another waypoint and all its settings),
+    the saved tasks with use, rename and delete, then declare, QR
+    code and the task manager for the rules
   - XCSoar Lite lock screen: the map and the InfoBoxes stay visible;
     a dark band at the bottom of the map holds the "Touch to unlock"
     button

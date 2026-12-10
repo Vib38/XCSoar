@@ -11860,3 +11860,238 @@ msgstr ""
 msgctxt "Lite menu"
 msgid "No field within reach"
 msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Start"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Finish"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Area"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Turn point"
+msgstr ""
+
+#, c-format
+msgctxt "Lite task"
+msgid "line %s"
+msgstr ""
+
+#, c-format
+msgctxt "Lite task"
+msgid "cylinder %s"
+msgstr ""
+
+#, c-format
+msgctxt "Lite task"
+msgid "sector %s"
+msgstr ""
+
+#, c-format
+msgctxt "Lite task"
+msgid "keyhole %s"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "FAI sector"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "BGA sector"
+msgstr ""
+
+#, c-format
+msgctxt "Lite task"
+msgid "%u. %s (start)"
+msgstr ""
+
+#, c-format
+msgctxt "Lite task"
+msgid "%u. %s (finish)"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Zone"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Move up"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Move down"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Another waypoint"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "All settings of the point"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Remove this point"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Edit the task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "No points yet"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Add the start, the turn points, then the finish"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Add a point"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Reverse the task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Save the changes to the task?"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "This task cannot be read"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Its waypoints may be missing"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Use this task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Current task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "No task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Make one, or use a saved task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Fly this task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Make a task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Saved tasks"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Save the current task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Under a name, to fly it again"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "SeeYou file"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "From a flight log"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "No saved task"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "More"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Declare to the logger"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Sends the task to the connected loggers"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "To share the task with another pilot"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "The task of another pilot"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "The task has been modified"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Discard the changes"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Rules and advanced options"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Task type, start and finish, AAT"
+msgstr ""

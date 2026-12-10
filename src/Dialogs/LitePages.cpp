@@ -23,6 +23,31 @@
 #include "Atmosphere/Temperature.hpp"
 #include "Dialogs/InternalLink.hpp"
 #include "Dialogs/Message.hpp"
+#include "Dialogs/Error.hpp"
+#include "Dialogs/TextEntry.hpp"
+#include "Dialogs/Task/TaskDialogs.hpp"
+#include "Dialogs/Task/dlgTaskHelpers.hpp"
+#include "Dialogs/Task/Manager/TaskListPanel.hpp"
+#ifdef HAVE_ZXING
+#include "Dialogs/Task/TaskQRCodeDialog.hpp"
+#endif
+#include "Engine/Task/Factory/AbstractTaskFactory.hpp"
+#include "Engine/Task/ObservationZones/CylinderZone.hpp"
+#include "Engine/Task/ObservationZones/KeyholeZone.hpp"
+#include "Engine/Task/ObservationZones/LineSectorZone.hpp"
+#include "Engine/Task/Ordered/OrderedTask.hpp"
+#include "Engine/Task/Ordered/Points/OrderedTaskPoint.hpp"
+#include "Engine/Task/Ordered/Points/StartPoint.hpp"
+#include "Engine/Task/Ordered/Points/IntermediatePoint.hpp"
+#include "LocalPath.hpp"
+#include "Repository/FileType.hpp"
+#include "Simulator.hpp"
+#include "Task/QRScanner.hpp"
+#include "Task/TaskStore.hpp"
+#include "Task/TypeStrings.hpp"
+#include "Task/ValidationErrorStrings.hpp"
+#include "system/FileUtil.hpp"
+#include "util/StringCompare.hxx"
 #include "Dialogs/Weather/MosmixTemperature.hpp"
 #include "Formatter/UserUnits.hpp"
 #include "Session/SessionState.hpp"
@@ -106,12 +131,17 @@ class LitePage final : public WndForm, public VScrollPanelListener {
       SEGMENTED,
       /** the card on the left half, #first on the right half */
       PAIR,
+      /** #first is a square button at the right end of the card */
+      BUTTON,
     };
 
     Button *card;
     Button *first = nullptr, *second = nullptr;
     std::function<bool()> visible;
     Kind kind = Kind::CARD;
+
+    /** greys the card out while it returns false */
+    std::function<bool()> enabled = nullptr;
   };
 
   /** Space Grotesk, like the prototype's titles and values */
@@ -130,6 +160,9 @@ class LitePage final : public WndForm, public VScrollPanelListener {
   std::vector<Row> rows;
 
   unsigned row_height = 0, section_height = 0;
+
+  /** the row that gets the focus when the page opens */
+  std::optional<unsigned> initial_focus;
 
   /** runs every second while the page is open */
   std::function<void()> on_timer;
@@ -169,6 +202,15 @@ public:
                std::function<bool()> visible=nullptr) noexcept;
 
   /**
+   * A row that opens another page, with a small square button on the
+   * right, e.g. "remove".
+   */
+  void AddLink(LiteRowRenderer::Content content,
+               std::function<void()> action,
+               LiteIcon button_icon,
+               std::function<void()> button_action) noexcept;
+
+  /**
    * A row with a value and "-" / "+" buttons.
    */
   void AddStepper(const char *text,
@@ -191,6 +233,11 @@ public:
   void AddHeader(const char *text) noexcept;
 
   /**
+   * A group title that changes, e.g. with a distance.
+   */
+  void AddHeader(std::function<void(StaticString<64> &)> text) noexcept;
+
+  /**
    * A choice between two options, like the prototype's segmented
    * control; @p is_second tells which one is chosen.
    */
@@ -207,10 +254,31 @@ public:
   /**
    * A full-width button, like the prototype's actions below the
    * cards.
+   *
+   * @param enabled greys the button out while it returns false
+   * @param visible hides the button while it returns false
    */
   void AddAction(const char *label, LiteIcon icon,
                  LiteTileRenderer::Style style,
-                 std::function<void()> action) noexcept;
+                 std::function<void()> action,
+                 std::function<bool()> enabled=nullptr,
+                 std::function<bool()> visible=nullptr) noexcept;
+
+  /**
+   * The number of rows added so far; the index of the next one.
+   */
+  unsigned GetRowCount() const noexcept {
+    return rows.size();
+  }
+
+  /**
+   * Give the focus to this row when the page opens, if the device
+   * has cursor keys: a page that is built again after a change keeps
+   * the place of the pilot.
+   */
+  void SetInitialFocus(unsigned row) noexcept {
+    initial_focus = row;
+  }
 
   void SetTimer(std::function<void()> _on_timer) noexcept {
     on_timer = std::move(_on_timer);
@@ -222,6 +290,17 @@ public:
     const int result = ShowModal();
     timer.Cancel();
     return result;
+  }
+
+protected:
+  /* virtual methods from class WndForm */
+  void SetDefaultFocus() noexcept override {
+    if (initial_focus && *initial_focus < rows.size() && HasCursorKeys() &&
+        rows[*initial_focus].card->IsEnabled()) {
+      SetFocus();
+      rows[*initial_focus].card->SetFocus();
+    } else
+      WndForm::SetDefaultFocus();
   }
 
 private:
@@ -328,14 +407,20 @@ LitePage::AddCard(LiteRowRenderer::Content content,
  */
 class LiteHeaderRenderer final : public ButtonRenderer {
   const Font &font;
-  const char *const text;
+  const std::function<void(StaticString<64> &)> content;
 
 public:
-  LiteHeaderRenderer(const Font &_font, const char *_text) noexcept
-    :font(_font), text(_text) {}
+  LiteHeaderRenderer(const Font &_font,
+                     std::function<void(StaticString<64> &)> _content)
+    noexcept
+    :font(_font), content(std::move(_content)) {}
 
   void DrawButton(Canvas &canvas, const PixelRect &rc,
                   ButtonState) const noexcept override {
+    StaticString<64> text;
+    text.clear();
+    content(text);
+
     canvas.Select(font);
     canvas.SetBackgroundTransparent();
     canvas.SetTextColor(HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
@@ -348,10 +433,16 @@ public:
 void
 LitePage::AddHeader(const char *text) noexcept
 {
+  AddHeader([text](StaticString<64> &dest){ dest = text; });
+}
+
+void
+LitePage::AddHeader(std::function<void(StaticString<64> &)> text) noexcept
+{
   Button &label =
     AddButton(std::make_unique<LiteHeaderRenderer>(GetLook()
                                                    .small_font_bold,
-                                                   text),
+                                                   std::move(text)),
               nullptr, false);
   rows.push_back({&label, nullptr, nullptr, nullptr, Row::Kind::HEADER});
 }
@@ -372,6 +463,26 @@ LitePage::AddLink(LiteRowRenderer::Content content,
 {
   Button &card = AddCard(std::move(content), std::move(action));
   rows.push_back({&card, nullptr, nullptr, std::move(visible)});
+}
+
+void
+LitePage::AddLink(LiteRowRenderer::Content content,
+                  std::function<void()> action,
+                  LiteIcon button_icon,
+                  std::function<void()> button_action) noexcept
+{
+  /* the button first, so it is drawn on the card */
+  Button &button =
+    AddButton(std::make_unique<LiteTileRenderer>(GetLook().bold_font, "",
+                                                 button_icon, COLOR_TEXT,
+                                                 LiteTileRenderer::Style::SOFT,
+                                                 true),
+              [this, button_action]{ button_action(); Refresh(); });
+
+  const unsigned margin = GetStepperButtonWidth() +
+    Layout::GetTextPadding();
+  Button &card = AddCard(std::move(content), std::move(action), margin);
+  rows.push_back({&card, &button, nullptr, nullptr, Row::Kind::BUTTON});
 }
 
 void
@@ -536,7 +647,9 @@ LitePage::AddInfoPair(LiteRowRenderer::Content left,
 void
 LitePage::AddAction(const char *label, LiteIcon icon,
                     LiteTileRenderer::Style style,
-                    std::function<void()> action) noexcept
+                    std::function<void()> action,
+                    std::function<bool()> enabled,
+                    std::function<bool()> visible) noexcept
 {
   using Style = LiteTileRenderer::Style;
   const Color icon_color = style == Style::PRIMARY || style == Style::DARK
@@ -547,7 +660,8 @@ LitePage::AddAction(const char *label, LiteIcon icon,
                                                  label, icon, icon_color,
                                                  style, true),
               [this, action]{ action(); Refresh(); });
-  rows.push_back({&button});
+  rows.push_back({&button, nullptr, nullptr, std::move(visible),
+                  Row::Kind::CARD, std::move(enabled)});
 }
 
 void
@@ -555,6 +669,9 @@ LitePage::Refresh() noexcept
 {
   bool layout_changed = false;
   for (auto &row : rows) {
+    if (row.enabled)
+      row.card->SetEnabled(row.enabled());
+
     if (IsRowVisible(row) != row.card->IsVisible())
       layout_changed = true;
     else
@@ -639,6 +756,9 @@ LitePage::PlaceRows() noexcept
     if (!visible)
       continue;
 
+    if (row.enabled)
+      row.card->SetEnabled(row.enabled());
+
     const int bottom = y + int(row.kind == Row::Kind::HEADER
                                ? section_height
                                : row_height);
@@ -679,6 +799,17 @@ LitePage::PlaceRows() noexcept
       row.card->Move({rc.left, y, middle, bottom});
       row.first->Move({middle, y, rc.right, bottom});
       break;
+
+    case Row::Kind::BUTTON: {
+      row.card->Move({rc.left, y, rc.right, bottom});
+
+      /* where the "+" of a stepper is */
+      const int right = rc.right - int(GetLiteRowContentInset()) +
+        int(GetLiteTileInset());
+      row.first->Move({right - int(button_width), y + button_gap,
+                       right, bottom - button_gap});
+      break;
+    }
     }
 
     y = bottom;
@@ -1505,4 +1636,1066 @@ ShowLiteLandablesPage() noexcept
 
   page.SetTimer([&fields]{ fields.Update(); });
   page.Run();
+}
+
+/* the "Task" pages */
+
+/** the colours of the menu's task tile */
+static constexpr Color TASK_ICON_COLOR = Color(0x6d, 0x28, 0xd9);
+static constexpr Color TASK_ICON_BACKGROUND = Color(0xed, 0xe9, 0xfe);
+
+/** the page closes to be built again, e.g. after a point was added */
+static constexpr int mrRebuild = 100;
+
+namespace {
+
+/**
+ * The task the task pages show and edit: a copy of the active task.
+ * "Save" makes it the active task again, like closing the task
+ * manager.
+ */
+struct LiteTaskEditor {
+  std::unique_ptr<OrderedTask> task;
+
+  /** changed since it was copied from the active task */
+  bool modified = false;
+
+  LiteTaskEditor() noexcept {
+    Revert();
+  }
+
+  /** start again from the active task */
+  void Revert() noexcept {
+    task = backend_components->protected_task_manager->TaskClone();
+    modified = false;
+  }
+
+  /** a point was added, moved, removed or changed */
+  void Changed() noexcept {
+    modified = true;
+    task->ClearName();
+    /* the last point is the finish, like on the map (after the scan
+       that finds the finish, as "Make Finish" in the task manager) */
+    task->UpdateStatsGeometry();
+    task->GetFactory().CheckAddFinish();
+    task->UpdateGeometry();
+  }
+
+  /**
+   * Check the task, then make it the active task and save it as the
+   * default task.
+   *
+   * @return false if the task is not valid (the pilot has been told
+   * why) or could not be saved
+   */
+  bool Commit() noexcept;
+};
+
+} // anonymous namespace
+
+bool
+LiteTaskEditor::Commit() noexcept
+{
+  if (task->GetFactory().CheckAddFinish())
+    modified = true;
+  task->UpdateStatsGeometry();
+
+  if (const auto errors = task->CheckTask();
+      task->TaskSize() > 0 && IsError(errors)) {
+    ShowMessageBox(getTaskValidationErrors(errors),
+                   _("Validation Errors"), MB_OK | MB_ICONEXCLAMATION);
+    return false;
+  }
+
+  try {
+    CommitOrderedTask(*task);
+  } catch (...) {
+    ShowError(std::current_exception(), _("Failed to save file."));
+    return false;
+  }
+
+  modified = false;
+  return true;
+}
+
+/**
+ * A question on a page of its own instead of a message box: the
+ * question in a card, then one button per answer; the back button
+ * and Escape cancel.
+ *
+ * @param secondary the second answer, or nullptr
+ * @return 1 for @p primary, 2 for @p secondary, 0 to cancel
+ */
+static int
+AskLiteQuestion(const char *title, const char *question,
+                const char *detail, const char *primary,
+                const char *secondary=nullptr) noexcept
+{
+  LitePage page(title);
+  int answer = 0;
+
+  page.AddInfo([question, detail](LiteRow &row){
+    row.title = question;
+    if (detail != nullptr)
+      row.detail = detail;
+  });
+
+  page.AddAction(primary, LiteIcon::NONE, LiteTileRenderer::Style::PRIMARY,
+                 [&page, &answer]{
+                   answer = 1;
+                   page.SetModalResult(mrOK);
+                 });
+
+  if (secondary != nullptr)
+    page.AddAction(secondary, LiteIcon::NONE, LiteTileRenderer::Style::SOFT,
+                   [&page, &answer]{
+                     answer = 2;
+                     page.SetModalResult(mrOK);
+                   });
+
+  /* the first answer has the focus for the hardware keys */
+  page.SetInitialFocus(1);
+  page.Run();
+  return answer;
+}
+
+/**
+ * A distance for a row, as round as the prototype's: "500 m",
+ * "1.5 km", "32 km"; with the decimal separator of the language.
+ */
+static void
+FormatLiteDistance(StaticString<64> &dest, double distance) noexcept
+{
+  const double user = Units::ToUserDistance(distance);
+  if (user < 0.95)
+    /* the smaller unit: metres, feet */
+    dest = FormatUserDistanceSmart(distance, true, 999).c_str();
+  else {
+    const bool whole = user >= 10 || std::fabs(user - std::round(user)) < 0.05;
+    dest = FormatUserDistance(distance, true, whole ? 0 : 1).c_str();
+  }
+
+  UseLanguageDecimalSeparator(dest.buffer());
+}
+
+[[gnu::pure]]
+static const char *
+GetTaskPointRole(const OrderedTaskPoint &tp) noexcept
+{
+  switch (tp.GetType()) {
+  case TaskPointType::START:
+    return C_("Lite task", "Start");
+
+  case TaskPointType::FINISH:
+    return C_("Lite task", "Finish");
+
+  case TaskPointType::AAT:
+    return C_("Lite task", "Area");
+
+  default:
+    return C_("Lite task", "Turn point");
+  }
+}
+
+/**
+ * The size of a zone the pilot may change: the radius of a cylinder
+ * or of a sector, the width of a line.
+ */
+[[gnu::pure]]
+static bool
+IsZoneSizeEditable(const OrderedTask &task,
+                   const ObservationZonePoint &oz) noexcept
+{
+  switch (oz.GetShape()) {
+  case ObservationZone::Shape::SECTOR:
+  case ObservationZone::Shape::ANNULAR_SECTOR:
+  case ObservationZone::Shape::SYMMETRIC_SECTOR:
+  case ObservationZone::Shape::CUSTOM_KEYHOLE:
+    return true;
+
+  case ObservationZone::Shape::LINE:
+  case ObservationZone::Shape::CYLINDER:
+    /* fixed by the FAI rules, like in the task point dialog */
+    return task.GetFactoryType() != TaskFactoryType::FAI_GENERAL;
+
+  default:
+    return false;
+  }
+}
+
+/**
+ * The zone of a task point in words, e.g. "cylinder 500 m".
+ */
+static void
+FormatZone(StaticString<64> &dest, const ObservationZonePoint &oz) noexcept
+{
+  StaticString<64> size;
+
+  switch (oz.GetShape()) {
+  case ObservationZone::Shape::LINE:
+    FormatLiteDistance(size, ((const LineSectorZone &)oz).GetLength());
+    dest.Format(C_("Lite task", "line %s"), size.c_str());
+    return;
+
+  case ObservationZone::Shape::CYLINDER:
+  case ObservationZone::Shape::MAT_CYLINDER:
+    FormatLiteDistance(size, ((const CylinderZone &)oz).GetRadius());
+    dest.Format(C_("Lite task", "cylinder %s"), size.c_str());
+    return;
+
+  case ObservationZone::Shape::SECTOR:
+  case ObservationZone::Shape::ANNULAR_SECTOR:
+  case ObservationZone::Shape::SYMMETRIC_SECTOR:
+    FormatLiteDistance(size, ((const SectorZone &)oz).GetRadius());
+    dest.Format(C_("Lite task", "sector %s"), size.c_str());
+    return;
+
+  case ObservationZone::Shape::CUSTOM_KEYHOLE:
+  case ObservationZone::Shape::DAEC_KEYHOLE:
+    FormatLiteDistance(size, ((const KeyholeZone &)oz).GetRadius());
+    dest.Format(C_("Lite task", "keyhole %s"), size.c_str());
+    return;
+
+  case ObservationZone::Shape::FAI_SECTOR:
+    dest = C_("Lite task", "FAI sector");
+    return;
+
+  case ObservationZone::Shape::BGAFIXEDCOURSE:
+  case ObservationZone::Shape::BGAENHANCEDOPTION:
+  case ObservationZone::Shape::BGA_START:
+    dest = C_("Lite task", "BGA sector");
+    return;
+  }
+
+  dest.clear();
+}
+
+/**
+ * "2. Sallanches"; with @p role, "1. Annecy (start)" and
+ * "3. Annecy (finish)", like the prototype's list.
+ */
+static void
+FormatTaskPointTitle(StaticString<64> &dest, const OrderedTask &task,
+                     unsigned i, bool role) noexcept
+{
+  const OrderedTaskPoint &tp = task.GetTaskPoint(i);
+  const char *name = tp.GetWaypoint().name.c_str();
+
+  if (role && tp.GetType() == TaskPointType::START)
+    dest.Format(C_("Lite task", "%u. %s (start)"), i + 1, name);
+  else if (role && tp.GetType() == TaskPointType::FINISH)
+    dest.Format(C_("Lite task", "%u. %s (finish)"), i + 1, name);
+  else
+    dest.Format("%u. %s", i + 1, name);
+}
+
+/**
+ * The role and the zone of a task point, e.g.
+ * "Turn point · cylinder 500 m".
+ */
+static void
+FormatTaskPointDetail(StaticString<64> &dest, const OrderedTask &task,
+                      unsigned i) noexcept
+{
+  const OrderedTaskPoint &tp = task.GetTaskPoint(i);
+  StaticString<64> zone;
+  FormatZone(zone, tp.GetObservationZone());
+  if (zone.empty())
+    dest = GetTaskPointRole(tp);
+  else
+    dest.Format("%s · %s", GetTaskPointRole(tp), zone.c_str());
+}
+
+/**
+ * A row of the task as the prototype lists it: "1. Annecy (start)"
+ * with its zone, then each turn point with the length of its leg.
+ */
+static void
+FormatTaskSummaryRow(LiteRow &row, const OrderedTask &task,
+                     unsigned i) noexcept
+{
+  FormatTaskPointTitle(row.title, task, i, true);
+  if (i == 0) {
+    /* the title says "start" already: "Line 1 km" */
+    FormatZone(row.detail, task.GetTaskPoint(i).GetObservationZone());
+    if (char &first = row.detail.buffer()[0]; first >= 'a' && first <= 'z')
+      first -= 'a' - 'A';
+  } else
+    FormatLiteDistance(row.detail,
+                       task.GetTaskPoint(i).GetNominalLegVector().distance);
+}
+
+/**
+ * "Current task · 64 km"
+ */
+static void
+FormatTaskHeader(StaticString<64> &dest, const char *label,
+                 const OrderedTask &task) noexcept
+{
+  if (task.TaskSize() < 2) {
+    dest = label;
+    return;
+  }
+
+  StaticString<64> distance;
+  FormatLiteDistance(distance, task.GetStats().distance_nominal);
+  dest.Format("%s · %s", label, distance.c_str());
+}
+
+/**
+ * The radius of a zone or the width of a line, by half a kilometre,
+ * or by a tenth below half a kilometre (in the user's unit).
+ */
+static void
+StepZoneSize(ObservationZonePoint &oz, int direction) noexcept
+{
+  auto &cylinder = (CylinderZone &)oz;
+  const bool line = oz.GetShape() == ObservationZone::Shape::LINE;
+  const double size = line ? 2 * cylinder.GetRadius() : cylinder.GetRadius();
+
+  double user = Units::ToUserDistance(size);
+  const bool fine = direction > 0 ? user < 0.49 : user < 0.51;
+  user += direction * (fine ? 0.1 : 0.5);
+  /* the limits of the task point dialog */
+  user = std::clamp(user, 0.1, 200.);
+
+  const double new_size = Units::ToSysDistance(user);
+  cylinder.SetRadius(line ? new_size / 2 : new_size);
+}
+
+/**
+ * May the pilot choose another shape for the zone of this point?
+ */
+[[gnu::pure]]
+static bool
+HasZoneChoice(const OrderedTask &task, unsigned index) noexcept
+{
+  const LegalPointSet valid = task.GetFactory().GetValidTypes(index);
+  unsigned n = 0;
+  for (unsigned i = 0; i < LegalPointSet::N; ++i)
+    if (valid.Contains(TaskPointFactoryType(i)))
+      ++n;
+  return n > 1;
+}
+
+/**
+ * Choose the shape of a task point's zone, among those the rules of
+ * the task allow.
+ *
+ * @return true if the task was changed
+ */
+static bool
+ShowLiteZoneTypePage(OrderedTask &task, unsigned index) noexcept
+{
+  AbstractTaskFactory &factory = task.GetFactory();
+  const LegalPointSet valid = factory.GetValidTypes(index);
+  const TaskPointFactoryType current = factory.GetType(task.GetPoint(index));
+
+  LitePage page(C_("Lite task", "Zone"));
+  bool changed = false;
+
+  for (unsigned i = 0; i < LegalPointSet::N; ++i) {
+    const auto type = TaskPointFactoryType(i);
+    if (!valid.Contains(type))
+      continue;
+
+    page.AddLink([type, current](LiteRow &row){
+      row.title = gettext(OrderedTaskPointName(type));
+      if (type == current)
+        row.trailing = LiteRow::Trailing::CHECK;
+    }, [&page, &task, &changed, index, type]{
+      changed = SetTaskPointType(task, index, type);
+      page.SetModalResult(mrOK);
+    });
+  }
+
+  page.Run();
+  return changed;
+}
+
+/**
+ * One point of the task being edited: its zone, its place in the
+ * task, another waypoint, all its settings.
+ */
+static void
+ShowLiteTaskPointPage(LiteTaskEditor &editor, unsigned index) noexcept
+{
+  std::optional<unsigned> focus;
+
+  while (index < editor.task->TaskSize()) {
+    OrderedTask &task = *editor.task;
+
+    StaticString<64> title;
+    FormatTaskPointTitle(title, task, index, false);
+    LitePage page(title);
+
+    /* the type of the point, e.g. "Turn point cylinder" */
+    const bool zone_choice = HasZoneChoice(task, index);
+    auto zone_row = [&task, index, zone_choice](LiteRow &row){
+      row.title = C_("Lite task", "Zone");
+      if (index >= task.TaskSize())
+        return;
+
+      const auto type = task.GetFactory().GetType(task.GetPoint(index));
+      row.detail = gettext(OrderedTaskPointName(type));
+      if (zone_choice)
+        row.trailing = LiteRow::Trailing::CHEVRON;
+    };
+
+    if (zone_choice)
+      page.AddLink(zone_row, [&page, &editor, index]{
+        if (ShowLiteZoneTypePage(*editor.task, index)) {
+          editor.Changed();
+          /* another zone may have another size row */
+          page.SetModalResult(mrRebuild);
+        }
+      });
+    else
+      page.AddInfo(zone_row);
+
+    page.AddStepper(_("Radius"),
+                    [&task, index](LiteRow &row){
+                      if (index >= task.TaskSize())
+                        return;
+
+                      const auto &oz =
+                        task.GetTaskPoint(index).GetObservationZone();
+                      const double radius =
+                        ((const CylinderZone &)oz).GetRadius();
+                      const bool line =
+                        oz.GetShape() == ObservationZone::Shape::LINE;
+                      row.title = line ? _("Gate width") : _("Radius");
+                      FormatUserDistance(line ? 2 * radius : radius,
+                                         row.value.buffer(), true, 1);
+                    },
+                    [&editor, index]{
+                      StepZoneSize(editor.task->GetPoint(index)
+                                   .GetObservationZone(), -1);
+                      editor.Changed();
+                    },
+                    [&editor, index]{
+                      StepZoneSize(editor.task->GetPoint(index)
+                                   .GetObservationZone(), 1);
+                      editor.Changed();
+                    },
+                    [&task, index]{
+                      return index < task.TaskSize() &&
+                        IsZoneSizeEditable(task,
+                                                task.GetTaskPoint(index)
+                                                .GetObservationZone());
+                    });
+
+    const unsigned move_up_row = page.GetRowCount();
+    page.AddAction(C_("Lite task", "Move up"), LiteIcon::CHEVRON_UP,
+                   LiteTileRenderer::Style::SOFT,
+                   [&page, &editor, &index, &focus, move_up_row]{
+                     if (!editor.task->GetFactory().Swap(index - 1, true))
+                       return;
+                     --index;
+                     editor.Changed();
+                     /* at the top, "Move up" is greyed out */
+                     focus = index > 0 ? move_up_row : move_up_row + 1;
+                     page.SetModalResult(mrRebuild);
+                   },
+                   [index]{ return index > 0; });
+
+    const unsigned move_down_row = page.GetRowCount();
+    page.AddAction(C_("Lite task", "Move down"), LiteIcon::CHEVRON_DOWN,
+                   LiteTileRenderer::Style::SOFT,
+                   [&page, &editor, &index, &focus, move_down_row]{
+                     if (!editor.task->GetFactory().Swap(index, true))
+                       return;
+                     ++index;
+                     editor.Changed();
+                     focus = index + 1 < editor.task->TaskSize()
+                       ? move_down_row
+                       : move_down_row - 1;
+                     page.SetModalResult(mrRebuild);
+                   },
+                   [&task, index]{ return index + 1 < task.TaskSize(); });
+
+    page.AddAction(C_("Lite task", "Another waypoint"), LiteIcon::LANDABLE,
+                   LiteTileRenderer::Style::SOFT,
+                   [&page, &editor, index]{
+                     OrderedTask &t = *editor.task;
+                     const GeoPoint &near = index > 0
+                       ? t.GetPoint(index - 1).GetLocation()
+                       : CommonInterface::Basic().location;
+                     auto wp = ShowWaypointListDialog(*data_components
+                                                      ->waypoints,
+                                                      near, &t, index);
+                     if (wp == nullptr)
+                       return;
+
+                     t.GetFactory().Relocate(index, std::move(wp));
+                     editor.Changed();
+                     /* the title has the name */
+                     page.SetModalResult(mrRebuild);
+                   });
+
+    page.AddAction(_("Details"), LiteIcon::INFO,
+                   LiteTileRenderer::Style::SOFT,
+                   [&task, index]{
+                     dlgWaypointDetailsShowModal(data_components
+                                                 ->waypoints.get(),
+                                                 task.GetPoint(index)
+                                                 .GetWaypointPtr(),
+                                                 false);
+                   });
+
+    page.AddAction(C_("Lite task", "All settings of the point"),
+                   LiteIcon::GEAR, LiteTileRenderer::Style::SOFT,
+                   [&page, &editor, index]{
+                     /* angles, alternate starts, score exit */
+                     if (dlgTaskPointShowModal(*editor.task, index))
+                       editor.Changed();
+                     page.SetModalResult(mrRebuild);
+                   });
+
+    page.AddAction(C_("Lite task", "Remove this point"), LiteIcon::NONE,
+                   LiteTileRenderer::Style::SOFT,
+                   [&page, &editor, index]{
+                     if (!editor.task->GetFactory().Remove(index))
+                       return;
+                     editor.Changed();
+                     page.SetModalResult(mrOK);
+                   });
+
+    if (focus)
+      page.SetInitialFocus(*focus);
+
+    if (page.Run() != mrRebuild)
+      return;
+  }
+}
+
+/**
+ * Add a waypoint at the end of the task, before the finish if there
+ * is one.
+ */
+static bool
+AppendTaskPoint(OrderedTask &task) noexcept
+{
+  const unsigned n = task.TaskSize();
+  const GeoPoint &near = n > 0
+    ? task.GetPoint(n - 1).GetLocation()
+    : CommonInterface::Basic().location;
+  auto wp = ShowWaypointListDialog(*data_components->waypoints, near,
+                                   &task, n);
+  if (wp == nullptr)
+    return false;
+
+  AbstractTaskFactory &factory = task.GetFactory();
+  std::unique_ptr<OrderedTaskPoint> point;
+  if (n == 0)
+    point = factory.CreateStart(std::move(wp));
+  else
+    point = factory.CreateIntermediate(std::move(wp));
+  return point != nullptr && factory.Append(*point, true);
+}
+
+/**
+ * The prototype's "Edit the task": the points, each with a button to
+ * remove it, "Add a point" and "Save".
+ */
+static void
+ShowLiteTaskEditPage(LiteTaskEditor &editor) noexcept
+{
+  std::optional<unsigned> focus;
+
+  while (true) {
+    OrderedTask &task = *editor.task;
+    LitePage page(C_("Lite task", "Edit the task"));
+
+    const unsigned first_point_row = page.GetRowCount();
+    for (unsigned i = 0; i < task.TaskSize(); ++i)
+      page.AddLink([&editor, i](LiteRow &row){
+        if (i >= editor.task->TaskSize())
+          return;
+
+        FormatTaskPointTitle(row.title, *editor.task, i, false);
+        FormatTaskPointDetail(row.detail, *editor.task, i);
+      }, [&page, &editor, &focus, i, first_point_row]{
+        ShowLiteTaskPointPage(editor, i);
+        focus = first_point_row + std::min(i, editor.task->TaskSize());
+        page.SetModalResult(mrRebuild);
+      }, LiteIcon::CROSS, [&page, &editor, &focus, i, first_point_row]{
+        if (!editor.task->GetFactory().Remove(i))
+          return;
+        editor.Changed();
+        /* the focus stays where it was, on the next point */
+        const unsigned n = editor.task->TaskSize();
+        focus = first_point_row + (i < n ? i : n);
+        page.SetModalResult(mrRebuild);
+      });
+
+    if (task.TaskSize() == 0)
+      page.AddInfo([](LiteRow &row){
+        row.title = C_("Lite task", "No points yet");
+        row.detail = C_("Lite task", "Add the start, the turn points, "
+                        "then the finish");
+      });
+
+    const unsigned add_row = page.GetRowCount();
+    page.AddAction(C_("Lite task", "Add a point"), LiteIcon::PLUS,
+                   LiteTileRenderer::Style::SOFT,
+                   [&page, &editor, &focus, add_row]{
+                     if (!AppendTaskPoint(*editor.task))
+                       return;
+                     editor.Changed();
+                     /* the button moves down by one row */
+                     focus = add_row + 1;
+                     page.SetModalResult(mrRebuild);
+                   },
+                   [&editor]{ return !editor.task->IsFull(); });
+
+    page.AddAction(C_("Lite task", "Reverse the task"), LiteIcon::NONE,
+                   LiteTileRenderer::Style::SOFT,
+                   [&page, &editor]{
+                     ReverseOrderedTask(*editor.task);
+                     editor.Changed();
+                     page.SetModalResult(mrRebuild);
+                   },
+                   nullptr,
+                   [&editor]{ return editor.task->TaskSize() >= 2; });
+
+    page.AddAction(_("Clear All"), LiteIcon::NONE,
+                   LiteTileRenderer::Style::SOFT,
+                   [&page, &editor]{
+                     if (editor.task->TaskSize() >= 2 &&
+                         AskLiteQuestion(C_("Lite task", "Edit the task"),
+                                         _("Clear all points?"), nullptr,
+                                         _("Clear All")) != 1)
+                       return;
+
+                     editor.task->RemoveAllPoints();
+                     editor.Changed();
+                     page.SetModalResult(mrRebuild);
+                   },
+                   nullptr,
+                   [&editor]{ return editor.task->TaskSize() > 0; });
+
+    page.AddAction(_("Save"), LiteIcon::CHECK,
+                   LiteTileRenderer::Style::PRIMARY,
+                   [&page, &editor]{
+                     if (editor.Commit())
+                       page.SetModalResult(mrOK);
+                   });
+
+    if (focus)
+      page.SetInitialFocus(*focus);
+    focus.reset();
+
+    switch (page.Run()) {
+    case mrRebuild:
+      continue;
+
+    case mrOK:
+      return;
+
+    default:
+      /* back, or Escape */
+      if (!editor.modified)
+        return;
+
+      switch (AskLiteQuestion(C_("Lite task", "Edit the task"),
+                              C_("Lite task",
+                                 "Save the changes to the task?"),
+                              C_("Lite task", "The task has been modified"),
+                              _("Save"),
+                              C_("Lite task", "Discard the changes"))) {
+      case 1:
+        if (editor.Commit())
+          return;
+        break;
+
+      case 2:
+        editor.Revert();
+        return;
+      }
+    }
+  }
+}
+
+/**
+ * Save the task in a file of its own, under a name the pilot types,
+ * like the task manager's "Save".
+ *
+ * @return true if the task was saved
+ */
+static bool
+SaveTaskAs(LiteTaskEditor &editor) noexcept
+{
+  OrderedTask &task = *editor.task;
+  AbstractTaskFactory &factory = task.GetFactory();
+  factory.UpdateStatsGeometry();
+  if (factory.CheckAddFinish())
+    factory.UpdateGeometry();
+
+  if (const auto errors = task.CheckTask(); IsError(errors)) {
+    ShowMessageBox(getTaskValidationErrors(errors), _("Task not saved"),
+                   MB_ICONEXCLAMATION);
+    return false;
+  }
+
+  if (!OrderedTaskSave(task))
+    return false;
+
+  /* the active task takes the new name */
+  editor.modified = true;
+  editor.Commit();
+  DirtyTaskListPanel();
+  return true;
+}
+
+/**
+ * The file name of a saved task without ".tsk".
+ */
+static void
+FormatSavedTaskName(StaticString<64> &dest, const char *name) noexcept
+{
+  dest = name;
+  const std::string_view view{dest.c_str()};
+  if (view.size() > 4 &&
+      StringIsEqualIgnoreCase(view.data() + view.size() - 4, ".tsk"))
+    dest.Truncate(view.size() - 4);
+}
+
+[[gnu::pure]]
+static bool
+IsCupFile(Path path) noexcept
+{
+  return StringEndsWithIgnoreCase(path.c_str(), ".cup");
+}
+
+[[gnu::pure]]
+static bool
+IsXCSoarTaskFile(Path path) noexcept
+{
+  return StringEndsWithIgnoreCase(path.c_str(), ".tsk");
+}
+
+[[gnu::pure]]
+static bool
+IsDefaultTaskFile(Path path) noexcept
+{
+  return StringIsEqualIgnoreCase(path.GetBase().c_str(), "Default.tsk");
+}
+
+enum class SavedTaskResult : uint8_t {
+  NONE,
+  /** renamed or deleted: scan the files again */
+  LIST_CHANGED,
+  /** it is the active task now */
+  LOADED,
+};
+
+/**
+ * A saved task: its points, "Use this task", "Rename", "Delete".
+ */
+static SavedTaskResult
+ShowLiteSavedTaskPage(LiteTaskEditor &editor, TaskStore &store,
+                      unsigned index) noexcept
+{
+  StaticString<64> title;
+  FormatSavedTaskName(title, store.GetName(index));
+  LitePage page(title);
+
+  const OrderedTask *task =
+    store.GetTask(index, CommonInterface::GetComputerSettings().task,
+                  data_components->waypoints.get());
+
+  if (task == nullptr)
+    page.AddInfo([](LiteRow &row){
+      row.title = C_("Lite task", "This task cannot be read");
+      row.detail = C_("Lite task", "Its waypoints may be missing");
+    });
+  else {
+    page.AddHeader([task](StaticString<64> &dest){
+      FormatTaskHeader(dest, OrderedTaskFactoryName(task->GetFactoryType()),
+                       *task);
+    });
+
+    for (unsigned i = 0; i < task->TaskSize(); ++i)
+      page.AddInfo([task, i](LiteRow &row){
+        FormatTaskSummaryRow(row, *task, i);
+      });
+  }
+
+  SavedTaskResult result = SavedTaskResult::NONE;
+  const Path path = store.GetPath(index);
+  const bool cup = IsCupFile(path);
+
+  page.AddAction(C_("Lite task", "Use this task"), LiteIcon::GO,
+                 LiteTileRenderer::Style::PRIMARY,
+                 [&]{
+                   editor.task =
+                     task->Clone(CommonInterface::GetComputerSettings().task);
+                   editor.task->SetName(store.GetName(index));
+                   editor.modified = true;
+                   if (!editor.Commit())
+                     /* not valid: let the pilot fix it */
+                     ShowLiteTaskEditPage(editor);
+                   result = SavedTaskResult::LOADED;
+                   page.SetModalResult(mrOK);
+                 },
+                 [task]{ return task != nullptr; });
+
+  page.AddAction(_("Rename"), LiteIcon::NONE, LiteTileRenderer::Style::SOFT,
+                 [&]{
+                   StaticString<64> old_name;
+                   FormatSavedTaskName(old_name, store.GetName(index));
+                   StaticString<40> name(old_name.c_str());
+                   if (!TextEntryDialog(name))
+                     return;
+
+                   name.append(".tsk");
+                   const auto tasks_path =
+                     MakeLocalPath(GetFileTypeDefaultDir(FileType::TASK)
+                                   .c_str());
+                   File::Rename(path, AllocatedPath::Build(tasks_path, name));
+                   result = SavedTaskResult::LIST_CHANGED;
+                   page.SetModalResult(mrOK);
+                 },
+                 [cup]{ return !cup; });
+
+  page.AddAction(C_("Button", "Delete"), LiteIcon::NONE,
+                 LiteTileRenderer::Style::SOFT,
+                 [&]{
+                   if (AskLiteQuestion(title, _("Delete the selected task?"),
+                                       store.GetName(index),
+                                       C_("Button", "Delete")) != 1)
+                     return;
+
+                   File::Delete(path);
+                   result = SavedTaskResult::LIST_CHANGED;
+                   page.SetModalResult(mrOK);
+                 },
+                 [cup]{ return !cup; });
+
+  page.Run();
+  return result;
+}
+
+/**
+ * Fly the task: back to it after "Go to" or an abort, then the map.
+ */
+static void
+FollowTask() noexcept
+{
+  bool ordered;
+  {
+    ProtectedTaskManager::Lease task_manager{
+      *backend_components->protected_task_manager};
+    ordered = task_manager->GetMode() == TaskType::ORDERED;
+  }
+
+  if (!ordered)
+    InputEvents::eventAbortTask("resume");
+}
+
+void
+ShowLiteTaskPage() noexcept
+{
+  if (!backend_components->protected_task_manager)
+    return;
+
+  LiteTaskEditor editor;
+
+  /* the files are scanned again after a change only */
+  TaskStore store;
+  store.Scan(true);
+
+  /* the button that keeps the focus when the page is built again:
+     the rows above it may have changed */
+  enum class Focus : uint8_t {
+    NONE, FOLLOW, EDIT, SAVE, SAVED_TASK, ADVANCED,
+  } focus = Focus::NONE;
+  unsigned focus_saved_task = 0;
+
+  const auto focus_here = [&focus](LitePage &page, Focus which){
+    if (focus == which)
+      page.SetInitialFocus(page.GetRowCount());
+  };
+
+  while (true) {
+    /* the rows read the task when they are drawn, through the
+       editor: a page on top may replace or shorten it */
+    const OrderedTask &task = *editor.task;
+    LitePage page(_("Task"));
+
+    page.AddHeader([&editor](StaticString<64> &dest){
+      FormatTaskHeader(dest, C_("Lite task", "Current task"), *editor.task);
+    });
+
+    for (unsigned i = 0; i < task.TaskSize(); ++i)
+      page.AddInfo([&editor, i](LiteRow &row){
+        if (i < editor.task->TaskSize())
+          FormatTaskSummaryRow(row, *editor.task, i);
+      });
+
+    if (task.TaskSize() == 0)
+      page.AddInfo([](LiteRow &row){
+        row.title = C_("Lite task", "No task");
+        row.detail = C_("Lite task", "Make one, or use a saved task");
+      });
+
+    focus_here(page, Focus::FOLLOW);
+    page.AddAction(C_("Lite task", "Fly this task"), LiteIcon::NONE,
+                   LiteTileRenderer::Style::PRIMARY,
+                   [&page]{
+                     FollowTask();
+                     page.SetModalResult(mrOK);
+                   },
+                   [&editor]{
+                     const OrderedTask &t = *editor.task;
+                     return t.TaskSize() >= 2 && !IsError(t.CheckTask());
+                   });
+
+    focus_here(page, Focus::EDIT);
+    page.AddAction(task.TaskSize() > 0
+                   ? C_("Lite task", "Edit the task")
+                   : C_("Lite task", "Make a task"),
+                   LiteIcon::NONE, LiteTileRenderer::Style::SOFT,
+                   [&page, &editor, &focus]{
+                     ShowLiteTaskEditPage(editor);
+                     focus = Focus::EDIT;
+                     page.SetModalResult(mrRebuild);
+                   });
+
+    page.AddHeader(C_("Lite task", "Saved tasks"));
+
+    focus_here(page, Focus::SAVE);
+    page.AddLink([&editor](LiteRow &row){
+      row.title = C_("Lite task", "Save the current task");
+      row.detail = C_("Lite task", "Under a name, to fly it again");
+      row.icon = LiteIcon::PLUS;
+      row.icon_color = TASK_ICON_COLOR;
+      row.icon_background = TASK_ICON_BACKGROUND;
+      row.disabled = editor.task->TaskSize() < 2;
+    }, [&page, &editor, &store, &focus]{
+      if (editor.task->TaskSize() < 2 || !SaveTaskAs(editor))
+        return;
+      store.Scan(true);
+      focus = Focus::SAVE;
+      page.SetModalResult(mrRebuild);
+    });
+
+    unsigned n_saved = 0;
+    for (unsigned i = 0; i < store.Size(); ++i) {
+      if (IsDefaultTaskFile(store.GetPath(i)))
+        /* the current task, saved on every change */
+        continue;
+
+      ++n_saved;
+      if (i == focus_saved_task)
+        focus_here(page, Focus::SAVED_TASK);
+      page.AddLink([&store, i](LiteRow &row){
+        if (i >= store.Size())
+          return;
+
+        FormatSavedTaskName(row.title, store.GetName(i));
+
+        const Path path = store.GetPath(i);
+        if (IsXCSoarTaskFile(path)) {
+          /* one small file each: read when the row is drawn */
+          if (const OrderedTask *saved =
+              store.GetTask(i, CommonInterface::GetComputerSettings().task,
+                            data_components->waypoints.get()))
+            FormatTaskHeader(row.detail,
+                             OrderedTaskFactoryName(saved->GetFactoryType()),
+                             *saved);
+        } else if (IsCupFile(path))
+          row.detail = C_("Lite task", "SeeYou file");
+        else
+          row.detail = C_("Lite task", "From a flight log");
+
+        row.trailing = LiteRow::Trailing::CHEVRON;
+        row.icon = LiteIcon::TASK;
+        row.icon_color = TASK_ICON_COLOR;
+        row.icon_background = TASK_ICON_BACKGROUND;
+      }, [&page, &editor, &store, &focus, &focus_saved_task, i]{
+        switch (ShowLiteSavedTaskPage(editor, store, i)) {
+        case SavedTaskResult::NONE:
+          return;
+
+        case SavedTaskResult::LIST_CHANGED:
+          store.Scan(true);
+          focus = Focus::SAVED_TASK;
+          focus_saved_task = i;
+          break;
+
+        case SavedTaskResult::LOADED:
+          focus = Focus::FOLLOW;
+          break;
+        }
+
+        page.SetModalResult(mrRebuild);
+      });
+    }
+
+    if (n_saved == 0)
+      page.AddInfo([](LiteRow &row){
+        row.title = C_("Lite task", "No saved task");
+      });
+
+    page.AddHeader(C_("Lite task", "More"));
+
+    page.AddLink([](LiteRow &row){
+      row.title = C_("Lite task", "Declare to the logger");
+      row.detail = C_("Lite task", "Sends the task to the connected "
+                      "loggers");
+      row.icon = LiteIcon::CHECK;
+      row.icon_color = TASK_ICON_COLOR;
+      row.icon_background = TASK_ICON_BACKGROUND;
+      /* no real device in simulator mode */
+      row.disabled = is_simulator();
+    }, [&editor]{
+      if (!is_simulator())
+        DeclareOrderedTask(*editor.task);
+    });
+
+#ifdef HAVE_ZXING
+    page.AddLink([&editor](LiteRow &row){
+      row.title = _("Show QR Code");
+      row.detail = C_("Lite task", "To share the task with another pilot");
+      row.icon = LiteIcon::GRID;
+      row.icon_color = TASK_ICON_COLOR;
+      row.icon_background = TASK_ICON_BACKGROUND;
+      row.disabled = editor.task->TaskSize() < 2;
+    }, [&editor]{
+      if (editor.task->TaskSize() >= 2)
+        ShowTaskQRCode(*editor.task);
+    });
+#endif
+
+    if (HaveQRScanner())
+      page.AddLink([](LiteRow &row){
+        row.title = _("Scan QR Code");
+        row.detail = C_("Lite task", "The task of another pilot");
+        row.icon = LiteIcon::GRID;
+        row.icon_color = TASK_ICON_COLOR;
+        row.icon_background = TASK_ICON_BACKGROUND;
+      }, []{ ScanTaskQRCode(); });
+
+    focus_here(page, Focus::ADVANCED);
+    page.AddLink([](LiteRow &row){
+      row.title = C_("Lite task", "Rules and advanced options");
+      row.detail = C_("Lite task", "Task type, start and finish, AAT");
+      row.trailing = LiteRow::Trailing::CHEVRON;
+      row.icon = LiteIcon::GEAR;
+      row.icon_color = Color(0x33, 0x41, 0x55);
+      row.icon_background = TASK_ICON_BACKGROUND;
+    }, [&page, &editor, &focus]{
+      dlgTaskManagerShowModal();
+      editor.Revert();
+      focus = Focus::ADVANCED;
+      page.SetModalResult(mrRebuild);
+    });
+
+    focus = Focus::NONE;
+
+    if (page.Run() != mrRebuild)
+      return;
+  }
 }

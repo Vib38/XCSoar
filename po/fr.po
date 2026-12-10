@@ -13347,3 +13347,238 @@ msgstr "Atteignables"
 msgctxt "Lite menu"
 msgid "No field within reach"
 msgstr "Aucun terrain atteignable"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Start"
+msgstr "Départ"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Finish"
+msgstr "Arrivée"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Area"
+msgstr "Zone AAT"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Turn point"
+msgstr "Point tournant"
+
+#, c-format
+msgctxt "Lite task"
+msgid "line %s"
+msgstr "ligne %s"
+
+#, c-format
+msgctxt "Lite task"
+msgid "cylinder %s"
+msgstr "cylindre %s"
+
+#, c-format
+msgctxt "Lite task"
+msgid "sector %s"
+msgstr "secteur %s"
+
+#, c-format
+msgctxt "Lite task"
+msgid "keyhole %s"
+msgstr "trou de serrure %s"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "FAI sector"
+msgstr "secteur FAI"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "BGA sector"
+msgstr "secteur BGA"
+
+#, c-format
+msgctxt "Lite task"
+msgid "%u. %s (start)"
+msgstr "%u. %s (départ)"
+
+#, c-format
+msgctxt "Lite task"
+msgid "%u. %s (finish)"
+msgstr "%u. %s (arrivée)"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Zone"
+msgstr "Zone"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Move up"
+msgstr "Monter"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Move down"
+msgstr "Descendre"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Another waypoint"
+msgstr "Changer de point"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "All settings of the point"
+msgstr "Tous les réglages du point"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Remove this point"
+msgstr "Retirer ce point"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Edit the task"
+msgstr "Modifier le circuit"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "No points yet"
+msgstr "Aucun point"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Add the start, the turn points, then the finish"
+msgstr "Ajoutez le départ, les points tournants, puis l'arrivée"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Add a point"
+msgstr "Ajouter un point"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Reverse the task"
+msgstr "Inverser le sens"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Save the changes to the task?"
+msgstr "Enregistrer les modifications du circuit ?"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "This task cannot be read"
+msgstr "Ce circuit ne peut pas être lu"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Its waypoints may be missing"
+msgstr "Ses points manquent peut-être"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Use this task"
+msgstr "Utiliser ce circuit"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Current task"
+msgstr "Circuit actuel"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "No task"
+msgstr "Aucun circuit"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Make one, or use a saved task"
+msgstr "Créez-en un, ou utilisez un circuit enregistré"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Fly this task"
+msgstr "Suivre ce circuit"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Make a task"
+msgstr "Créer un circuit"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Saved tasks"
+msgstr "Circuits enregistrés"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Save the current task"
+msgstr "Enregistrer le circuit actuel"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Under a name, to fly it again"
+msgstr "Sous un nom, pour le refaire"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "SeeYou file"
+msgstr "Fichier SeeYou"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "From a flight log"
+msgstr "Tiré d'un vol"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "No saved task"
+msgstr "Aucun circuit enregistré"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "More"
+msgstr "Plus"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Declare to the logger"
+msgstr "Déclarer à l'enregistreur"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Sends the task to the connected loggers"
+msgstr "Envoie le circuit aux enregistreurs connectés"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "To share the task with another pilot"
+msgstr "Pour partager le circuit avec un autre pilote"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "The task of another pilot"
+msgstr "Le circuit d'un autre pilote"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "The task has been modified"
+msgstr "Le circuit a été modifié"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Discard the changes"
+msgstr "Abandonner les modifications"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Rules and advanced options"
+msgstr "Règles et options avancées"
+
+#, no-c-format
+msgctxt "Lite task"
+msgid "Task type, start and finish, AAT"
+msgstr "Type de circuit, départ et arrivée, AAT"

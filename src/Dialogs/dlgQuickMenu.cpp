@@ -99,7 +99,7 @@ const std::array<LiteMenu::Tile, LiteMenu::N_TILES> LiteMenu::tiles{{
    Color(0x1d, 0x4e, 0xd8),
    ShowLiteLandablesPage},
   {NC_("Lite menu", "Task"), LiteIcon::TASK, Color(0x6d, 0x28, 0xd9),
-   []{ InputEvents::eventCalculator(""); }},
+   ShowLiteTaskPage},
   {NC_("Lite menu", "Glider"), LiteIcon::GLIDER, Color(0x08, 0x91, 0xb2),
    ShowLiteGliderPage},
   {NC_("Lite menu", "Display"), LiteIcon::EYE, Color(0x0f, 0x76, 0x6e),

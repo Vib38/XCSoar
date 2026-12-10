@@ -350,7 +350,9 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
     text = inverse ? COLOR_WHITE : COLOR_BLACK;
     icon_tint = text;
 
-    const Pen outline(Layout::ScalePenWidth(2), COLOR_BLACK);
+    /* the main action has a thicker outline */
+    const Pen outline(Layout::ScalePenWidth(style == Style::PRIMARY ? 4 : 2),
+                      COLOR_BLACK);
     const Brush brush(background);
     canvas.Select(outline);
     canvas.Select(brush);
