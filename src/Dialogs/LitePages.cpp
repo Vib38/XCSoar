@@ -8,6 +8,10 @@
 #include "DataComponents.hpp"
 #include "Dialogs/Waypoint/GetWaypointReachability.hpp"
 #include "Dialogs/Waypoint/WaypointDialogs.hpp"
+#include "Dialogs/Waypoint/WaypointInfoWidget.hpp"
+#include "Waypoint/WaypointFilter.hpp"
+#include "Waypoint/WaypointList.hpp"
+#include "Waypoint/WaypointListBuilder.hpp"
 #include "Engine/Task/TaskManager.hpp"
 #include "Engine/Task/Unordered/AlternateList.hpp"
 #include "Engine/Waypoint/Waypoint.hpp"
@@ -1494,6 +1498,21 @@ FormatLiteFieldType(StaticString<64> &buffer,
 }
 
 /**
+ * Fly straight to @p waypoint, like the waypoint list's "Go to".
+ */
+static void
+LiteGoto(WaypointPtr waypoint) noexcept
+{
+  if (data_components != nullptr &&
+      data_components->waypoints != nullptr) {
+    ScopeSuspendAllThreads suspend;
+    data_components->waypoints->EraseTempGoto();
+  }
+
+  backend_components->protected_task_manager->DoGoto(std::move(waypoint));
+}
+
+/**
  * The sheet of one field: reachable or not, distance, arrival,
  * required glide ratio and bearing, then the actions.
  *
@@ -1548,14 +1567,7 @@ ShowLiteFieldPage(LiteFieldList &fields, unsigned index) noexcept
 
   page.AddAction(C_("Lite menu", "Go here"), LiteIcon::GO, Style::PRIMARY,
                  [&page, waypoint]{
-                   if (data_components != nullptr &&
-                       data_components->waypoints != nullptr) {
-                     ScopeSuspendAllThreads suspend;
-                     data_components->waypoints->EraseTempGoto();
-                   }
-
-                   backend_components->protected_task_manager
-                     ->DoGoto(waypoint);
+                   LiteGoto(waypoint);
                    page.SetModalResult(mrOK);
                  });
 
@@ -2698,4 +2710,337 @@ ShowLiteTaskPage() noexcept
     if (page.Run() != mrRebuild)
       return;
   }
+}
+
+/**
+ * The pin of the prototype's waypoint rows, blue on pale blue.
+ */
+static void
+SetLiteWaypointIcon(LiteRow &row) noexcept
+{
+  row.icon = LiteIcon::LANDABLE;
+  row.icon_color = Color(0x1d, 0x4e, 0xd8);
+  row.icon_background = Color(0xdb, 0xea, 0xfe);
+}
+
+/**
+ * The distance from @p location and the kind of waypoint.
+ */
+static void
+FormatLiteWaypointDetail(StaticString<64> &buffer, const Waypoint &waypoint,
+                         const GeoPoint &location) noexcept
+{
+  StaticString<64> type;
+  if (waypoint.IsLandable())
+    FormatLiteFieldType(type, waypoint);
+  else
+    type = GetWaypointTypeName(waypoint);
+
+  if (location.IsValid()) {
+    buffer.Format("%s \xc2\xb7 %s",
+                  FormatUserDistanceSmart(location.Distance(waypoint
+                                                            .location))
+                  .c_str(),
+                  type.c_str());
+    UseLanguageDecimalSeparator(buffer.buffer());
+  } else
+    buffer = type;
+}
+
+/**
+ * The waypoints whose name contains @p name, or those within 100 km
+ * when @p name is empty, the nearest first; at most @p max of them.
+ */
+static void
+FillLiteWaypointList(WaypointList &list, const Waypoints &waypoints,
+                     const GeoPoint &location, const char *name,
+                     std::size_t max) noexcept
+{
+  list.clear();
+
+  WaypointFilter filter;
+  filter.Clear();
+  filter.name = name;
+  if (filter.name.empty()) {
+    if (!location.IsValid())
+      return;
+    filter.distance = 100000;
+  }
+
+  WaypointListBuilder builder(filter, location, list, nullptr, 0);
+  builder.Visit(waypoints);
+  if (location.IsValid())
+    list.SortByDistance(location);
+  else
+    list.SortByName();
+  list.MakeUnique();
+
+  if (list.size() > max)
+    list.erase(list.begin() + max, list.end());
+}
+
+WaypointPtr
+ShowLiteWaypointPicker(const GeoPoint &location) noexcept
+{
+  if (data_components == nullptr || data_components->waypoints == nullptr)
+    return nullptr;
+
+  const Waypoints &waypoints = *data_components->waypoints;
+
+  /* the page holds a fixed number of rows; a search fills them */
+  constexpr std::size_t MAX_ROWS = 40;
+
+  StaticString<WaypointFilter::NAME_LENGTH + 1> name;
+  name.clear();
+
+  WaypointList list;
+  FillLiteWaypointList(list, waypoints, location, name, MAX_ROWS);
+
+  WaypointPtr result;
+
+  LitePage page(C_("Lite menu", "Waypoints"));
+
+  page.AddLink([&name](LiteRow &row){
+    if (name.empty()) {
+      row.title = C_("Lite menu", "Search");
+      row.detail = C_("Lite menu", "Name or code");
+    } else {
+      row.title = name;
+      row.detail = C_("Lite menu", "Search");
+    }
+  }, [&]{
+    /* like the waypoint list: only keys that still match a name */
+    const auto allowed = [&waypoints](const char *input){
+      static char buffer[256];
+      return waypoints.SuggestNameSubstring(input, buffer,
+                                            std::size(buffer));
+    };
+
+    if (TextEntryDialog(name, C_("Lite menu", "Search"), allowed))
+      FillLiteWaypointList(list, waypoints, location, name, MAX_ROWS);
+  });
+
+  for (std::size_t i = 0; i < MAX_ROWS; ++i) {
+    page.AddLink([&list, &location, i](LiteRow &row){
+      if (i >= list.size())
+        return;
+
+      const Waypoint &waypoint = *list[i].waypoint;
+      row.title.SetUTF8(waypoint.name.c_str());
+      FormatLiteWaypointDetail(row.detail, waypoint, location);
+      SetLiteWaypointIcon(row);
+      row.trailing = LiteRow::Trailing::CHEVRON;
+    }, [&page, &list, &result, i]{
+      if (i >= list.size())
+        return;
+
+      result = list[i].waypoint;
+      page.SetModalResult(mrOK);
+    }, [&list, i]{
+      return i < list.size();
+    });
+  }
+
+  page.AddInfo([](LiteRow &row){
+    row.title = C_("Lite menu", "No waypoint found");
+  }, [&list]{
+    return list.empty();
+  });
+
+  page.Run();
+  return result;
+}
+
+/**
+ * A point of the ordered task, as the task point page shows it.
+ */
+struct LiteTaskPoint {
+  WaypointPtr waypoint;
+  TaskPointType type;
+};
+
+/**
+ * The points of the ordered task.
+ *
+ * @param active is set to the index of the active point, or past the
+ * end while the task is not flown (go to, abort)
+ */
+static std::vector<LiteTaskPoint>
+GetLiteTaskPoints(unsigned &active) noexcept
+{
+  std::vector<LiteTaskPoint> points;
+
+  ProtectedTaskManager::Lease lease(*backend_components
+                                    ->protected_task_manager);
+  const OrderedTask &task = lease->GetOrderedTask();
+  for (unsigned i = 0; i < task.TaskSize(); ++i) {
+    const OrderedTaskPoint &point = task.GetPoint(i);
+    points.push_back({point.GetWaypointPtr(), point.GetType()});
+  }
+
+  active = lease->GetMode() == TaskType::ORDERED
+    ? task.GetActiveIndex()
+    : points.size();
+  return points;
+}
+
+[[gnu::const]]
+static const char *
+GetLiteTaskPointRole(TaskPointType type) noexcept
+{
+  switch (type) {
+  case TaskPointType::START:
+    return C_("Lite menu", "Start");
+
+  case TaskPointType::FINISH:
+    return C_("Lite menu", "Finish");
+
+  case TaskPointType::AST:
+  case TaskPointType::AAT:
+  case TaskPointType::UNORDERED:
+    break;
+  }
+
+  return C_("Lite menu", "Turnpoint");
+}
+
+/**
+ * The points of the task; choosing one flies the task from there.
+ *
+ * @return true if the pilot chose a point
+ */
+static bool
+ShowLiteTaskPointChoice() noexcept
+{
+  unsigned active;
+  const auto points = GetLiteTaskPoints(active);
+  if (points.empty())
+    return false;
+
+  const GeoPoint location = CommonInterface::Basic().location;
+
+  LitePage page(C_("Lite menu", "Task point"));
+
+  for (unsigned i = 0; i < points.size(); ++i) {
+    page.AddLink([&points, &location, active, i](LiteRow &row){
+      const auto &point = points[i];
+      row.title.Format("%u. ", i + 1);
+      row.title.append(point.waypoint->name.c_str());
+
+      const char *role = GetLiteTaskPointRole(point.type);
+      if (location.IsValid()) {
+        row.detail.Format("%s \xc2\xb7 %s",
+                          FormatUserDistanceSmart(location.Distance(
+                            point.waypoint->location)).c_str(),
+                          role);
+        UseLanguageDecimalSeparator(row.detail.buffer());
+      } else
+        row.detail = role;
+
+      row.icon = LiteIcon::TASK;
+      row.icon_color = Color(0x6d, 0x28, 0xd9);
+      row.icon_background = Color(0xed, 0xe9, 0xfe);
+      row.trailing = i == active
+        ? LiteRow::Trailing::CHECK
+        : LiteRow::Trailing::CHEVRON;
+    }, [&page, i]{
+      {
+        ProtectedTaskManager::ExclusiveLease lease(
+          *backend_components->protected_task_manager);
+        if (lease->GetMode() != TaskType::ORDERED)
+          (void)lease->Resume();
+        lease->SetActiveTaskPoint(i);
+      }
+
+      page.SetModalResult(mrOK);
+    });
+  }
+
+  return page.Run() == mrOK;
+}
+
+void
+ShowLiteGotoPage() noexcept
+{
+  if (!backend_components->protected_task_manager)
+    return;
+
+  LiteFieldList fields;
+
+  LitePage page(C_("Lite menu", "Go to"));
+
+  page.AddHeader(C_("Lite menu", "Fields within reach"));
+
+  for (unsigned i = 0; i < fields.alternates.size(); ++i) {
+    page.AddLink([&fields, i](LiteRow &row){
+      const AlternatePoint &field = fields.alternates[i];
+      const auto arrival = GetLiteFieldArrival(field);
+      row.title.SetUTF8(field.waypoint->name.c_str());
+
+      StaticString<64> type;
+      FormatLiteFieldType(type, *field.waypoint);
+      row.detail.Format("%s \xc2\xb7 %s",
+                        FormatUserDistanceSmart(field.solution.vector
+                                                .distance).c_str(),
+                        type.c_str());
+      UseLanguageDecimalSeparator(row.detail.buffer());
+      FormatRelativeUserAltitude(arrival.height, row.right.buffer());
+      SetLiteFieldIcon(row, arrival.reachable);
+      row.trailing = LiteRow::Trailing::CHEVRON;
+    }, [&page, &fields, i]{
+      if (ShowLiteFieldPage(fields, i))
+        page.SetModalResult(mrOK);
+    }, [&fields, i]{
+      return GetLiteFieldArrival(fields.alternates[i]).reachable;
+    });
+  }
+
+  page.AddInfo([](LiteRow &row){
+    row.title = C_("Lite menu", "No field within reach");
+    SetLiteFieldIcon(row, false);
+  }, [&fields]{
+    return std::none_of(fields.alternates.begin(), fields.alternates.end(),
+                        [](const AlternatePoint &field){
+                          return GetLiteFieldArrival(field).reachable;
+                        });
+  });
+
+  page.AddHeader(C_("Lite menu", "Other destinations"));
+
+  page.AddLink([](LiteRow &row){
+    row.title = C_("Lite menu", "Waypoints and turnpoints");
+    row.detail = C_("Lite menu", "Search by name");
+    SetLiteWaypointIcon(row);
+    row.trailing = LiteRow::Trailing::CHEVRON;
+  }, [&page]{
+    auto waypoint =
+      ShowLiteWaypointPicker(CommonInterface::Basic().location);
+    if (waypoint != nullptr) {
+      LiteGoto(std::move(waypoint));
+      page.SetModalResult(mrOK);
+    }
+  });
+
+  unsigned active;
+  const auto points = GetLiteTaskPoints(active);
+  if (!points.empty()) {
+    page.AddLink([&points, active](LiteRow &row){
+      row.title = C_("Lite menu", "Task point");
+      if (active < points.size())
+        row.detail.SetUTF8(points[active].waypoint->name.c_str());
+      else
+        row.detail = C_("Lite menu", "Resume the task");
+
+      row.icon = LiteIcon::TASK;
+      row.icon_color = Color(0x6d, 0x28, 0xd9);
+      row.icon_background = Color(0xed, 0xe9, 0xfe);
+      row.trailing = LiteRow::Trailing::CHEVRON;
+    }, [&page]{
+      if (ShowLiteTaskPointChoice())
+        page.SetModalResult(mrOK);
+    });
+  }
+
+  page.SetTimer([&fields]{ fields.Update(); });
+  page.Run();
 }

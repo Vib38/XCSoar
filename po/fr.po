@@ -13582,3 +13582,68 @@ msgstr "Règles et options avancées"
 msgctxt "Lite task"
 msgid "Task type, start and finish, AAT"
 msgstr "Type de circuit, départ et arrivée, AAT"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Waypoints"
+msgstr "Balises"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Waypoints and turnpoints"
+msgstr "Balises et waypoints"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Search"
+msgstr "Rechercher"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Name or code"
+msgstr "Nom ou code"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Search by name"
+msgstr "Rechercher par nom"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No waypoint found"
+msgstr "Aucune balise trouvée"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Fields within reach"
+msgstr "Terrains atteignables"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Other destinations"
+msgstr "Autres destinations"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Task point"
+msgstr "Point du circuit"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Start"
+msgstr "Départ"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Turnpoint"
+msgstr "Point tournant"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Finish"
+msgstr "Arrivée"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Resume the task"
+msgstr "Reprendre le circuit"

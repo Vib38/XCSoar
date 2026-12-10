@@ -94,7 +94,7 @@ private:
 
 const std::array<LiteMenu::Tile, LiteMenu::N_TILES> LiteMenu::tiles{{
   {NC_("Lite menu", "Go to"), LiteIcon::GO, COLOR_WHITE,
-   []{ InputEvents::eventGotoLookup(""); }, true},
+   ShowLiteGotoPage, true},
   {NC_("Lite menu", "Landables"), LiteIcon::LANDABLE,
    Color(0x1d, 0x4e, 0xd8),
    ShowLiteLandablesPage},

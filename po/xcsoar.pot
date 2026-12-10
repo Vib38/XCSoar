@@ -12095,3 +12095,68 @@ msgstr ""
 msgctxt "Lite task"
 msgid "Task type, start and finish, AAT"
 msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Waypoints"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Waypoints and turnpoints"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Search"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Name or code"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Search by name"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "No waypoint found"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Fields within reach"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Other destinations"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Task point"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Start"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Turnpoint"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Finish"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Resume the task"
+msgstr ""

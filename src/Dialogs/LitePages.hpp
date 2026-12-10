@@ -3,7 +3,26 @@
 
 #pragma once
 
+#include "Engine/Waypoint/Ptr.hpp"
+
+struct GeoPoint;
 class Menu;
+
+/**
+ * The "Go to" page of the XCSoar Lite menu: the fields within reach,
+ * a waypoint by name, or a point of the task.
+ */
+void
+ShowLiteGotoPage() noexcept;
+
+/**
+ * A list of waypoints, the nearest to @p location first, with a
+ * search by name.
+ *
+ * @return the chosen waypoint, or nullptr
+ */
+WaypointPtr
+ShowLiteWaypointPicker(const GeoPoint &location) noexcept;
 
 /**
  * The "Display" page of the XCSoar Lite menu: switches for what the
