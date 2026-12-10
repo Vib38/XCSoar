@@ -46,7 +46,9 @@ namespace {
  * are anti-aliased and have round ends and joins.
  */
 class IconGrid {
+#ifndef ENABLE_OPENGL
   Canvas &canvas;
+#endif
   const FloatPoint2D origin;
   const float scale;
 
@@ -56,9 +58,12 @@ class IconGrid {
 #endif
 
 public:
-  IconGrid(Canvas &_canvas, PixelPoint center, unsigned size,
-           [[maybe_unused]] unsigned stroke) noexcept
-    :canvas(_canvas),
+  IconGrid([[maybe_unused]] Canvas &_canvas, PixelPoint center,
+           unsigned size, [[maybe_unused]] unsigned stroke) noexcept
+    :
+#ifndef ENABLE_OPENGL
+     canvas(_canvas),
+#endif
      origin(center.x - size / 2.f, center.y - size / 2.f),
      scale(size / 24.f)
 #ifdef ENABLE_OPENGL

@@ -2227,10 +2227,10 @@ ShowLiteTaskPointPage(LiteTaskEditor &editor, unsigned index) noexcept
                    LiteTileRenderer::Style::SOFT,
                    [&page, &editor, index]{
                      OrderedTask &t = *editor.task;
-                     const GeoPoint &near = index > 0
+                     const GeoPoint &around = index > 0
                        ? t.GetPoint(index - 1).GetLocation()
                        : CommonInterface::Basic().location;
-                     auto wp = ShowLiteWaypointPicker(near);
+                     auto wp = ShowLiteWaypointPicker(around);
                      if (wp == nullptr)
                        return;
 
@@ -2284,10 +2284,10 @@ static bool
 AppendTaskPoint(OrderedTask &task) noexcept
 {
   const unsigned n = task.TaskSize();
-  const GeoPoint &near = n > 0
+  const GeoPoint &around = n > 0
     ? task.GetPoint(n - 1).GetLocation()
     : CommonInterface::Basic().location;
-  auto wp = ShowLiteWaypointPicker(near);
+  auto wp = ShowLiteWaypointPicker(around);
   if (wp == nullptr)
     return false;
 
