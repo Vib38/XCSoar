@@ -303,6 +303,9 @@ SetValueFromAltDiff(InfoBoxData &data, const TaskStats &task_stats,
   auto altitude_difference =
     solution.SelectAltitudeDifference(settings.task.glide);
   data.SetValueFromArrival(altitude_difference);
+  data.arrival = altitude_difference >= 0
+    ? InfoBoxData::Arrival::REACHABLE
+    : InfoBoxData::Arrival::UNREACHABLE;
 }
 
 void

@@ -56,6 +56,21 @@ struct InfoBoxLook {
 
   Color colors[7];
 
+  /**
+   * Background of a #InfoBoxSettings::BorderStyle::CARD InfoBox
+   * showing an arrival above / below the safety height (see
+   * #InfoBoxData::arrival).
+   */
+  Color reachable_background_color, unreachable_background_color;
+
+  /**
+   * The fonts of a #InfoBoxSettings::BorderStyle::CARD InfoBox: a
+   * semi-bold name, the value in the digits font, and the unit as
+   * text next to it.
+   */
+  Font card_title_font, card_value_font, card_small_value_font,
+    card_unit_font;
+
   void Initialise(bool inverse, bool use_colors,
                   unsigned width, unsigned scale_title_font);
 

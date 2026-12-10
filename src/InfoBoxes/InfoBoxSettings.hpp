@@ -166,6 +166,11 @@ struct InfoBoxSettings {
     TAB,
     SHADED,
     GLASS,
+    /**
+     * Only the name, centred, and a large value with its unit as
+     * text; no comment line.  An arrival tints the background.
+     */
+    CARD,
   } border_style;
 
   Panel panels[MAX_PANELS];

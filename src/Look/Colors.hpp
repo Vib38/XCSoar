@@ -10,9 +10,10 @@ static constexpr Color COLOR_XCSOAR_LIGHT = Color(0xed, 0x90, 0x90);
 static constexpr Color COLOR_XCSOAR = Color(0xd0, 0x17, 0x17);
 static constexpr Color COLOR_XCSOAR_DARK = Color(0x5d, 0x0a, 0x0a);
 #else
-static constexpr Color COLOR_XCSOAR_LIGHT = Color(0xaa, 0xc9, 0xe4);
-static constexpr Color COLOR_XCSOAR = Color(0x3f, 0x76, 0xa8);
-static constexpr Color COLOR_XCSOAR_DARK = Color(0x00, 0x31, 0x5e);
+/* "ciel d'ete" palette of the Lite edition: teal accent */
+static constexpr Color COLOR_XCSOAR_LIGHT = Color(0xd5, 0xf0, 0xee);
+static constexpr Color COLOR_XCSOAR = Color(0x0e, 0x7c, 0x86);
+static constexpr Color COLOR_XCSOAR_DARK = Color(0x0a, 0x5c, 0x63);
 #endif
 
 /**
@@ -34,12 +35,34 @@ static constexpr Color COLOR_DARK_THEME_GRADIENT_TOP =
   Color(0x14, 0x22, 0x32);
 
 /**
- * Light mode dialog background colors (warm parchment tint).
+ * Light mode dialog background colors (pale sky tint).
  */
 static constexpr Color COLOR_DIALOG_BACKGROUND =
-  Color(0xe2, 0xdc, 0xbe);
+  Color(0xee, 0xf5, 0xf9);
 static constexpr Color COLOR_DIALOG_GRADIENT_TOP =
-  Color(0xf0, 0xeb, 0xd4);
+  Color(0xf8, 0xfb, 0xfd);
+
+/**
+ * Light mode text of the Lite edition: main text, and secondary text
+ * such as InfoBox names and units.
+ */
+static constexpr Color COLOR_TEXT = Color(0x0f, 0x17, 0x2a);
+static constexpr Color COLOR_TEXT_SECONDARY = Color(0x47, 0x55, 0x69);
+
+/**
+ * Light mode separator between InfoBoxes and list items.
+ */
+static constexpr Color COLOR_SEPARATOR = Color(0xe2, 0xe8, 0xf0);
+
+/**
+ * Light mode map background where no terrain is drawn (pale green).
+ */
+static constexpr Color COLOR_MAP_BACKGROUND = Color(0xe8, 0xf0, 0xe2);
+
+/**
+ * Border of a flat light mode button.
+ */
+static constexpr Color COLOR_BUTTON_BORDER = Color(0xcb, 0xd5, 0xe1);
 
 /**
  * Admonition colors for Markdown rendering.

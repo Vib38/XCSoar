@@ -775,7 +775,9 @@ This page shows and let you customise the available InfoBox sets.
 \begin{description}
 \item[Circling, Cruise, ...]  There are three predefined InfoBox sets (Circling, Cruise, Final Glide). 
   Additionally you can define up to five more InfoBox sets and name them as you want.   
-  By default they are named AUX-1, AUX-2, and so on. \\
+  By default they are named AUX-1, AUX-2, and so on, and they are
+  empty: out of the box, only Circling and Cruise are filled, and
+  Final Glide shows the same InfoBoxes as Cruise. \\
   Selecting one of the sets starts a dialogue which provides all means to name and 
   compose an InfoBox set up to your needs.
 
@@ -866,10 +868,17 @@ This page once more details the appearance of the graphical user interface of XC
 \item[Colour InfoBoxes*]  If {\bf On}, certain InfoBoxes will have coloured text. For 
   example, the active waypoint InfoBox will turn blue when the glider is above final 
   glide.
-\item[InfoBox border*]  Two styles for InfoBox borders are available. \\
+\item[InfoBox border*]  Several styles for InfoBox borders are available. \\
   {\bf Box}: Draws boxes around each InfoBox. \\
   {\bf Tab}: Draws a tab at the top of the InfoBox across the
   title. \\
+  {\bf Card}: The default.  White InfoBoxes separated by thin lines,
+  showing only the name, centred, and a large value with its unit
+  next to it; there is no comment line.  The arrival InfoBox
+  ({\it Next altitude difference}) turns pale green when the next
+  waypoint is reachable and pale red when it is not; the sign of the
+  value says the same.  Numbers use the decimal separator of the
+  chosen language, for example a comma in French. \\
 \end{description}
 
 

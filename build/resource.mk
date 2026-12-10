@@ -348,6 +348,7 @@ RESOURCE_FILES += $(BMP_LAUNCH_ALL)
 RESOURCE_FILES += $(PNG_LAUNCH_FLY_640_RGBA) $(PNG_LAUNCH_SIM_640_RGBA)
 
 RESOURCE_FILES += $(RAW_SOUNDS)
+RESOURCE_FILES += $(wildcard Data/fonts/*.ttf)
 
 $(patsubst $(DATA)/icons/%.bmp,$(DATA)/icons2/%.png,$(filter $(DATA)/icons/%.bmp,$(RESOURCE_FILES))): $(DATA)/icons2/%.png: $(DATA)/icons/%.bmp | $(DATA)/icons2/dirstamp
 	$(Q)$(IM_CONVERT) $< $@

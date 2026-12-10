@@ -41,7 +41,7 @@ panel can change this altitude.\footnotemark[1]}
 {figures/simulator-keys.png}
 \ibi{Barometric altitude}{Alt Baro}{Barometric altitude obtained from a
 device equipped with pressure sensor.\footnotemark[1]}
-\ibi{Altitude (Auto)}{Alt $<$auto$>$}{Barometric altitude obtained from a 
+\ibi{Altitude (Auto)}{Altitude}{Barometric altitude obtained from a 
 device equipped with a pressure sensor or the GPS altitude if the barometric altitude 
 is not available.}
 \ibi{Height AGL}{H AGL}{Navigation altitude minus the terrain elevation 
@@ -65,7 +65,7 @@ of the InfoBox.}
 %%%%%%%%%%%
 \section{Aircraft state}
 
-\ibi{Speed ground}{V GND}{Ground speed measured by the GPS. In simulation
+\ibi{Speed ground}{Speed}{Ground speed measured by the GPS. In simulation
 mode, tap or Enter opens a panel that changes the speed and the track.}
 \ibi{Track}{Track}{Magnetic track reported by the GPS. In simulation
 mode, tap or Enter opens the same panel as Speed ground.}
@@ -131,7 +131,7 @@ vertical speed is close to zero, the displayed value is `- - -'.}
 \ibi{Final GR}{Fin GR}{Required glide ratio over ground to finish the task, given 
 by the distance to go divided by the height required to arrive at the safety 
 arrival height. This is no adjusted total energy possible.} 
-\ibi{Next GR}{WP GR}{Required glide ratio over ground to reach the next waypoint,
+\ibi{Next GR}{Glide ratio}{Required glide ratio over ground to reach the next waypoint,
 given by the distance to next waypoint divided by the height required to arrive
 at the safety arrival height.  Negative values indicate a climb is necessary
 to reach the waypoint.  If the height required is close to zero, the displayed
@@ -160,12 +160,12 @@ time spent circling.}
 \ibi{Last thermal duration}{TL duration}{Time spent circling in the last thermal.
 The number in smaller font reflects the overall climb rate for the last
 thermal.}
-\ibi{Thermal climb, last 30 s}{TC 30s}{30 second rolling average climb rate based
+\ibi{Thermal climb, last 30 s}{Vario}{30 second rolling average climb rate based
 of the reported GPS altitude, or vario if available. The value is red when
 it is less than half the risk MacCready.}
 \ibi{Thermal average}{TC Avg}{Altitude gained/lost in the current thermal,
 divided by time spent thermalling.}
-\ibi{Thermal gain}{TC Gain}{Altitude gained/lost in the current thermal.}
+\ibi{Thermal gain}{Gain}{Altitude gained/lost in the current thermal.}
 \ibi{Vario }{Vario}{Instantaneous vertical speed, as reported by the GPS, or the
 intelligent vario total energy vario value if connected to one.}
 \ibi{Netto vario}{Netto}{Instantaneous vertical speed of air-mass, equal to
@@ -212,7 +212,7 @@ Tap or Enter opens the flight setup page, where this temperature is set.}
 %%%%%%%%%%%
 \section{MacCready}
 
-\ibi{MacCready Setting}{MC $<$mode$>$}{Current MacCready setting, current
+\ibi{MacCready Setting}{MacCready}{Current MacCready setting, current
 MacCready mode (manual or auto), and recommended speed-to-fly.
 The comment labels that speed TAS, because it is true airspeed.
 Setup can show it as indicated airspeed, labelled IAS.
@@ -267,7 +267,7 @@ location to your position. The distance is displayed in nautical miles
 for communication with ATC. If declination is entered, magnetic bearing
 is given to match VOR radials. The reference and declination come
 back when an unfinished flight is restored.}
-\ibi{Next distance}{WP Dist}{Distance to the currently selected waypoint.
+\ibi{Next distance}{Distance}{Distance to the currently selected waypoint.
 For AAT tasks, this is the distance to the target within the AAT sector.}
 \ibi{Speed VMG}{V VMG}{Velocity made good towards the next waypoint: the
 component of the ground speed along the bearing to it, that is the rate at which
@@ -277,7 +277,7 @@ flying away. It shows what leaving the direct course for better lift costs in
 progress along the leg: a high ground speed well off track can result in less
 progress than a slower speed flown straight at the waypoint. For AAT tasks, the
 target within the AAT sector is used.}
-\ibi{Next altitude difference}{WP AltD}{Arrival altitude at the next waypoint
+\ibi{Next altitude difference}{Arrival}{Arrival altitude at the next waypoint
 relative to the safety arrival height. For AAT tasks, the target within the AAT 
 sector is used.}
 \ibi{Next MC0 altitude difference}{WP MC0 AltD}{Arrival altitude at the next 

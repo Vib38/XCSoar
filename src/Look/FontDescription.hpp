@@ -10,6 +10,7 @@ class FontDescription {
   unsigned height;
   bool bold, italic;
   bool monospace;
+  bool digits = false;
   float letter_spacing_em;
 
 public:
@@ -34,8 +35,9 @@ public:
   }
 
   constexpr FontDescription WithHeight(unsigned _height) const {
-    return FontDescription(_height, bold, italic, monospace,
-                           letter_spacing_em);
+    FontDescription d = *this;
+    d.height = _height;
+    return d;
   }
 
   constexpr bool IsBold() const {
@@ -47,8 +49,9 @@ public:
   }
 
   constexpr FontDescription WithBold(bool _bold=true) const {
-    return FontDescription(height, _bold, italic, monospace,
-                           letter_spacing_em);
+    FontDescription d = *this;
+    d.bold = _bold;
+    return d;
   }
 
   constexpr float GetLetterSpacing() const {
@@ -65,5 +68,19 @@ public:
 
   constexpr bool IsMonospace() const {
     return monospace;
+  }
+
+  /**
+   * Use the font for large numbers (Space Grotesk in XCSoar Lite)
+   * where the platform has one; otherwise the normal font.
+   */
+  constexpr bool IsDigits() const {
+    return digits;
+  }
+
+  constexpr FontDescription WithDigits(bool _digits=true) const {
+    FontDescription d = *this;
+    d.digits = _digits;
+    return d;
   }
 };
