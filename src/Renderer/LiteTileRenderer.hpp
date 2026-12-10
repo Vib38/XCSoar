@@ -38,6 +38,10 @@ enum class LiteIcon : uint8_t {
   MINUS,
   CHECK,
   CROSS,
+  /** the "shift" key of a keyboard: a hollow arrow up */
+  SHIFT,
+  /** the "erase" key of a keyboard: a tag pointing left, with a cross */
+  BACKSPACE,
 };
 
 /**

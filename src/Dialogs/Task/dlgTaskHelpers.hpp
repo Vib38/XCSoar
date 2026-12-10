@@ -9,6 +9,13 @@ bool
 OrderedTaskSave(OrderedTask &task);
 
 /**
+ * Save @p task in the task directory as "NAME.tsk", and give it that
+ * name.
+ */
+void
+OrderedTaskSave(OrderedTask &task, const char *name);
+
+/**
  * Make @p task the active task, and save it as the default task, like
  * the task manager does when it closes.  The caller has checked the
  * task.

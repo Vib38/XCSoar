@@ -12160,3 +12160,16 @@ msgstr ""
 msgctxt "Lite menu"
 msgid "Resume the task"
 msgstr ""
+
+#. TRANSLATORS: the three rows of letters of the on-screen keyboard,
+#. separated by "|"; every letter from A to Z exactly once, at most
+#. ten per row, e.g. "AZERTYUIOP|QSDFGHJKLM|WXCVBN"
+#, no-c-format
+msgctxt "Lite keyboard"
+msgid "QWERTYUIOP|ASDFGHJKL|ZXCVBNM"
+msgstr ""
+
+#, no-c-format
+msgctxt "Lite keyboard"
+msgid "space"
+msgstr ""

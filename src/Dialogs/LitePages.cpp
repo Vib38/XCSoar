@@ -28,7 +28,7 @@
 #include "Dialogs/InternalLink.hpp"
 #include "Dialogs/Message.hpp"
 #include "Dialogs/Error.hpp"
-#include "Dialogs/TextEntry.hpp"
+#include "Dialogs/LiteKeyboard.hpp"
 #include "Dialogs/Task/TaskDialogs.hpp"
 #include "Dialogs/Task/dlgTaskHelpers.hpp"
 #include "Dialogs/Task/Manager/TaskListPanel.hpp"
@@ -2133,9 +2133,7 @@ ShowLiteTaskPointPage(LiteTaskEditor &editor, unsigned index) noexcept
                      const GeoPoint &near = index > 0
                        ? t.GetPoint(index - 1).GetLocation()
                        : CommonInterface::Basic().location;
-                     auto wp = ShowWaypointListDialog(*data_components
-                                                      ->waypoints,
-                                                      near, &t, index);
+                     auto wp = ShowLiteWaypointPicker(near);
                      if (wp == nullptr)
                        return;
 
@@ -2192,8 +2190,7 @@ AppendTaskPoint(OrderedTask &task) noexcept
   const GeoPoint &near = n > 0
     ? task.GetPoint(n - 1).GetLocation()
     : CommonInterface::Basic().location;
-  auto wp = ShowWaypointListDialog(*data_components->waypoints, near,
-                                   &task, n);
+  auto wp = ShowLiteWaypointPicker(near);
   if (wp == nullptr)
     return false;
 
@@ -2350,8 +2347,12 @@ SaveTaskAs(LiteTaskEditor &editor) noexcept
     return false;
   }
 
-  if (!OrderedTaskSave(task))
+  StaticString<64> name;
+  name.clear();
+  if (!LiteTextEntry(name, _("Enter a task name")) || name.empty())
     return false;
+
+  OrderedTaskSave(task, name);
 
   /* the active task takes the new name */
   editor.modified = true;
@@ -2458,7 +2459,8 @@ ShowLiteSavedTaskPage(LiteTaskEditor &editor, TaskStore &store,
                    StaticString<64> old_name;
                    FormatSavedTaskName(old_name, store.GetName(index));
                    StaticString<40> name(old_name.c_str());
-                   if (!TextEntryDialog(name))
+                   if (!LiteTextEntry(name, _("Enter a task name")) ||
+                       name.empty())
                      return;
 
                    name.append(".tsk");
@@ -2816,7 +2818,7 @@ ShowLiteWaypointPicker(const GeoPoint &location) noexcept
                                             std::size(buffer));
     };
 
-    if (TextEntryDialog(name, C_("Lite menu", "Search"), allowed))
+    if (LiteTextEntry(name, C_("Lite menu", "Search"), allowed))
       FillLiteWaypointList(list, waypoints, location, name, MAX_ROWS);
   });
 

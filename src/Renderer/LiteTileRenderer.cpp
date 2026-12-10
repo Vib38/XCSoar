@@ -254,6 +254,17 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Polyline({{6, 6}, {18, 18}});
     g.Polyline({{18, 6}, {6, 18}});
     break;
+
+  case LiteIcon::SHIFT:
+    g.Polyline({{12, 4}, {20, 12.5f}, {15.5f, 12.5f}, {15.5f, 19},
+                {8.5f, 19}, {8.5f, 12.5f}, {4, 12.5f}, {12, 4}});
+    break;
+
+  case LiteIcon::BACKSPACE:
+    g.Polyline({{9, 5}, {21, 5}, {21, 19}, {9, 19}, {2.5f, 12}, {9, 5}});
+    g.Line(12, 9, 18, 15);
+    g.Line(18, 9, 12, 15);
+    break;
   }
 
 #ifdef ENABLE_OPENGL
@@ -337,7 +348,11 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   PixelRect tile = rc;
   tile.Grow(-int(GetLiteTileInset()));
 
-  const unsigned radius = Layout::Scale(12);
+  /* no larger than half the tile: a narrow key is a pill, and the
+     memory canvas draws no corner wider than the tile */
+  const unsigned radius = std::min({Layout::Scale(12u),
+                                    tile.GetWidth() / 2,
+                                    tile.GetHeight() / 2});
 
   Color background, text;
   Color icon_tint = icon_color;

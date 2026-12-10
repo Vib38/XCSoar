@@ -16,6 +16,7 @@
 #include "LocalPath.hpp"
 #include "Repository/FileType.hpp"
 #include "system/Path.hpp"
+#include "util/TruncateString.hpp"
 #include "BackendComponents.hpp"
 #include "Components.hpp"
 #include "DataComponents.hpp"
@@ -28,17 +29,25 @@
 bool
 OrderedTaskSave(OrderedTask &task)
 {
-  char fname[69] = "";
+  char fname[65] = "";
   if (!TextEntryDialog(fname, 64, _("Enter a task name")))
     return false;
 
+  OrderedTaskSave(task, fname);
+  return true;
+}
+
+void
+OrderedTaskSave(OrderedTask &task, const char *name)
+{
   const auto tasks_path =
     MakeLocalPath(GetFileTypeDefaultDir(FileType::TASK).c_str());
 
+  char fname[69];
+  CopyTruncateString(fname, 65, name);
   strcat(fname, ".tsk");
   task.SetName(fname);
   SaveTask(AllocatedPath::Build(tasks_path, fname), task);
-  return true;
 }
 
 void

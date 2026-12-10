@@ -47,6 +47,12 @@ Version 7.47 - not yet released
     radius, move up or down, another waypoint and all its settings),
     the saved tasks with use, rename and delete, then declare, QR
     code and the task manager for the rules
+  - XCSoar Lite keyboard: names of tasks and waypoint searches are
+    typed on large rounded keys (AZERTY in French), with the text in
+    a large field, a "clear" button and one "OK"; keys that match no
+    waypoint are greyed out; the cursor keys move between the keys
+  - XCSoar Lite "Task" page: a new point or another waypoint is
+    picked from the list of the "Go to" page, the nearest first
   - XCSoar Lite lock screen: the map and the InfoBoxes stay visible;
     a dark band at the bottom of the map holds the "Touch to unlock"
     button
