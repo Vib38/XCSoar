@@ -18,53 +18,19 @@ Version 7.47 - not yet released
     for a climb
   - XCSoar Lite fonts: Inter for text and Space Grotesk for InfoBox
     values, embedded in the program on Linux, Windows and macOS
-  - XCSoar Lite Quick Menu: eight large tiles over the darkened map
-    (go to, landables, task, glider, display, my flight, settings,
-    info), with lock, more and close below.  "More" lists every
-    function of the former quick menu as cards that scroll, grouped
-    by theme.
-    On touch screens a dark "Menu" button in the bottom right corner
-    of the map opens it
-  - XCSoar Lite "Display" and "Glider" pages: rounded cards with
-    switches for what the map shows (terrain, topography, airspace,
-    trail, field names, distance rings, auto zoom) and the choice of
-    the InfoBox set (automatic or held), and large
-    -/+ buttons for crew, ballast, bugs, QNH, maximum temperature and
-    MacCready; the glider page also dumps ballast, switches auto
-    MacCready and shows the wing loading, red above the maximum
-    take-off mass
-  - XCSoar Lite "Go to" page: the fields within reach, the
-    waypoints nearest first with a search by name, and the points of
-    the task to resume it from any of them
-  - XCSoar Lite "Nearby fields" page: the alternates as cards with
-    distance, runway length and arrival altitude, green when within
-    reach and orange when not, a "Within reach" filter, and a page
-    per field with required glide ratio, bearing, "Go here", "Show on
-    the map" and the field details
-  - XCSoar Lite "Task" page: the current task as cards with its
-    distance, "Fly this task" and "Edit the task" (points with a
-    remove button, add, reverse, clear, save; per point the zone, its
-    radius, move up or down, another waypoint and all its settings),
-    the saved tasks with use, rename and delete, then declare, QR
-    code and the task manager for the rules
-  - XCSoar Lite keyboard: names of tasks and waypoint searches are
-    typed on large rounded keys (AZERTY in French), with the text in
-    a large field, a "clear" button and one "OK"; keys that match no
-    waypoint are greyed out; the cursor keys move between the keys
-  - XCSoar Lite "Task" page: a new point or another waypoint is
-    picked from the list of the "Go to" page, the nearest first
+  - XCSoar Lite Quick Menu: the same functions, drawn as rounded
+    cards with their name on up to two lines, broken between words
+    and ending with "..." only when it does not fit.  On touch
+    screens a dark "Menu" button in the bottom right corner of the
+    map opens it; the FLARM radar moves above that button instead of
+    covering it, and so does the flight mode icon on a narrow portrait
+    screen, where it covered the title of the map scale
+  - XCSoar Lite dialogs: buttons, configuration tabs and setting
+    fields are rounded cards with a thin outline, a little apart from
+    each other, and the title bar is dark slate with bold text
   - XCSoar Lite lock screen: the map and the InfoBoxes stay visible;
     a dark band at the bottom of the map holds the "Touch to unlock"
     button
-  - XCSoar Lite "My flight" page: flight time, distance, maximum
-    altitude and best thermal, the barogram, send the flight, export
-    the IGC files and the detailed analysis
-  - XCSoar Lite "Settings" page: units (a preset or each unit), vario
-    sound and volume, site files, instruments with their state, pilot
-    name and crew weight, about, and the full configuration
-  - XCSoar Lite "Info" page: GPS status, FLARM traffic nearby with
-    distance, bearing and relative altitude, wind, ceiling and QNH,
-    help, the status dialog and the checklist
   - add a ground-side shadow to the artificial horizon line so it
     stays visible on both sky and ground
   - draw the artificial-horizon aircraft reference as a yellow bar

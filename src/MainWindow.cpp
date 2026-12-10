@@ -636,11 +636,15 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
                            : 0);
 
     /* and the flight mode icon clear of the "Menu" button */
-    int bottom_right = 0;
-    if (overlay_buttons_active && show_quickmenu_button != nullptr)
-      bottom_right = button_rc.right -
-        GetShowQuickMenuButtonRect(button_rc).left;
-    map->SetBottomRightMargin(unsigned(std::max(0, bottom_right)));
+    PixelSize bottom_right{0, 0};
+    if (overlay_buttons_active && show_quickmenu_button != nullptr) {
+      const PixelRect menu_rc = GetShowQuickMenuButtonRect(button_rc);
+      bottom_right = {
+        unsigned(std::max(0, button_rc.right - menu_rc.left)),
+        unsigned(std::max(0, button_rc.bottom - menu_rc.top)),
+      };
+    }
+    map->SetBottomRightMargin(bottom_right);
   }
 
   /* Newly created overlay buttons are added after the map; keep the map
@@ -1183,6 +1187,17 @@ MainWindow::ReinitialiseLayout_flarm(PixelRect rc,
     rc.left = rc.right - dia;
     rc.top = rc.bottom - dia;
     break;
+  }
+
+  /* above the "Menu" button, which it would hide in the bottom right
+     corner */
+  if (CommonInterface::GetUISettings().show_quickmenu_button) {
+    const PixelRect menu_rc = GetShowQuickMenuButtonRect(hud_rc);
+    if (rc.OverlapsWith(menu_rc)) {
+      const int bottom = menu_rc.top - int(Layout::GetTextPadding());
+      rc.top -= rc.bottom - bottom;
+      rc.bottom = bottom;
+    }
   }
 
   ++rc.top;

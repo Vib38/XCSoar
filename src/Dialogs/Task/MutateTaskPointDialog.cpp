@@ -54,9 +54,12 @@ MutateTaskPointRenderer::OnPaintItem(Canvas &canvas, PixelRect rc,
                            OrderedTaskPointName(point_types[DrawListIndex]));
 }
 
-bool
-SetTaskPointType(OrderedTask &task, unsigned index,
-                 TaskPointFactoryType type) noexcept
+/**
+ * @return true if the task was modified
+ */
+static bool
+SetPointType(OrderedTask &task, unsigned index,
+             TaskPointFactoryType type)
 {
   AbstractTaskFactory &factory = task.GetFactory();
   const auto &old_point = task.GetPoint(index);
@@ -85,7 +88,7 @@ dlgTaskPointType(OrderedTask &task, const unsigned index)
   }
 
   if (point_types.size() == 1)
-    return SetTaskPointType(task, index, point_types[0]);
+    return SetPointType(task, index, point_types[0]);
 
   const auto &point = task.GetPoint(index);
   const auto current_type = task.GetFactory().GetType(point);
@@ -103,6 +106,5 @@ dlgTaskPointType(OrderedTask &task, const unsigned index)
                           item_renderer.CalculateLayout(UIGlobals::GetDialogLook()),
                           item_renderer, false,
                           nullptr, TPTypeItemHelp);
-  return result >= 0 &&
-    SetTaskPointType(task, index, point_types[result]);
+  return result >= 0 && SetPointType(task, index, point_types[result]);
 }

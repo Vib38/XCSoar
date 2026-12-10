@@ -7,8 +7,10 @@
 #include "ui/canvas/Color.hpp"
 #include "util/StaticString.hxx"
 
+#include <cstddef>
 #include <cstdint>
-#include <functional>
+#include <span>
+#include <string_view>
 
 class Font;
 struct PixelPoint;
@@ -19,43 +21,10 @@ struct PixelRect;
  */
 enum class LiteIcon : uint8_t {
   NONE,
-  GO,
-  LANDABLE,
-  TASK,
-  GLIDER,
-  EYE,
-  CHART,
-  GEAR,
-  INFO,
   LOCK,
-  GRID,
   MENU,
-  BACK,
-  CHEVRON,
   CHEVRON_UP,
   CHEVRON_DOWN,
-  PLUS,
-  MINUS,
-  CHECK,
-  CROSS,
-  /** the "shift" key of a keyboard: a hollow arrow up */
-  SHIFT,
-  /** the "erase" key of a keyboard: a tag pointing left, with a cross */
-  BACKSPACE,
-  /** a satellite: the GPS */
-  SATELLITE,
-  /** a triangle, like the traffic on the map */
-  TRAFFIC,
-  CLOUD,
-  /** units */
-  RULER,
-  /** sounds and alerts */
-  BELL,
-  FOLDER,
-  /** a plug: the instruments */
-  PLUG,
-  /** an arrow up out of a tray: send a file */
-  UPLOAD,
 };
 
 /**
@@ -65,15 +34,6 @@ enum class LiteIcon : uint8_t {
 [[gnu::pure]]
 unsigned
 GetLiteTileInset() noexcept;
-
-/**
- * The margin between the edge of a row drawn by DrawLiteRow() and its
- * content: the title, the switch, the chevron.  Buttons placed on a
- * row line up with that content.
- */
-[[gnu::pure]]
-unsigned
-GetLiteRowContentInset() noexcept;
 
 /**
  * Draw @p icon centred on @p center, @p size pixels wide, with
@@ -133,95 +93,18 @@ public:
   [[gnu::pure]]
   unsigned GetMinimumButtonWidth() const noexcept override;
 
-  void DrawButton(Canvas &canvas, const PixelRect &rc,
-                  ButtonState state) const noexcept override;
-};
+  static constexpr std::size_t MAX_CAPTION_LINES = 3;
 
-/**
- * What a #LiteRowRenderer shows; filled again on every paint, so the
- * row follows the setting it stands for.
- */
-struct LiteRow {
-  enum class Trailing : uint8_t {
-    NONE,
-    /** a switch, off */
-    SWITCH_OFF,
-    /** a switch, on */
-    SWITCH_ON,
-    /** a chevron: the row opens another page */
-    CHEVRON,
-    /** a tick: the chosen one of several rows */
-    CHECK,
-  };
-
-  StaticString<64> title;
-  StaticString<64> detail;
-
-  /** a large value below the title, e.g. "40 L": the title becomes a
-      small label, the number is large and the unit after the last
-      space small; a detail is then shown right of the label */
-  StaticString<32> value;
-
-  /** a short bold text on the right, before the trailing element,
-      e.g. an arrival height */
-  StaticString<32> right;
-
-  Trailing trailing = Trailing::NONE;
-
-  /** an icon in a tinted rounded square on the left, like the
-      prototype's link rows */
-  LiteIcon icon = LiteIcon::NONE;
-  Color icon_color = COLOR_BLACK, icon_background = COLOR_WHITE;
-
-  /** the function is not available: grey text */
-  bool disabled = false;
-
-  /** the value is out of limits: red value, the detail says why */
-  bool warning = false;
-
-  LiteRow() noexcept {
-    title.clear();
-    detail.clear();
-    value.clear();
-    right.clear();
-  }
-};
-
-/**
- * Draw a row of an XCSoar Lite settings page or list into @p rc.
- *
- * @param right_margin the width kept free on the right, e.g. for -/+
- * buttons
- */
-void
-DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
-            ButtonState state, const Font &title_font,
-            const Font &detail_font, const Font &value_font,
-            unsigned right_margin=0) noexcept;
-
-/**
- * A row of an XCSoar Lite settings page: a white card with a bold
- * title, a smaller detail line or a large value, and a switch or a
- * chevron on the right.
- */
-class LiteRowRenderer final : public ButtonRenderer {
-public:
-  using Content = std::function<void(LiteRow &row)>;
-
-private:
-  const Font &title_font, &detail_font, &value_font;
-  const Content content;
-
-  /** the width kept free on the right, e.g. for -/+ buttons */
-  const unsigned right_margin;
-
-public:
-  LiteRowRenderer(const Font &_title_font, const Font &_detail_font,
-                  const Font &_value_font, Content _content,
-                  unsigned _right_margin=0) noexcept
-    :title_font(_title_font), detail_font(_detail_font),
-     value_font(_value_font), content(std::move(_content)),
-     right_margin(_right_margin) {}
+  /**
+   * Break @p text into at most @p max_lines lines no wider than
+   * @p width, between words; the last line ends with an ellipsis
+   * when the text does not fit.  The font must be selected.
+   *
+   * @return the number of lines
+   */
+  static unsigned FitCaption(Canvas &canvas, std::string_view text,
+                             unsigned width, unsigned max_lines,
+                             std::span<StaticString<64>> lines) noexcept;
 
   void DrawButton(Canvas &canvas, const PixelRect &rc,
                   ButtonState state) const noexcept override;

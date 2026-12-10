@@ -34,10 +34,17 @@ struct ButtonLook {
   } standard, selected, focused;
 
   /**
-   * Draw buttons flat with a thin outline instead of the bevelled
-   * 3D frame.
+   * Draw buttons flat, as rounded cards with a thin outline, instead
+   * of the bevelled 3D frame.
    */
   bool flat = false;
+
+  /**
+   * The colour around the round corners of a flat button: the
+   * background of the dialog.  Only used without OpenGL, where the
+   * parent window does not show through.
+   */
+  Color flat_background_color = COLOR_WHITE;
 
   struct {
     Color color;

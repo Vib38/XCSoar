@@ -116,90 +116,18 @@ continue to show only the normal confirmation for quitting XCSoar.
 \section{The Quick Menu}\label{sec:quickmenu}
 On a touch screen, the dark \bmenuw{Menu} button in the bottom right
 corner of the map opens the Quick Menu.  The \texttt{F1} key and the
-ULDR gesture open it too.  The map stays visible behind it, darkened.
-Eight large tiles give the functions you need most in flight:
-\begin{description}
-\item[Go to] lists the fields within reach, as \bmenuw{Landables}
-  shows them, then \bmenuw{Waypoints and turnpoints} and
-  \bmenuw{Task point}.  \bmenuw{Waypoints and turnpoints} lists the
-  waypoints within 100\,km, the nearest first; \bmenuw{Search} finds
-  them by a part of their name.  Touching one flies straight to it.
-  \bmenuw{Task point} lists the points of the task: touching one
-  resumes the task and flies to that point.
-\item[Landables] lists the alternates, the fields within reach first.
-  Each card shows the distance, the kind of field, the runway length
-  and the arrival altitude, with a green landing mark when the field
-  is within reach and an orange cross when it is not.  The
-  \bmenuw{Within reach} choice at the top hides the others.  Touching
-  a field shows its distance, arrival altitude, required glide ratio
-  and bearing, with \bmenuw{Go here}, \bmenuw{Show on the map} and
-  \bmenuw{Frequency and information}.
-\item[Task] shows the current task, one card per point with the
-  length of its leg, and the total distance.  \bmenuw{Fly this task}
-  returns to it after \bmenuw{Go to} or an abort and closes the menu.
-  \bmenuw{Edit the task} lists the points, each with a button that
-  removes it, then \bmenuw{Add a point}, \bmenuw{Reverse the task},
-  \bmenuw{Clear All} and \bmenuw{Save}.  Touching a point changes its
-  zone and its radius or line width, moves it up or down, replaces it
-  with another waypoint, shows its details, or opens all its settings
-  (angles, alternate starts).  A new point or another waypoint is
-  picked from the waypoints nearest the previous point, with a search
-  by name, as in \bmenuw{Go to}.  Below, the saved tasks: touching one
-  shows its points with \bmenuw{Use this task}, \bmenuw{Rename} and
-  \bmenuw{Delete}; \bmenuw{Save the current task} saves it under a
-  name.  The last rows declare the task to the loggers, show or scan
-  its QR code, and open the task manager for the rules of the task
-  (racing, AAT, start and finish) and the other options.
-\item[Glider] picks the glider and sets crew, ballast, bugs, QNH, the
-  maximum temperature and MacCready with large $-$ and $+$ buttons.
-  It also starts the ballast dump, switches auto MacCready, and shows
-  the wing loading (red above the maximum take-off mass) and the
-  altitude from the QNH.  The maximum temperature comes from the DWD
-  MOSMIX forecast when it is available.
-\item[Display] switches terrain, topography, airspace, the trail,
-  field names, distance rings and auto zoom on or off.  Its
-  \bmenuw{InfoBox sets} row chooses the InfoBox set: automatic, by
-  the phase of the flight, or circling, cruise or final glide held
-  whatever the phase.  Its last row opens the configuration.
-\item[My flight] shows the flight time, the distance of the contest
-  result, the maximum altitude, the best thermal and the barogram.
-  \bmenuw{Send the flight} uploads an IGC file to WeGlide or
-  SoaringScoring, \bmenuw{Export the IGC files} copies them to a USB
-  drive, and \bmenuw{Detailed analysis} opens the flight analysis.
-\item[Settings] chooses the units (a preset, or each unit with
-  \bmenuw{Custom}), switches the vario sound and sets its volume,
-  shows the site files (map, waypoints, airspaces) with
-  \bmenuw{Download files} and \bmenuw{Choose the files}, lists the
-  instruments with their state, and sets the pilot name (written to
-  the IGC file) and the crew weight.  \bmenuw{About} gives the
-  version and the credits; \bmenuw{All settings} opens the
-  configuration.
-\item[Info] shows the GPS status (fix, satellites, HDOP, source,
-  location, GPS altitude), the FLARM traffic nearby with its distance,
-  bearing and relative altitude, the wind, the ceiling of the thermals
-  and the QNH, and a short help.  Touching an aircraft shows its
-  details; \bmenuw{FLARM radar} opens the radar.  The last rows open
-  the status dialogue and the checklist.
-\end{description}
-Below the tiles, \bmenuw{Lock} locks the screen: the map and the
-InfoBoxes stay visible, and only the \bmenuw{Touch to unlock} button
-at the bottom of the map responds.  \bmenuw{More} lists every function
-of the former quick menu as cards that scroll, grouped by theme
-(flight, navigation, map, airspace and traffic, information, system),
-and \bmenuw{Close}
-closes the menu.  Touching the darkened map closes it as well.
+ULDR gesture open it too.  Its functions are rounded cards, three in
+a row, each with its name on up to two lines; a name too long for
+its card ends with an ellipsis.  When they do not all fit,
+\bmenuw{<} and \bmenuw{>} turn the pages.  \bmenuw{Close} closes the
+menu.  The FLARM radar, when it is shown in the bottom right corner,
+sits above the \bmenuw{Menu} button.  The flight mode icon sits left
+of the button, or above it on a narrow portrait screen, where it
+would cover the title of the map scale.
 
-The pages of the Quick Menu ask for a name (of a task) or a search
-(of a waypoint) on their own keyboard: large rounded keys, the text
-in a large field above them with a button that clears it, and
-\bmenuw{OK}.  The letters follow the layout of the language, AZERTY
-in French.  The shift key, a hollow arrow, makes the next letter a
-capital; while searching a waypoint, the keys that match no name are
-greyed out.
-With cursor keys, the focus moves from key to key, and a hardware
-keyboard types as well.  \emph{HighScore Style} in the \emph{Text
-input style} setting (\emph{Language, Input}) keeps the knob entry
-instead.
+When the screen is locked, the map and the InfoBoxes stay visible, and
+only the \bmenuw{Touch to unlock} button at the bottom of the map
+responds.
 
 \section{The main button menu}
 The button menu is a set of buttons drawn on the screen and activated by touch
@@ -714,6 +642,9 @@ user, such as editing tasks and configuring settings.
 
 Some dialogues simply display information, and require no user input. Other
 dialogues contain data fields that can be modified or buttons that can be pressed.  
+On colour screens the title bar is dark with bold text, and buttons,
+the tabs of the configuration and the data fields are rounded cards
+with a thin outline.
 Message dialogues adjust their text and controls when the application window
 or display orientation changes. Use the left/right arrow keys to move between
 buttons in the same row, and the up/down arrow keys to move to the closest

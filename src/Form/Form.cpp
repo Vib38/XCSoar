@@ -110,8 +110,14 @@ WndForm::UpdateLayout()
     --title_rect.right;
   }
 
+  /* flat dialogs give their title some room above and below */
+  const unsigned title_padding = look.button.flat
+    ? Layout::VptScale(6)
+    : 0;
   title_rect.bottom = rc.top +
-    (caption.empty() ? 0 : look.caption.font->GetHeight());
+    (caption.empty()
+     ? 0
+     : look.caption.font->GetHeight() + 2 * title_padding);
 
   client_rect = rc.RemainingBelowSafe(title_rect);
 
@@ -435,7 +441,7 @@ WndForm::OnPaint(Canvas &canvas) noexcept
     // JMW todo add here icons?
 
 #ifdef EYE_CANDY
-    if (!IsDithered() && is_active) {
+    if (!IsDithered() && is_active && !look.button.flat) {
       canvas.SetBackgroundTransparent();
       canvas.Stretch(title_rect.GetTopLeft(), title_rect.GetSize(),
                      look.caption.background_bitmap);
@@ -448,7 +454,12 @@ WndForm::OnPaint(Canvas &canvas) noexcept
       canvas.SetBackgroundColor(is_active
                                 ? look.caption.background_color
                                 : look.caption.inactive_background_color);
-      canvas.DrawOpaqueText(title_rect.GetTopLeft().At(Layout::GetTextPadding(), 0),
+      const int padding = look.button.flat
+        ? int(Layout::VptScale(6))
+        : 0;
+      canvas.DrawOpaqueText(title_rect.GetTopLeft()
+                            .At(int(Layout::GetTextPadding()) + padding,
+                                padding),
                             title_rect, caption.c_str());
 #ifdef EYE_CANDY
     }

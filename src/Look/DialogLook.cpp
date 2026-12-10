@@ -80,8 +80,17 @@ DialogLook::Initialise(bool _dark_mode)
     list.pressed.text_color = COLOR_WHITE;
   } else {
     caption.text_color = COLOR_BLACK;
-    caption.background_color = IsDithered() ? COLOR_BLACK : COLOR_XCSOAR_DARK;
-    caption.inactive_background_color = COLOR_GRAY;
+    if (HasColors() && !IsDithered()) {
+      /* the dark slate of the "Menu" button, with bold text */
+      caption.font = &bold_font;
+      caption.background_color = COLOR_TEXT;
+      caption.inactive_background_color = COLOR_TEXT_SECONDARY;
+    } else {
+      caption.background_color = IsDithered()
+        ? COLOR_BLACK
+        : COLOR_XCSOAR_DARK;
+      caption.inactive_background_color = COLOR_GRAY;
+    }
 
     if (IsDithered())
       SetBackgroundColor(COLOR_WHITE);
@@ -108,6 +117,7 @@ DialogLook::Initialise(bool _dark_mode)
   }
 
   button.Initialise(bold_font, dark_mode);
+  button.flat_background_color = background_color;
 
   /* #ButtonState::SELECTED (action bar) matches a focused list row; in dark
      mode use the same bright `focused` (COLOR_XCSOAR) as dialog/tab focus

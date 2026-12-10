@@ -434,9 +434,6 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
                               const MapHudLayout &layout) const noexcept
 {
   const PixelRect &area = layout.bottom;
-
-  /* left of the "Menu" button */
-  int offset = std::min(int(bottom_right_margin), int(area.GetWidth()) / 2);
   const int gap = int(Layout::GetTextPadding());
 
   // draw flight mode
@@ -451,11 +448,23 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
   else
     bmp = &look.cruise_mode_icon;
 
+  /* left of the "Menu" button; above it if that would cover the
+     title of the map scale, on a narrow portrait screen */
+  int offset = std::min(int(bottom_right_margin.width),
+                        int(area.GetWidth()) / 2);
+  int bottom = area.bottom;
+  if (bottom_right_margin.height > 0 &&
+      area.right - offset - int(bmp->GetSize().width) <
+      map_title_right + gap) {
+    offset = 0;
+    bottom -= int(bottom_right_margin.height) + gap;
+  }
+
   offset += int(bmp->GetSize().width);
 
   bmp->Draw(canvas,
             PixelPoint(area.right - offset,
-                       area.bottom - int(bmp->GetSize().height)));
+                       bottom - int(bmp->GetSize().height)));
 
   // draw flarm status
   if (!GetMapSettings().show_flarm_alarm_level && !DEBUG_ALL_MAP_OVERLAYS)
@@ -487,7 +496,7 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
 
   bmp->Draw(canvas,
             PixelPoint(area.right - offset,
-                       area.bottom - int(bmp->GetSize().height)));
+                       bottom - int(bmp->GetSize().height)));
 }
 
 void
@@ -576,7 +585,7 @@ GlueMapWindow::SetTopRightMargin(unsigned margin) noexcept
 }
 
 void
-GlueMapWindow::SetBottomRightMargin(unsigned margin) noexcept
+GlueMapWindow::SetBottomRightMargin(PixelSize margin) noexcept
 {
   if (margin == bottom_right_margin)
     /* no change, don't redraw */
@@ -681,6 +690,8 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
   if (buffer.empty() && DEBUG_ALL_MAP_OVERLAYS)
     buffer = "Map title";
 
+  map_title_right = scale_pos.left;
+
   if (!buffer.empty()) {
 
     const Font &font = *look.overlay.overlay_font;
@@ -696,6 +707,10 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
     TextInBox(canvas, buffer,
               {scale_pos.left, scale_pos.bottom - height},
               mode, scale_pos, nullptr);
+
+    /* the outline is about one padding wide on each side */
+    map_title_right = scale_pos.left + int(canvas.CalcTextWidth(buffer) +
+                                           2 * Layout::GetTextPadding());
   }
 }
 

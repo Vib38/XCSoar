@@ -3,6 +3,7 @@
 
 #include "Form/Edit.hpp"
 #include "Look/DialogLook.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
 #include "DataField/Base.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
@@ -386,7 +387,26 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
   if (value_warning)
     text_color = look.dark_mode ? COLOR_INVERSE_RED : COLOR_RED;
 
-  if (!visible_edit_rc.IsEmpty()) {
+  if (!visible_edit_rc.IsEmpty() && look.button.flat) {
+    /* a rounded field with a thin outline, like the flat buttons */
+#ifndef ENABLE_OPENGL
+    canvas.DrawFilledRectangle(visible_edit_rc,
+                               pressed
+                               ? look.list.pressed.background_color
+                               : focused
+                               ? look.focused.background_color
+                               : look.background_color);
+#endif
+    const unsigned radius = Layout::VptScale(6);
+    const unsigned outline = std::max(Layout::ScaleFinePenWidth(1), 1u);
+    PixelRect field = visible_edit_rc;
+    field.Grow(-int(Layout::VptScale(1)));
+    FillLiteRoundRect(canvas, field, radius,
+                      look.button.standard.border_color);
+    field.Grow(-int(outline));
+    FillLiteRoundRect(canvas, field, radius - std::min(radius, outline),
+                      background_color);
+  } else if (!visible_edit_rc.IsEmpty()) {
     canvas.DrawFilledRectangle(visible_edit_rc, background_color);
 
     canvas.SelectHollowBrush();

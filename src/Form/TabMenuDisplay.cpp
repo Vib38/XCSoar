@@ -369,6 +369,14 @@ TabMenuDisplay::PaintMainMenuBorder(Canvas &canvas) const noexcept
   rc.bottom = GetMainMenuButtonSize(GetNumMainMenuItems() - 1).bottom;
   rc.Grow(GetTabLineHeight());
 
+  /* flat tabs are cards apart, with no frame around them */
+  if (look.button.flat) {
+#ifndef ENABLE_OPENGL
+    canvas.DrawFilledRectangle(rc, look.background_color);
+#endif
+    return;
+  }
+
   canvas.DrawFilledRectangle(rc, look.dark_mode
                              ? DarkColor(look.background_color)
                              : COLOR_BLACK);
@@ -403,6 +411,13 @@ TabMenuDisplay::PaintSubMenuBorder(Canvas &canvas,
   PixelRect rc = GetSubMenuButtonSize(main_button.first_page_index);
   rc.bottom = GetSubMenuButtonSize(main_button.last_page_index).bottom;
   rc.Grow(GetTabLineHeight());
+
+  if (look.button.flat) {
+#ifndef ENABLE_OPENGL
+    canvas.DrawFilledRectangle(rc, look.background_color);
+#endif
+    return;
+  }
 
   canvas.DrawFilledRectangle(rc, look.dark_mode
                              ? DarkColor(look.background_color)

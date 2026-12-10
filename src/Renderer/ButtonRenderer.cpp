@@ -2,10 +2,13 @@
 // Copyright The XCSoar Project
 
 #include "ButtonRenderer.hpp"
+#include "LiteTileRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
 #include "Look/ButtonLook.hpp"
 #include "util/Macros.hpp"
+
+#include <algorithm>
 
 unsigned
 ButtonFrameRenderer::GetMargin() noexcept
@@ -38,13 +41,24 @@ ButtonFrameRenderer::DrawButton(Canvas &canvas, PixelRect rc,
 {
   const ButtonLook::StateLook &_look = GetStateLook(look, state);
 
-  canvas.DrawFilledRectangle(rc, _look.background_color);
-
   if (look.flat) {
-    /* modern flat button: a plain fill and a thin outline */
-    canvas.DrawOutlineRectangle(rc, _look.border_color);
+    /* a rounded card with a thin outline, a little apart from its
+       neighbours */
+#ifndef ENABLE_OPENGL
+    canvas.DrawFilledRectangle(rc, look.flat_background_color);
+#endif
+    const unsigned radius = Layout::VptScale(6);
+    const unsigned outline = std::max(Layout::ScaleFinePenWidth(1), 1u);
+    PixelRect card = rc;
+    card.Grow(-int(GetMargin()));
+    FillLiteRoundRect(canvas, card, radius, _look.border_color);
+    card.Grow(-int(outline));
+    FillLiteRoundRect(canvas, card, radius - std::min(radius, outline),
+                      _look.background_color);
     return;
   }
+
+  canvas.DrawFilledRectangle(rc, _look.background_color);
 
   const bool pressed = state == ButtonState::PRESSED;
   const unsigned margin = GetMargin();

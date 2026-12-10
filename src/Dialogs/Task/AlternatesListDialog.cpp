@@ -113,11 +113,17 @@ public:
                    unsigned index) noexcept override {
     assert(index < alternates.size());
 
+    const ComputerSettings &settings = CommonInterface::GetComputerSettings();
     const Waypoint &waypoint = *alternates[index].waypoint;
     const GlideResult& solution = alternates[index].solution;
     const auto reach = GetWaypointReach(waypoint);
-    const double arrival_altitude =
-      GetAlternateArrivalHeight(solution, reach);
+
+    double arrival_altitude =
+      solution.SelectAltitudeDifference(settings.task.glide);
+    if (reach.result.terrain_valid == ReachResult::Validity::VALID)
+      arrival_altitude = reach.result.terrain;
+    else if (reach.reachability != WaypointReachability::INVALID)
+      arrival_altitude = reach.result.direct;
 
     WaypointListRenderer::Draw(canvas, rc, waypoint, solution.vector.distance,
                                arrival_altitude,

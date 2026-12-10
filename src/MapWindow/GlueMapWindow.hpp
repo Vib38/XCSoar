@@ -225,10 +225,18 @@ private:
   unsigned int bottom_margin = 0;
 
   /**
-   * Width at the bottom right corner covered by the "Menu" overlay
-   * button; the flight mode icon sits left of it.
+   * The size of the bottom right corner covered by the "Menu"
+   * overlay button; the flight mode icon sits left of it, or above it
+   * where it would cover the title of the map scale.
    */
-  unsigned bottom_right_margin = 0;
+  PixelSize bottom_right_margin{0, 0};
+
+  /**
+   * The right edge of the title of the map scale (bottom left) in the
+   * last paint, or the HUD's left edge without a title; the flight
+   * mode icon keeps clear of it.
+   */
+  mutable int map_title_right = 0;
 
 #ifndef ENABLE_OPENGL
   /**
@@ -319,10 +327,10 @@ public:
   void SetTopRightMargin(unsigned margin) noexcept;
 
   /**
-   * Sets the width at the bottom right corner of the map that is
+   * Sets the size of the bottom right corner of the map that is
    * covered by the "Menu" overlay button.
    */
-  void SetBottomRightMargin(unsigned margin) noexcept;
+  void SetBottomRightMargin(PixelSize margin) noexcept;
 
   /**
    * Edge-chrome slots for this paint: HUD, margins, vario column and

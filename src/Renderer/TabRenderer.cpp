@@ -2,10 +2,13 @@
 // Copyright The XCSoar Project
 
 #include "TabRenderer.hpp"
+#include "LiteTileRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "ui/canvas/Icon.hpp"
 #include "Look/DialogLook.hpp"
 #include "Screen/Layout.hpp"
+
+#include <algorithm>
 
 void
 TabRenderer::Draw(Canvas &canvas, const PixelRect &rc,
@@ -13,9 +16,29 @@ TabRenderer::Draw(Canvas &canvas, const PixelRect &rc,
                   const char *caption, const MaskedIcon *icon,
                   bool focused, bool pressed, bool selected) const noexcept
 {
-  canvas.DrawFilledRectangle(rc,
-                             look.list.GetBackgroundColor(selected, focused,
-                                                          pressed));
+  const Color background =
+    look.list.GetBackgroundColor(selected, focused, pressed);
+
+  if (look.button.flat) {
+    /* a rounded card like the flat buttons; the plain ones have a
+       thin outline */
+#ifndef ENABLE_OPENGL
+    canvas.DrawFilledRectangle(rc, look.background_color);
+#endif
+
+    const unsigned radius = Layout::VptScale(6);
+    PixelRect card = rc;
+    card.Grow(-int(Layout::VptScale(2)));
+    if (background == look.list.background_color) {
+      const unsigned outline =
+        std::max(Layout::ScaleFinePenWidth(1), 1u);
+      FillLiteRoundRect(canvas, card, radius,
+                        look.button.standard.border_color);
+      card.Grow(-int(outline));
+    }
+    FillLiteRoundRect(canvas, card, radius, background);
+  } else
+    canvas.DrawFilledRectangle(rc, background);
 
   canvas.Select(*look.button.font);
   canvas.SetTextColor(look.list.GetTextColor(selected, focused, pressed));
