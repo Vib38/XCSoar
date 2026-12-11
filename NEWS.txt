@@ -25,8 +25,8 @@ Version 7.47 - not yet released
     map opens it; the FLARM radar moves above that button instead of
     covering it, and so does the flight mode icon on a narrow portrait
     screen, where it covered the title of the map scale
-  - XCSoar Lite dialogs: buttons, configuration tabs and setting
-    fields are rounded cards with a thin outline, a little apart from
+  - XCSoar Lite dialogs: buttons, tabs and setting fields are
+    rounded cards with a thin outline, a little apart from
     each other, and the title bar is dark slate with bold text.
     Check boxes are rounded and filled when checked; list rows are
     apart by a thin line and the selected row is a rounded highlight;

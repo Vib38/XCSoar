@@ -230,9 +230,17 @@ TabDisplay::OnResize(PixelSize new_size) noexcept
 void
 TabDisplay::OnPaint(Canvas &canvas) noexcept
 {
-  canvas.Clear(look.dark_mode
-               ? DarkColor(look.background_color)
-               : COLOR_BLACK);
+  /* flat tabs are cards apart on the dialog background, and the
+     selected one needs no line below it */
+  const bool flat = look.button.flat;
+  if (!flat)
+    canvas.Clear(look.dark_mode
+                 ? DarkColor(look.background_color)
+                 : COLOR_BLACK);
+#ifndef ENABLE_OPENGL
+  else
+    canvas.Clear(look.background_color);
+#endif
 
   const bool is_focused = !HasCursorKeys() || HasFocus();
 
@@ -245,7 +253,7 @@ TabDisplay::OnPaint(Canvas &canvas) noexcept
     button.Draw(canvas, look, is_focused, is_down, is_selected);
   }
 
-  if (!buttons.empty()) {
+  if (!buttons.empty() && !flat) {
     const PixelRect &selected_rc = buttons[current_index]->rc;
     const Color indicator_color = look.dark_mode
       ? look.focused.background_color
