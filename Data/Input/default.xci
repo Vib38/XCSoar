@@ -534,11 +534,6 @@ event=ScreenModes next
 
 mode=default
 type=key
-data=N
-event=DarkMode toggle
-
-mode=default
-type=key
 data=L
 event=InfoBoxGeometry next
 

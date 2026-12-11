@@ -3,6 +3,7 @@
 
 #include "Form/CheckBox.hpp"
 #include "Look/DialogLook.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
 #include "ui/window/Window.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "ui/event/KeyCode.hpp"
@@ -10,6 +11,8 @@
 #include "Form/Button.hpp"
 #include "Asset.hpp"
 #include "util/Macros.hpp"
+
+#include <algorithm>
 
 void
 DrawCheckBox(Canvas &canvas, const DialogLook &look,
@@ -27,13 +30,42 @@ DrawCheckBox(Canvas &canvas, const DialogLook &look,
           : cb_look.standard))
     : cb_look.disabled;
 
-  canvas.Select(state_look.box_brush);
-  canvas.Select(state_look.box_pen);
-  canvas.DrawRectangle(box_rc);
-
   unsigned box_size = box_rc.right - box_rc.left;
+
+  /* flat: a rounded box with a thin outline, filled with the accent
+     colour and a white check mark when checked */
+  const bool flat = look.button.flat;
+  const Brush white_brush(COLOR_WHITE);
+  if (flat) {
+    const unsigned radius = box_size / 5;
+    const Color accent = enabled
+      ? look.list.focused.background_color
+      : COLOR_GRAY;
+    const unsigned outline = focused || pressed
+      ? std::max(Layout::Scale(2u), 2u)
+      : std::max(Layout::ScaleFinePenWidth(1), 1u);
+
+    PixelRect rc = box_rc;
+    FillLiteRoundRect(canvas, rc, radius,
+                      checked || focused || pressed
+                      ? accent
+                      : look.button.standard.border_color);
+    if (!checked) {
+      rc.Grow(-int(outline));
+      FillLiteRoundRect(canvas, rc, radius - std::min(radius, outline),
+                        look.list.background_color);
+    }
+  } else {
+    canvas.Select(state_look.box_brush);
+    canvas.Select(state_look.box_pen);
+    canvas.DrawRectangle(box_rc);
+  }
+
   if (checked && box_size > 4) {
-    canvas.Select(state_look.check_brush);
+    if (flat)
+      canvas.Select(white_brush);
+    else
+      canvas.Select(state_look.check_brush);
     canvas.SelectNullPen();
 
     BulkPixelPoint check_mark[] = {

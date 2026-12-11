@@ -3,6 +3,7 @@
 
 #include "List.hpp"
 #include "Look/DialogLook.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/event/KeyCode.hpp"
@@ -161,21 +162,40 @@ ListControl::DrawItems(Canvas &canvas,
 
   const bool focused = !HasCursorKeys() || HasFocus();
 
+  /* flat: rows apart by a thin line, and the selected one is a
+     rounded highlight */
+  const bool flat = look.button.flat;
+  const int inset = int(Layout::VptScale(2));
+  const unsigned radius = Layout::VptScale(6);
+
   for (unsigned i = start; i < last_item; i++) {
     const bool selected = i == cursor;
     const bool pressed = selected && drag_mode == DragMode::CURSOR;
 
-    canvas.DrawFilledRectangle(rc,
-                               look.list.GetBackgroundColor(selected,
-                                                            focused,
-                                                            pressed));
+    const Color background =
+      look.list.GetBackgroundColor(selected, focused, pressed);
+    if (flat && background != look.list.background_color) {
+      canvas.DrawFilledRectangle(rc, look.list.background_color);
+      PixelRect highlight = rc;
+      highlight.Grow(-inset);
+      FillLiteRoundRect(canvas, highlight, radius, background);
+    } else {
+      canvas.DrawFilledRectangle(rc, background);
+
+      if (flat && !selected && i + 1 < length && i + 1 != cursor)
+        canvas.DrawFilledRectangle({rc.left + 2 * inset,
+                                    rc.bottom - 1,
+                                    rc.right - 2 * inset,
+                                    rc.bottom},
+                                   look.button.standard.border_color);
+    }
 
     canvas.SetTextColor(look.list.GetTextColor(selected, focused, pressed));
 
     if (item_renderer != nullptr)
       item_renderer->OnPaintItem(canvas, rc, i);
 
-    if (focused && selected)
+    if (focused && selected && !flat)
       canvas.DrawFocusRectangle(rc);
 
     rc.Offset(0, rc.GetHeight());

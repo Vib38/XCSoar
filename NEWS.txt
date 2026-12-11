@@ -27,7 +27,11 @@ Version 7.47 - not yet released
     screen, where it covered the title of the map scale
   - XCSoar Lite dialogs: buttons, configuration tabs and setting
     fields are rounded cards with a thin outline, a little apart from
-    each other, and the title bar is dark slate with bold text
+    each other, and the title bar is dark slate with bold text.
+    Check boxes are rounded and filled when checked; list rows are
+    apart by a thin line and the selected row is a rounded highlight
+  - XCSoar Lite has only a light mode: the dark mode and InfoBox
+    theme settings and the N key that switched dark mode are removed
   - XCSoar Lite lock screen: the map and the InfoBoxes stay visible;
     a dark band at the bottom of the map holds the "Touch to unlock"
     button

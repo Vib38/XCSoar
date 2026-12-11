@@ -157,14 +157,13 @@ Profile::Load(const ProfileMap &map, UISettings &settings)
         : UISettings::DarkMode::OFF;
   }
 
-#ifdef KOBO
-  /* Dark mode is not supported on e-paper displays. */
+  /* XCSoar Lite has only a light mode */
   settings.dark_mode = UISettings::DarkMode::OFF;
-#endif
 
   Load(map, settings.format);
   Load(map, settings.map);
   Load(map, settings.info_boxes);
+  settings.info_boxes.theme = InfoBoxSettings::Theme::LIGHT;
   Load(map, settings.vario);
   Load(map, settings.traffic);
   Load(map, settings.pages);

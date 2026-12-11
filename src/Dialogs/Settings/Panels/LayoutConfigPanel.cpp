@@ -78,26 +78,6 @@ static constexpr StaticEnumChoice infobox_border_list[] = {
   nullptr
 };
 
-static constexpr StaticEnumChoice infobox_theme_list[] = {
-  { InfoBoxSettings::Theme::FOLLOW_GLOBAL, N_("Follow global"),
-    N_("Use the same light/dark mode as the overall UI.") },
-  { InfoBoxSettings::Theme::LIGHT, N_("Light"),
-    N_("Always use dark text on a light InfoBox background.") },
-  { InfoBoxSettings::Theme::DARK, N_("Dark"),
-    N_("Always use light text on a dark InfoBox background.") },
-  nullptr
-};
-
-static constexpr StaticEnumChoice dark_mode_list[] = {
-  { UISettings::DarkMode::AUTO, N_("Auto"),
-    N_("Use the system-wide setting") },
-  { UISettings::DarkMode::OFF, N_("Off"),
-    N_("Black text on white background") },
-  { UISettings::DarkMode::ON, N_("On"),
-    N_("White text on black background") },
-  nullptr
-};
-
 class LayoutConfigPanel final : public RowFormWidget {
   /** Geometry when this panel was opened; restored if Settings is cancelled. */
   InfoBoxSettings::Geometry original_geometry{};
@@ -124,8 +104,8 @@ LayoutConfigPanel::Prepare(ContainerWindow &parent,
 
   RowFormWidget::Prepare(parent, rc);
 
-  AddEnum(_("Dark mode"), nullptr, dark_mode_list,
-          (unsigned)ui_settings.dark_mode);
+  /* XCSoar Lite has only a light mode */
+  AddDummy();
 
   AddInteger(_("Text size"),
              nullptr,
@@ -164,9 +144,7 @@ LayoutConfigPanel::Prepare(ContainerWindow &parent,
     AddDummy();
   SetExpertRow(AppInfoBoxColors);
 
-  AddEnum(_("InfoBox theme"), nullptr, infobox_theme_list,
-          (unsigned)ui_settings.info_boxes.theme);
-  SetExpertRow(AppInfoBoxTheme);
+  AddDummy();
 
   AddEnum(_("InfoBox border"), nullptr, infobox_border_list,
           unsigned(ui_settings.info_boxes.border_style));
@@ -220,9 +198,6 @@ LayoutConfigPanel::Save(bool &_changed) noexcept
   UISettings &ui_settings = CommonInterface::SetUISettings();
   saved = true;
 
-  changed |= SaveValueEnum(DarkMode, ProfileKeys::DarkMode,
-                           ui_settings.dark_mode);
-
   if (SaveValueInteger(UIScale, ProfileKeys::UIScale,
                        ui_settings.scale)) {
     changed = true;
@@ -263,9 +238,6 @@ LayoutConfigPanel::Save(bool &_changed) noexcept
   if (HasColors())
     changed |= SaveValue(AppInfoBoxColors, ProfileKeys::AppInfoBoxColors,
                          ui_settings.info_boxes.use_colors);
-
-  changed |= SaveValueEnum(AppInfoBoxTheme, ProfileKeys::AppInfoBoxTheme,
-                           ui_settings.info_boxes.theme);
 
   changed |= SaveValueEnum(AppInfoBoxBorder, ProfileKeys::AppInfoBoxBorder,
                            ui_settings.info_boxes.border_style);

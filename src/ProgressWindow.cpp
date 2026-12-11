@@ -2,7 +2,6 @@
 // Copyright The XCSoar Project
 
 #include "ProgressWindow.hpp"
-#include "GlobalSettings.hpp"
 #include "Look/Colors.hpp"
 #include "Screen/Layout.hpp"
 #include "Look/FontDescription.hpp"
@@ -15,9 +14,9 @@
 #include <cstdint>
 
 ProgressWindow::ProgressWindow(ContainerWindow &parent) noexcept
-  :background_color(GlobalSettings::dark_mode
-                    ? COLOR_DARK_THEME_BACKGROUND : COLOR_WHITE),
-   dark_mode(GlobalSettings::dark_mode)
+  /* XCSoar Lite has only a light mode */
+  :background_color(COLOR_WHITE),
+   dark_mode(false)
 {
   message.clear();
 

@@ -3540,10 +3540,10 @@ msgid "Show the Menu button"
 msgstr "Afficher le bouton du menu"
 
 msgid "Show Zoom button"
-msgstr "Afficher le bouton du menu"
+msgstr "Afficher le bouton de zoom"
 
 msgid "Show the Zoom button"
-msgstr "Afficher le bouton du menu"
+msgstr "Afficher le bouton de zoom"
 
 msgid "Cursor zoom"
 msgstr "Zoom auto"
