@@ -164,11 +164,18 @@ DialogLook::SetBackgroundColor(Color color)
 Color
 DialogLook::ReadOnlyValueBackground() const noexcept
 {
-  return dark_mode ? DarkColor(list.background_color) : Color(0xf0, 0xf0, 0xf0);
+  if (dark_mode)
+    return DarkColor(list.background_color);
+
+  /* flat: the pale slate of the XCSoar Lite palette */
+  return button.flat ? Color(0xf1, 0xf5, 0xf9) : Color(0xf0, 0xf0, 0xf0);
 }
 
 Color
 DialogLook::ReadOnlyValueBorderColor() const noexcept
 {
-  return dark_mode ? COLOR_GRAY : COLOR_BLACK;
+  if (dark_mode)
+    return COLOR_GRAY;
+
+  return button.flat ? COLOR_BUTTON_BORDER : COLOR_BLACK;
 }

@@ -6,6 +6,8 @@
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Look/DialogLook.hpp"
+#include "Look/Colors.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
 #include "Audio/Sound.hpp"
 #include "StatusMessage.hpp"
 #include "UISettings.hpp"
@@ -111,20 +113,45 @@ PopupMessage::OnMouseDown([[maybe_unused]] PixelPoint p) noexcept
 void
 PopupMessage::OnPaint(Canvas &canvas) noexcept
 {
-  canvas.Clear(look.dark_mode ? look.background_color : COLOR_WHITE);
-
   auto rc = GetClientRect();
-  canvas.DrawOutlineRectangle(rc,
-                              look.dark_mode ? COLOR_GRAY : COLOR_BLACK);
-
   const int padding = Layout::GetTextPadding();
-  rc.Grow(-padding);
 
-  canvas.SetTextColor(look.text_color);
+  if (look.button.flat) {
+    /* a dark rounded card over the map, like the "Menu" button */
+#ifndef ENABLE_OPENGL
+    canvas.Clear(COLOR_WHITE);
+#endif
+    rc.Grow(-padding);
+    FillLiteRoundRect(canvas, rc, Layout::VptScale(8), COLOR_TEXT);
+    canvas.SetTextColor(COLOR_WHITE);
+  } else {
+    canvas.Clear(look.dark_mode ? look.background_color : COLOR_WHITE);
+    canvas.DrawOutlineRectangle(rc,
+                                look.dark_mode ? COLOR_GRAY : COLOR_BLACK);
+    canvas.SetTextColor(look.text_color);
+  }
+
+  rc.Grow(-int(GetPadding()) + (look.button.flat ? padding : 0));
+
   canvas.SetBackgroundTransparent();
-  canvas.Select(look.text_font);
+  canvas.Select(GetFont());
 
   renderer.Draw(canvas, rc, text);
+}
+
+inline const Font &
+PopupMessage::GetFont() const noexcept
+{
+  return look.button.flat ? look.bold_font : look.text_font;
+}
+
+inline unsigned
+PopupMessage::GetPadding() const noexcept
+{
+  /* a flat card has a margin around it, and more room inside */
+  return look.button.flat
+    ? Layout::GetTextPadding() + Layout::VptScale(6)
+    : Layout::GetTextPadding();
 }
 
 inline unsigned
@@ -152,8 +179,11 @@ PixelRect
 PopupMessage::GetRect() const noexcept
 {
   const unsigned width = CalculateWidth();
-  const unsigned height = renderer.GetHeight(look.text_font, width, text)
-    + 2 * Layout::GetTextPadding();
+  const unsigned padding = GetPadding();
+  const unsigned height =
+    renderer.GetHeight(GetFont(), width - std::min(width, 2 * padding),
+                       text)
+    + 2 * padding;
 
   return GetRect({width, height});
 }

@@ -29,7 +29,11 @@ Version 7.47 - not yet released
     fields are rounded cards with a thin outline, a little apart from
     each other, and the title bar is dark slate with bold text.
     Check boxes are rounded and filled when checked; list rows are
-    apart by a thin line and the selected row is a rounded highlight
+    apart by a thin line and the selected row is a rounded highlight;
+    text and read-only fields have a pale outline instead of a black
+    one
+  - XCSoar Lite status messages: a dark rounded card over the map
+    with bold white text
   - XCSoar Lite has only a light mode: the dark mode and InfoBox
     theme settings and the N key that switched dark mode are removed
   - XCSoar Lite lock screen: the map and the InfoBoxes stay visible;

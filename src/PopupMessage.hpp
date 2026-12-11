@@ -139,6 +139,8 @@ public:
 
 private:
   [[gnu::pure]]
+  const Font &GetFont() const noexcept;
+  unsigned GetPadding() const noexcept;
   unsigned CalculateWidth() const noexcept;
 
   [[gnu::pure]]
