@@ -60,10 +60,8 @@ MapOverlaysConfigPanel::Prepare(ContainerWindow &parent,
 
   RowFormWidget::Prepare(parent, rc);
 
-  AddBoolean(_("Thermal Band"),
-             _("This enables the display of the thermal profile "
-               "(climb band) display on the map."),
-             map_settings.show_thermal_profile);
+  /* XCSoar Lite does not show the thermal band on the map */
+  AddDummy();
 
   AddEnum(_("Final glide bar"),
           _("If set to \"On\" the final glide will always be shown, "
@@ -97,9 +95,6 @@ MapOverlaysConfigPanel::Save(bool &_changed) noexcept
   bool changed = false;
 
   MapSettings &map_settings = CommonInterface::SetMapSettings();
-
-  changed |= SaveValue(EnableThermalProfile, ProfileKeys::EnableThermalProfile,
-                       map_settings.show_thermal_profile);
 
   changed |= SaveValueEnum(FinalGlideBarDisplayModeControl,
                            ProfileKeys::FinalGlideBarDisplayMode,

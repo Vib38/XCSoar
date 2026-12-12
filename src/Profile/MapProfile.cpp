@@ -119,7 +119,9 @@ Profile::Load(const ProfileMap &map, MapSettings &settings)
   map.Get(ProfileKeys::EnableFLARMMap, settings.show_flarm_on_map);
   map.Get(ProfileKeys::FadeTraffic, settings.fade_traffic);
 
-  map.Get(ProfileKeys::EnableThermalProfile, settings.show_thermal_profile);
+  /* XCSoar Lite does not show the thermal band on the map, whatever
+     the profile says */
+  settings.show_thermal_profile = false;
   map.Get(ProfileKeys::DistanceRingsEnabled, settings.distance_rings_enabled);
   map.Get(ProfileKeys::EnableFinalGlideBarMC0,
           settings.final_glide_bar_mc0_enabled);
