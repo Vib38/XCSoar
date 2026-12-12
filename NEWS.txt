@@ -7,9 +7,11 @@ Version 7.47 - not yet released
   - remember QNH and the maximum forecast temperature with that
     same question
 * ui
-  - XCSoar Lite look: InfoBoxes show only their name, centred, and a
-    large value with its unit.  The arrival InfoBox turns pale green
-    when the next waypoint is reachable and pale red when it is not.
+  - XCSoar Lite look: InfoBoxes show their name, centred, a large
+    value with its unit and, below, their comment (for example the
+    altitude in the other unit), in the usual colours.  The arrival
+    InfoBox turns pale green when the next waypoint is reachable and
+    pale red when it is not.
     The default InfoBoxes are altitude, vario, speed and wind on top,
     arrival, glide ratio, distance and MacCready below; in circling
     the gain in the current thermal replaces the speed

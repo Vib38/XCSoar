@@ -112,6 +112,13 @@ class InfoBoxWindow : public LazyPaintWindow
    * with its unit as small text on the right.
    */
   void PaintCardValue(Canvas &canvas) noexcept;
+
+  /**
+   * Paint the comment of a #InfoBoxSettings::BorderStyle::CARD
+   * InfoBox (for example the altitude in the other unit), centred
+   * below the value.
+   */
+  void PaintCardComment(Canvas &canvas) noexcept;
   /**
    * Paints the InfoBox value to the given canvas
    * @param canvas The canvas to paint on

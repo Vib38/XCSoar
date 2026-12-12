@@ -140,6 +140,27 @@ InfoBoxWindow::PaintCardTitle(Canvas &canvas) noexcept
 }
 
 void
+InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
+{
+  if (data.comment.empty())
+    return;
+
+  canvas.SetTextColor(look.GetCommentColor(data.comment_color));
+  canvas.Select(look.card_title_font);
+
+  /* centred like the name; a comment wider than the box starts at
+     its left edge and is clipped on the right */
+  const int padding = Layout::GetTextPadding();
+  PixelRect text_rect = comment_rect;
+  text_rect.left += padding;
+  text_rect.right -= padding;
+  const int width = canvas.CalcTextWidth(data.comment);
+  const int x = std::max(text_rect.left,
+                         text_rect.GetCenter().x - width / 2);
+  canvas.DrawClippedText({x, text_rect.top}, text_rect, data.comment);
+}
+
+void
 InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
 {
   if (data.value.empty())
@@ -177,9 +198,9 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
   const int baseline = value_rect.GetCenter().y +
     int(font->GetCapitalHeight()) / 2;
 
-  /* one ink for all values: the Lite charter keeps red, orange and
-     green for the arrival background and for warnings */
-  canvas.SetTextColor(look.value.fg_color);
+  /* the same colours as the other InfoBox styles (for example
+     above or below final glide) */
+  canvas.SetTextColor(look.GetValueColor(data.value_color));
   canvas.TextAutoClipped({x, baseline - int(font->GetAscentHeight())},
                          value);
 
@@ -290,10 +311,9 @@ InfoBoxWindow::Paint(Canvas &canvas)
   canvas.SetBackgroundTransparent();
 
   if (IsCard(settings)) {
-    /* a card shows only the name and the value */
     PaintCardTitle(canvas);
-    if (!data.GetCustom())
-      PaintCardValue(canvas);
+    PaintCardComment(canvas);
+    PaintCardValue(canvas);
   } else {
     PaintTitle(canvas);
     PaintComment(canvas);
@@ -481,10 +501,13 @@ InfoBoxWindow::OnResize(PixelSize new_size) noexcept
   comment_rect = rc;
 
   if (IsCard(settings)) {
-    /* name on top, the value fills the rest; no comment line */
-    title_rect.top += Layout::GetTextPadding() * 2;
+    /* name on top, the comment at the bottom, the value between */
+    const int padding = Layout::GetTextPadding() * 2;
+    title_rect.top += padding;
     title_rect.bottom = title_rect.top + look.card_title_font.GetHeight();
-    comment_rect.top = comment_rect.bottom;
+    comment_rect.bottom -= padding;
+    comment_rect.top = comment_rect.bottom -
+      int(look.card_title_font.GetHeight());
   } else {
     title_rect.bottom = rc.top + look.title_font.GetHeight();
     comment_rect.top = comment_rect.bottom - look.title_font.GetHeight();
