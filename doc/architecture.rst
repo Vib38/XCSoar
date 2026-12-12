@@ -737,8 +737,7 @@ child of the main window on the map.
   Per edge, the screen border where *Stretch InfoBox area* is on, and
   the safe edge where it is off.  A visible status bar clears the top
   stretch, because nothing can be drawn behind that bar.  Use it for
-  the InfoBoxes, the menu, and gauge positions that do not avoid the
-  InfoBoxes.  Positions that do avoid them, and a page that replaces
+  the InfoBoxes and gauge positions that do not avoid the InfoBoxes.  Positions that do avoid them, and a page that replaces
   the map, use the HUD rectangle below.
 
 ``MainWindow::GetAreaStackRect()``
@@ -755,7 +754,8 @@ child of the main window on the map.
   glide bar, the vario bar, the thermal profile, the GPS status, the
   flight mode icon, the gesture label, the page indicator, the pan
   elevation and coordinates, the overlay buttons (menu, QuickMenu,
-  zoom), status messages, and a widget that replaces the map.
+  zoom), the button menu, status messages, and a widget that replaces
+  the map.
   ``LayoutMapArea()`` then stores the same hole on the map as
   ``MapWindow::GetHudRect()``.  Draw map overlays with that function,
   not with the map's ``GetClientRect()``: the map is larger than the

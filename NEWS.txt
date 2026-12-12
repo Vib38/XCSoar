@@ -34,6 +34,8 @@ Version 7.47 - not yet released
     one
   - XCSoar Lite status messages: a dark rounded card over the map
     with bold white text
+  - XCSoar Lite button menu: the buttons sit on the map instead of
+    covering the InfoBoxes
   - XCSoar Lite does not show the thermal band on the map; the
     setting is removed and the Analysis dialogue still shows it
   - XCSoar Lite has only a light mode: the dark mode and InfoBox

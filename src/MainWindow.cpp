@@ -571,6 +571,11 @@ MainWindow::LayoutHudElements() noexcept
 
   if (popup != nullptr)
     popup->UpdateLayout(hud_rc);
+
+  /* the menu buttons sit on the map, above and beside the InfoBoxes
+     instead of covering them */
+  if (menu_bar != nullptr)
+    menu_bar->OnResize(hud_rc);
 }
 
 void
@@ -779,7 +784,7 @@ MainWindow::InitialiseConfigured()
     ? ib_layout.remaining
     : rc;
 
-  menu_bar = new MenuBar(*this, infobox_area_rc, look->dialog.button);
+  menu_bar = new MenuBar(*this, GetHudRect(), look->dialog.button);
 
   ReinitialiseLayout_vario(ib_layout);
   ReinitialiseLayoutTA(infobox_area_rc, ib_layout);
@@ -813,7 +818,7 @@ MainWindow::InitialiseConfigured()
 
   UpdateMapOverlayButtonLayout();
   if (menu_bar != nullptr)
-    menu_bar->OnResize(GetInfoBoxAreaRect());
+    menu_bar->OnResize(GetHudRect());
 }
 
 void
@@ -1055,7 +1060,7 @@ MainWindow::ReinitialiseLayout() noexcept
   UpdateMapOverlayButtonLayout();
 
   if (menu_bar != nullptr)
-    menu_bar->OnResize(infobox_area_rc);
+    menu_bar->OnResize(GetHudRect());
 
   if (map != nullptr)
     map->BringToBottom();
@@ -1420,10 +1425,9 @@ MainWindow::OnResize(PixelSize new_size) noexcept
 
   ReinitialiseLayout();
 
-  /* the overlay menu follows the InfoBox stretch edges; the
-     progress bar stays inside the safe area */
+  /* the overlay menu sits on the map, clear of the InfoBoxes */
   if (menu_bar != nullptr)
-    menu_bar->OnResize(GetInfoBoxAreaRect());
+    menu_bar->OnResize(GetHudRect());
 
   /* the banner's height may have changed with the new width */
   ReinitialiseDialogs();
@@ -2175,9 +2179,9 @@ MainWindow::ShowMenu(const Menu &menu, const Menu *overlay, bool full) noexcept
 {
   assert(menu_bar != nullptr);
 
-  /* place the buttons now, not only at resize: the InfoBox stretch
-     area may have changed since the MenuBar was created */
-  menu_bar->OnResize(GetInfoBoxAreaRect());
+  /* place the buttons now, not only at resize: the map area may
+     have changed since the MenuBar was created */
+  menu_bar->OnResize(GetHudRect());
   MenuGlue::Set(*menu_bar, menu, overlay, full);
   /* Menus overlay the page; opening them must not move its bottom area. */
   RaiseBottomBannerWidget();
