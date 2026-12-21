@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <initializer_list>
 #include <string_view>
 
@@ -26,6 +27,19 @@ static constexpr Color COLOR_SLATE = Color(0x0f, 0x17, 0x2a);
 
 /** the focus ring of the Lite charter */
 static constexpr Color COLOR_FOCUS_RING = Color(0x25, 0x63, 0xeb);
+
+/** the margin between a settings row's edge and its card */
+static unsigned
+GetCardInset() noexcept
+{
+  return Layout::Scale(3);
+}
+
+static unsigned
+GetCardRadius() noexcept
+{
+  return Layout::Scale(12);
+}
 
 namespace {
 
@@ -88,8 +102,28 @@ public:
     }
   }
 
+  void Circle(float x, float y, float r) noexcept {
+#ifdef ENABLE_OPENGL
+    constexpr unsigned N = 24;
+    for (unsigned i = 0; i < N; ++i) {
+      const float a0 = 2 * float(M_PI) * i / N;
+      const float a1 = 2 * float(M_PI) * (i + 1) / N;
+      Line(x + r * std::cos(a0), y + r * std::sin(a0),
+           x + r * std::cos(a1), y + r * std::sin(a1));
+    }
+#else
+    const auto c = At(x, y);
+    canvas.DrawCircle(PixelPoint(int(c.x), int(c.y)),
+                      std::max(unsigned(r * scale), 1u));
+#endif
+  }
+
   void Rectangle(float x1, float y1, float x2, float y2) noexcept {
     Polyline({{x1, y1}, {x2, y1}, {x2, y2}, {x1, y2}, {x1, y1}});
+  }
+
+  void Dot(float x, float y) noexcept {
+    Line(x, y, x, y);
   }
 };
 
@@ -117,10 +151,73 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
   case LiteIcon::NONE:
     break;
 
+  case LiteIcon::GO:
+    g.Line(5, 19, 19, 5);
+    g.Polyline({{9, 5}, {19, 5}, {19, 15}});
+    break;
+
+  case LiteIcon::LANDABLE:
+    /* a map pin */
+    g.Polyline({{12, 21.5}, {7.5, 16}, {5.3, 12}, {5, 10}, {5.6, 7},
+                {7.5, 4.5}, {12, 3}, {16.5, 4.5}, {18.4, 7}, {19, 10},
+                {18.7, 12}, {16.5, 16}, {12, 21.5}});
+    g.Circle(12, 10, 2.5);
+    break;
+
+  case LiteIcon::TASK:
+    g.Polyline({{4, 19}, {9, 7}, {15, 15}, {20, 6}});
+    break;
+
+  case LiteIcon::GLIDER:
+    /* seen from above: wing, fuselage, tail plane */
+    g.Line(1.5, 9, 22.5, 9);
+    g.Line(12, 4.5, 12, 20);
+    g.Line(8.5, 20, 15.5, 20);
+    break;
+
+  case LiteIcon::EYE:
+    g.Polyline({{2, 12}, {4.5, 9}, {8, 6.5}, {12, 5.5}, {16, 6.5},
+                {19.5, 9}, {22, 12}, {19.5, 15}, {16, 17.5}, {12, 18.5},
+                {8, 17.5}, {4.5, 15}, {2, 12}});
+    g.Circle(12, 12, 3);
+    break;
+
+  case LiteIcon::CHART:
+    g.Line(3, 20, 21, 20);
+    g.Polyline({{3, 16}, {8, 10}, {12, 13}, {17, 5}, {21, 8}});
+    break;
+
+  case LiteIcon::GEAR:
+    /* a wheel with eight teeth */
+    g.Circle(12, 12, 2.5);
+    g.Circle(12, 12, 6.5);
+    g.Line(12, 2.5, 12, 5.5);
+    g.Line(12, 18.5, 12, 21.5);
+    g.Line(2.5, 12, 5.5, 12);
+    g.Line(18.5, 12, 21.5, 12);
+    g.Line(5.3f, 5.3f, 7.4f, 7.4f);
+    g.Line(16.6f, 16.6f, 18.7f, 18.7f);
+    g.Line(5.3f, 18.7f, 7.4f, 16.6f);
+    g.Line(16.6f, 7.4f, 18.7f, 5.3f);
+    break;
+
+  case LiteIcon::INFO:
+    g.Circle(12, 12, 9);
+    g.Line(12, 11, 12, 17);
+    g.Dot(12, 7.5);
+    break;
+
   case LiteIcon::LOCK:
     g.Rectangle(5, 11, 19, 21);
     g.Polyline({{8, 11}, {8, 7}, {9.2f, 4.2f}, {12, 3}, {14.8f, 4.2f},
                 {16, 7}, {16, 11}});
+    break;
+
+  case LiteIcon::GRID:
+    g.Rectangle(3.5, 3.5, 10.5, 10.5);
+    g.Rectangle(13.5, 3.5, 20.5, 10.5);
+    g.Rectangle(3.5, 13.5, 10.5, 20.5);
+    g.Rectangle(13.5, 13.5, 20.5, 20.5);
     break;
 
   case LiteIcon::MENU:
@@ -129,12 +226,109 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Line(4, 17, 20, 17);
     break;
 
+  case LiteIcon::BACK:
+    g.Polyline({{15, 5}, {8, 12}, {15, 19}});
+    break;
+
+  case LiteIcon::CHEVRON:
+    g.Polyline({{9, 5}, {16, 12}, {9, 19}});
+    break;
+
   case LiteIcon::CHEVRON_UP:
     g.Polyline({{5, 15}, {12, 8}, {19, 15}});
     break;
 
   case LiteIcon::CHEVRON_DOWN:
     g.Polyline({{5, 9}, {12, 16}, {19, 9}});
+    break;
+
+  case LiteIcon::PLUS:
+    /* drawn, not typed: a glyph sits on the text baseline, below the
+       centre of the button */
+    g.Polyline({{12, 7}, {12, 17}});
+    g.Polyline({{7, 12}, {17, 12}});
+    break;
+
+  case LiteIcon::MINUS:
+    g.Polyline({{7, 12}, {17, 12}});
+    break;
+
+  case LiteIcon::CHECK:
+    g.Polyline({{5, 12.5f}, {10, 17.5f}, {19, 7}});
+    break;
+
+  case LiteIcon::CROSS:
+    g.Polyline({{6, 6}, {18, 18}});
+    g.Polyline({{18, 6}, {6, 18}});
+    break;
+
+  case LiteIcon::SHIFT:
+    g.Polyline({{12, 4}, {20, 12.5f}, {15.5f, 12.5f}, {15.5f, 19},
+                {8.5f, 19}, {8.5f, 12.5f}, {4, 12.5f}, {12, 4}});
+    break;
+
+  case LiteIcon::BACKSPACE:
+    g.Polyline({{9, 5}, {21, 5}, {21, 19}, {9, 19}, {2.5f, 12}, {9, 5}});
+    g.Line(12, 9, 18, 15);
+    g.Line(18, 9, 12, 15);
+    break;
+
+  case LiteIcon::SATELLITE:
+    /* a body between two solar panels, and its antenna */
+    g.Rectangle(9, 8, 15, 14);
+    g.Rectangle(2, 9, 7, 13);
+    g.Rectangle(17, 9, 22, 13);
+    g.Line(7, 11, 9, 11);
+    g.Line(15, 11, 17, 11);
+    g.Line(12, 14, 12, 17);
+    g.Polyline({{8.5f, 20.5f}, {12, 17}, {15.5f, 20.5f}});
+    break;
+
+  case LiteIcon::TRAFFIC:
+    g.Polyline({{12, 3}, {20, 19}, {4, 19}, {12, 3}});
+    break;
+
+  case LiteIcon::CLOUD:
+    g.Polyline({{7, 18}, {17, 18}, {19.8f, 16.8f}, {21, 14}, {19.8f, 11.2f},
+                {17, 10}, {15.2f, 6.7f}, {12, 5}, {8.2f, 5.8f}, {5.4f, 11.5f},
+                {3.9f, 12.5f}, {3.5f, 14.5f}, {4.5f, 16.9f}, {7, 18}});
+    break;
+
+  case LiteIcon::RULER:
+    g.Polyline({{3, 17}, {17, 3}, {21, 7}, {7, 21}, {3, 17}});
+    g.Line(7, 13, 9, 15);
+    g.Line(10, 10, 12, 12);
+    g.Line(13, 7, 15, 9);
+    break;
+
+  case LiteIcon::BELL:
+    g.Polyline({{6, 16}, {6, 11}, {7.8f, 6.8f}, {12, 5}, {16.2f, 6.8f},
+                {18, 11}, {18, 16}, {20, 18}, {4, 18}, {6, 16}});
+    g.Line(10, 21, 14, 21);
+    break;
+
+  case LiteIcon::SCREEN:
+    g.Rectangle(3, 4, 21, 17);
+    g.Line(8, 21, 16, 21);
+    break;
+
+  case LiteIcon::FOLDER:
+    g.Polyline({{3, 6}, {9, 6}, {11, 8}, {21, 8}, {21, 19}, {3, 19},
+                {3, 6}});
+    break;
+
+  case LiteIcon::PLUG:
+    g.Line(9, 2, 9, 8);
+    g.Line(15, 2, 15, 8);
+    g.Polyline({{6, 8}, {18, 8}, {18, 12}, {16.2f, 16.2f}, {12, 18},
+                {7.8f, 16.2f}, {6, 12}, {6, 8}});
+    g.Line(12, 18, 12, 22);
+    break;
+
+  case LiteIcon::UPLOAD:
+    g.Line(12, 15, 12, 4);
+    g.Polyline({{7, 9}, {12, 4}, {17, 9}});
+    g.Polyline({{4, 15}, {4, 20}, {20, 20}, {20, 15}});
     break;
   }
 
@@ -147,6 +341,14 @@ unsigned
 GetLiteTileInset() noexcept
 {
   return Layout::Scale(4);
+}
+
+unsigned
+GetLiteRowContentInset() noexcept
+{
+  /* clear of the rounded corners, like the prototype's cards */
+  return GetCardInset() +
+    std::max(3 * Layout::GetTextPadding(), GetCardRadius());
 }
 
 void
@@ -333,6 +535,9 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
       break;
     }
 
+    if (disabled && style != Style::SOFT)
+      background = COLOR_SEPARATOR;
+
     /* a blue ring around the focused tile, as in the prototype; a
        white edge sets the dark tile off the darkened map */
     unsigned ring_width = 0;
@@ -358,8 +563,10 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   }
 
   if (disabled) {
-    text = COLOR_GRAY;
-    icon_tint = COLOR_GRAY;
+    /* readable on the pale tile, but clearly not a button to touch */
+    text = icon_tint = HasColors() && !IsDithered()
+      ? COLOR_TEXT_SECONDARY
+      : COLOR_GRAY;
   }
 
   const unsigned padding = Layout::GetTextPadding();
@@ -414,5 +621,230 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
       ? x + int(text_width - canvas.CalcTextWidth(lines[i])) / 2
       : x;
     canvas.DrawText({line_x, y}, lines[i]);
+  }
+}
+
+/**
+ * Draw the switch of a settings row: a pill, teal when on, with a
+ * white knob at the "on" or "off" end.
+ */
+static void
+DrawSwitch(Canvas &canvas, PixelRect rc, bool on) noexcept
+{
+  const unsigned height = rc.GetHeight();
+  const unsigned knob_margin = std::max(height / 10, 1u);
+  const unsigned knob = height - 2 * knob_margin;
+
+  if (!HasColors() || IsDithered()) {
+    const Pen pen(Layout::ScalePenWidth(2), COLOR_BLACK);
+    const Brush brush(on ? COLOR_BLACK : COLOR_WHITE);
+    canvas.Select(pen);
+    canvas.Select(brush);
+    canvas.DrawRoundRectangle(rc, {height, height});
+  } else
+    FillLiteRoundRect(canvas, rc, height / 2,
+                      on ? COLOR_XCSOAR : Color(0x94, 0xa3, 0xb8));
+
+  const int left = on
+    ? rc.right - int(knob_margin + knob)
+    : rc.left + int(knob_margin);
+  const PixelRect knob_rc{left, rc.top + int(knob_margin),
+                          left + int(knob), rc.top + int(knob_margin + knob)};
+  if (!HasColors() || IsDithered()) {
+    const Pen pen(Layout::ScalePenWidth(2), COLOR_BLACK);
+    canvas.Select(pen);
+    canvas.SelectWhiteBrush();
+    canvas.DrawCircle(knob_rc.GetCenter(), knob / 2);
+  } else
+    FillLiteRoundRect(canvas, knob_rc, knob / 2, COLOR_WHITE);
+}
+
+void
+LiteRowRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
+                            ButtonState state) const noexcept
+{
+  LiteRow row;
+  content(row);
+
+  DrawLiteRow(canvas, rc, row, state, title_font, detail_font, value_font,
+              right_margin);
+}
+
+void
+DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
+            ButtonState state, const Font &title_font,
+            const Font &detail_font, const Font &value_font,
+            unsigned right_margin) noexcept
+{
+  const bool pressed = state == ButtonState::PRESSED;
+  const bool focused = state == ButtonState::FOCUSED;
+
+  PixelRect card = rc;
+  card.Grow(-int(GetCardInset()));
+  const unsigned radius = GetCardRadius();
+
+  if (!HasColors() || IsDithered()) {
+    const Pen outline(Layout::ScalePenWidth(focused ? 3 : 1), COLOR_BLACK);
+    const Brush brush(pressed ? COLOR_LIGHT_GRAY : COLOR_WHITE);
+    canvas.Select(outline);
+    canvas.Select(brush);
+    canvas.DrawRoundRectangle(card, {radius * 2, radius * 2});
+  } else {
+    if (focused) {
+      const unsigned ring_width = Layout::Scale(2);
+      PixelRect outer = card;
+      outer.Grow(int(ring_width));
+      FillLiteRoundRect(canvas, outer, radius + ring_width,
+                        COLOR_FOCUS_RING);
+    }
+
+    FillLiteRoundRect(canvas, card, radius,
+                      pressed ? COLOR_SEPARATOR : COLOR_WHITE);
+  }
+
+  const int padding = Layout::GetTextPadding();
+  const int inset = int(GetLiteRowContentInset() - GetCardInset());
+  PixelRect content_rc = card;
+  content_rc.left += inset;
+  content_rc.right -= inset + int(right_margin);
+
+  /* the trailing element */
+  const int cy = card.GetCenter().y;
+  switch (row.trailing) {
+  case LiteRow::Trailing::NONE:
+    break;
+
+  case LiteRow::Trailing::SWITCH_OFF:
+  case LiteRow::Trailing::SWITCH_ON: {
+    /* the prototype's 56 x 32 switch on a 64 high card */
+    const unsigned height = std::max(card.GetHeight() / 2, 1u);
+    const unsigned width = height * 7 / 4;
+    const PixelRect switch_rc{content_rc.right - int(width),
+                              cy - int(height) / 2,
+                              content_rc.right, cy + int(height) / 2};
+    DrawSwitch(canvas, switch_rc,
+               row.trailing == LiteRow::Trailing::SWITCH_ON);
+    content_rc.right = switch_rc.left - 2 * padding;
+    break;
+  }
+
+  case LiteRow::Trailing::CHEVRON: {
+    const unsigned size = title_font.GetHeight();
+    DrawLiteIcon(canvas, LiteIcon::CHEVRON,
+                 {content_rc.right - int(size) / 2, cy}, size,
+                 HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+    content_rc.right -= int(size) + 2 * padding;
+    break;
+  }
+
+  case LiteRow::Trailing::CHECK: {
+    const unsigned size = title_font.GetHeight() * 3 / 2;
+    DrawLiteIcon(canvas, LiteIcon::CHECK,
+                 {content_rc.right - int(size) / 2, cy}, size,
+                 HasColors() && !IsDithered() ? COLOR_XCSOAR : COLOR_BLACK);
+    content_rc.right -= int(size) + 2 * padding;
+    break;
+  }
+  }
+
+  /* the short text on the right */
+  if (!row.right.empty()) {
+    canvas.Select(title_font);
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(row.disabled
+                        ? COLOR_GRAY
+                        : (HasColors() ? COLOR_TEXT : COLOR_BLACK));
+    const int width = canvas.CalcTextWidth(row.right);
+    canvas.DrawText({content_rc.right - width,
+                     cy - int(title_font.GetHeight()) / 2},
+                    row.right);
+    content_rc.right -= width + 2 * padding;
+  }
+
+  /* the icon in its tinted square */
+  if (row.icon != LiteIcon::NONE) {
+    const unsigned box = card.GetHeight() * 5 / 8;
+    const PixelRect box_rc{content_rc.left, cy - int(box) / 2,
+                           content_rc.left + int(box), cy + int(box) / 2};
+    const bool colours = HasColors() && !IsDithered();
+    if (colours)
+      FillLiteRoundRect(canvas, box_rc, box / 3, row.icon_background);
+    DrawLiteIcon(canvas, row.icon, box_rc.GetCenter(), box * 3 / 5,
+                 colours ? row.icon_color : COLOR_BLACK);
+    content_rc.left = box_rc.right + inset * 3 / 4;
+  }
+
+  const bool has_value = !row.value.empty();
+
+  /* a value row: a small label above a large value */
+  const Font &label_font = has_value ? detail_font : title_font;
+  const Font &second_font = has_value ? value_font : detail_font;
+  const bool has_second = has_value || !row.detail.empty();
+  const int text_height = int(label_font.GetHeight()) +
+    (has_second ? int(second_font.GetHeight()) : 0);
+  int y = cy - text_height / 2;
+
+  canvas.SetBackgroundTransparent();
+  canvas.Select(label_font);
+  const Color text_color = row.disabled
+    ? COLOR_GRAY
+    : (HasColors() ? COLOR_TEXT : COLOR_BLACK);
+  const Color secondary_color = row.disabled
+    ? COLOR_GRAY
+    : (HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+  canvas.SetTextColor(has_value ? secondary_color : text_color);
+  canvas.DrawClippedText({content_rc.left, y}, content_rc, row.title);
+
+  /* red for a value out of limits (the detail says why in words) */
+  const Color warning_color = HasColors() && !IsDithered()
+    ? Color(0xdc, 0x26, 0x26)
+    : COLOR_BLACK;
+  const Color detail_color = row.warning ? warning_color : secondary_color;
+
+  if (has_value && !row.detail.empty()) {
+    /* the detail goes right of the label, the value below */
+    const int title_width = canvas.CalcTextWidth(row.title);
+    PixelRect detail_rc = content_rc;
+    detail_rc.left += title_width + 2 * padding;
+    canvas.SetTextColor(detail_color);
+    canvas.DrawClippedText({detail_rc.left, y}, detail_rc, row.detail);
+  }
+
+  y += int(label_font.GetHeight());
+
+  if (!has_second)
+    return;
+
+  if (!has_value) {
+    canvas.Select(detail_font);
+    canvas.SetTextColor(detail_color);
+    canvas.DrawClippedText({content_rc.left, y}, content_rc, row.detail);
+    return;
+  }
+
+  /* the number large, the unit after the last space small, sitting on
+     the same line */
+  const std::string_view value = row.value.c_str();
+  const auto space = value.rfind(' ');
+  const std::string_view number = space == value.npos
+    ? value
+    : value.substr(0, space);
+
+  canvas.Select(value_font);
+  canvas.SetTextColor(row.warning ? warning_color : text_color);
+  StaticString<32> number_buffer;
+  number_buffer.assign(number);
+  canvas.DrawClippedText({content_rc.left, y}, content_rc, number_buffer);
+
+  if (space != value.npos) {
+    const int number_width = canvas.CalcTextWidth(number_buffer);
+    PixelRect unit_rc = content_rc;
+    unit_rc.left += number_width + padding;
+    const int unit_y = y + int(value_font.GetHeight()) -
+      int(detail_font.GetHeight()) - int(value_font.GetHeight()) / 8;
+    canvas.Select(detail_font);
+    canvas.SetTextColor(row.warning ? warning_color : secondary_color);
+    canvas.DrawClippedText({unit_rc.left, unit_y}, unit_rc,
+                           value.data() + space + 1);
   }
 }

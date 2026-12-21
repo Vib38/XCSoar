@@ -65,6 +65,8 @@ InfoBoxSettings::SetDefaults() noexcept
 
   geometry = Geometry::SPLIT_8;
 
+  large_values = false;
+
   use_colors = true;
   theme = Theme::FOLLOW_GLOBAL;
   border_style = BorderStyle::CARD;

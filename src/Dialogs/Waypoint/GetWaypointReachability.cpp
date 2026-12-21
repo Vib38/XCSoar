@@ -8,6 +8,7 @@
 #include "BackendComponents.hpp"
 #include "Components.hpp"
 #include "Interface.hpp"
+#include "Engine/GlideSolvers/GlideResult.hpp"
 
 WaypointReach
 GetWaypointReach(const Waypoint &waypoint) noexcept
@@ -27,4 +28,19 @@ GetWaypointReach(const Waypoint &waypoint) noexcept
                                 CommonInterface::Basic(),
                                 CommonInterface::Calculated(),
                                 settings.polar, settings.task);
+}
+
+double
+GetAlternateArrivalHeight(const GlideResult &solution,
+                          const WaypointReach &reach) noexcept
+{
+  if (reach.result.terrain_valid == ReachResult::Validity::VALID)
+    return reach.result.terrain;
+
+  if (reach.reachability != WaypointReachability::INVALID)
+    return reach.result.direct;
+
+  return solution.SelectAltitudeDifference(CommonInterface::
+                                           GetComputerSettings()
+                                           .task.glide);
 }

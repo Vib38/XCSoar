@@ -153,6 +153,11 @@ struct InfoBoxSettings {
  */
   unsigned scale_title_font;
 
+  /**
+   * Larger values in card InfoBoxes.
+   */
+  bool large_values;
+
   bool use_colors;
 
   enum class Theme : uint8_t {

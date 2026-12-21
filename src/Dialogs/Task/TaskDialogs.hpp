@@ -6,10 +6,12 @@
 #include "InfoBoxes/Content/Alternate.hpp"
 #include "Engine/Waypoint/Ptr.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 
 class OrderedTask;
+enum class TaskPointFactoryType : uint8_t;
 class Waypoints;
 
 /**
@@ -57,6 +59,15 @@ dlgTaskPointShowModal(OrderedTask &task, const unsigned index);
  */
 bool
 dlgTaskPointType(OrderedTask &task, unsigned index);
+
+/**
+ * Change the type of a task point, e.g. from a cylinder to a sector.
+ *
+ * @return true if the task was modified
+ */
+bool
+SetTaskPointType(OrderedTask &task, unsigned index,
+                 TaskPointFactoryType type) noexcept;
 
 bool
 dlgTaskOptionalStarts(Waypoints &waypoints, OrderedTask &task);

@@ -14,7 +14,7 @@
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "ui/event/KeyCode.hpp"
-#include "Dialogs/dlgInfoBoxAccess.hpp"
+#include "Dialogs/LitePages.hpp"
 #include "InfoBoxes/InfoBoxManager.hpp"
 #include "InfoBoxes/InfoBoxArrange.hpp"
 #include "InfoBoxes/InfoBoxLayout.hpp"
@@ -145,6 +145,10 @@ InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
   if (data.comment.empty())
     return;
 
+  /* "2,4 m/s" in French, like the value */
+  auto comment = data.comment;
+  UseLanguageDecimalSeparator(comment.buffer());
+
   canvas.SetTextColor(look.GetCommentColor(data.comment_color));
   canvas.Select(look.card_title_font);
 
@@ -154,10 +158,10 @@ InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
   PixelRect text_rect = comment_rect;
   text_rect.left += padding;
   text_rect.right -= padding;
-  const int width = canvas.CalcTextWidth(data.comment);
+  const int width = canvas.CalcTextWidth(comment);
   const int x = std::max(text_rect.left,
                          text_rect.GetCenter().x - width / 2);
-  canvas.DrawClippedText({x, text_rect.top}, text_rect, data.comment);
+  canvas.DrawClippedText({x, text_rect.top}, text_rect, comment);
 }
 
 void
@@ -396,7 +400,7 @@ InfoBoxWindow::ShowDialog()
   force_draw_selector = true;
   Invalidate();
 
-  dlgInfoBoxAccessShowModeless(id, GetDialogContent());
+  const bool details = ShowLiteInfoBoxPage(id, GetDialogContent());
 
   /* Layout may be reinitialised while the modal dialog runs (e.g. window
      resize), which destroys and recreates InfoBox windows. */
@@ -407,15 +411,21 @@ InfoBoxWindow::ShowDialog()
   Invalidate();
 
   FocusParent();
+
+  if (details && content != nullptr)
+    content->HandleClick();
 }
 
 void
 InfoBoxWindow::Activate() noexcept
 {
-  if (content != nullptr && content->HandleClick())
+  /* the page of a waypoint InfoBox has a link to its details */
+  if (content != nullptr &&
+      !IsLiteWaypointInfoBox(InfoBoxManager::GetCurrentPanel().contents[id]) &&
+      content->HandleClick())
     return;
 
-  if (GetDialogContent() != nullptr)
+  if (content != nullptr)
     ShowDialog();
 }
 

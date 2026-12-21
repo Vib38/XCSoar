@@ -440,8 +440,8 @@ MapItemListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
         dialog_look.dark_mode, canvas.GetTextColor()));
   } else if (ack_day)
     canvas.SetTextColor(COLOR_GRAY);
-  else
-    canvas.SetTextColor(dialog_look.list.text_color);
+  /* else: keep the colour ListControl has chosen, which is white on
+     the selected row */
 
   PixelRect draw_rc = rc;
   PixelRect status_rc{};

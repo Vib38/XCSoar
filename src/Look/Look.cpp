@@ -72,6 +72,7 @@ Look::InitialiseConfigured(const UISettings &settings,
   thermal_band.Initialise(dark_mode,
                           cross_section.sky_color);
   trace_history.Initialise(dark_mode);
+  info_box.large_values = settings.info_boxes.large_values;
   info_box.Initialise(infobox_dark_mode, settings.info_boxes.use_colors,
                       infobox_width,
                       settings.info_boxes.scale_title_font);

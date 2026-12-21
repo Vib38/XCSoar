@@ -13829,7 +13829,7 @@ msgstr "Tous les réglages"
 #, no-c-format
 msgctxt "Lite menu"
 msgid "The full configuration of XCSoar"
-msgstr "La configuration complète de XCSoar"
+msgstr "Configuration complète"
 
 #, no-c-format
 msgctxt "Lite menu"
@@ -13980,3 +13980,78 @@ msgstr "Appareil %c"
 msgctxt "Lite menu"
 msgid "Tones, dead band, mode"
 msgstr "Tonalités, zone morte, mode"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Screen"
+msgstr "Écran"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Large values"
+msgstr "Grands chiffres"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Normal values"
+msgstr "Taille normale"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Every function of XCSoar, by theme"
+msgstr "Classées par thème"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Size of the values"
+msgstr "Taille des chiffres"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Normal"
+msgstr "Normale"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Large"
+msgstr "Grande"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Orientation and brightness"
+msgstr "Orientation, luminosité"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Which values each flight phase shows"
+msgstr "Selon la phase de vol"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Choose an InfoBox"
+msgstr "Choisir une InfoBox"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "All InfoBoxes"
+msgstr "Toutes les InfoBox"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "The full list, by theme"
+msgstr "La liste complète, par thème"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "This box"
+msgstr "Cette case"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "Replace this InfoBox"
+msgstr "Remplacer l'InfoBox"
+
+#, no-c-format
+msgctxt "Lite menu"
+msgid "More options"
+msgstr "Plus d'options"
