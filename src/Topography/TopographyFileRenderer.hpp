@@ -75,6 +75,9 @@ public:
    */
   void Paint(Canvas &canvas, const WindowProjection &projection) noexcept;
 
+  /** Is this a layer of lakes or rivers? */
+  bool IsWater() const noexcept;
+
   /**
    * Paints a topography label if the space is available in the LabelBlock
    * @param canvas The canvas to paint on

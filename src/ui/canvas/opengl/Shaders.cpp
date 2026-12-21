@@ -439,6 +439,13 @@ static constexpr char hillshade_fragment_shader[] =
           float n0 = p22 / span;
           float n1 = p32 / span;
           float n2 = height_slope_factor;
+          /* Only the direction matters.  Without this, the squares
+             and products below exceed the mediump range (65504) when
+             zoomed out, and the slopes turn into black noise. */
+          float n_max = max(max(abs(n0), abs(n1)), max(n2, 1.0));
+          n0 /= n_max;
+          n1 /= n_max;
+          n2 /= n_max;
           float mag = sqrt(n0 * n0 + n1 * n1 + n2 * n2);
           float num = n2 * sun.z + n0 * sun.x + n1 * sun.y;
           float sval = mag > 0.0 ? float(int(num / mag)) : 0.0;

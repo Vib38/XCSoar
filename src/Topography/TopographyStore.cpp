@@ -12,9 +12,56 @@
 #include "Compatibility/path.h"
 #include "LogFile.hpp"
 
+#include <algorithm>
 #include <cstdint>
+#include <string_view>
 
 #include <windef.h> // for MAX_PATH
+
+/**
+ * The colours of XCSoar Lite for the layers of the official map files
+ * (mapgen): pale roads and soft water on the pale relief, instead of the
+ * yellow, pink and orange in the files.  Other layers keep the look
+ * their file asks for.
+ */
+struct LiteTopographyStyle {
+  std::string_view name;
+  BGRA8Color color;
+  unsigned pen_width;
+
+  /** show the names from this map scale on, or 0 for the file's value */
+  double label_range;
+};
+
+static constexpr LiteTopographyStyle lite_topography_styles[] = {
+  { "city_area", {0xd6, 0xcd, 0xbe, 0x70}, 1, 0 },
+  { "water_area", {0x60, 0xa0, 0xd6}, 1, 0 },
+  { "water_line", {0x60, 0xa0, 0xd6}, 1, 0 },
+  { "roadbig_line", {0xff, 0xff, 0xff}, 3, 0 },
+  { "roadmedium_line", {0xfa, 0xfa, 0xfa}, 2, 0 },
+  { "roadsmall_line", {0xf1, 0xec, 0xe2}, 1, 0 },
+  { "railway_line", {0x94, 0xa3, 0xb8}, 1, 0 },
+  { "city_point", {0x47, 0x55, 0x69}, 1, 50000 },
+  { "town_point", {0x47, 0x55, 0x69}, 1, 25000 },
+  { "airstrip_area", {0xcb, 0xd5, 0xe1}, 1, 0 },
+};
+
+static void
+ApplyLiteStyle(TopographyIndexEntry &entry) noexcept
+{
+  for (const auto &style : lite_topography_styles) {
+    if (entry.name != style.name)
+      continue;
+
+    entry.color = style.color;
+    entry.pen_width = style.pen_width;
+    if (style.label_range > 0) {
+      entry.label_range = std::max(entry.label_range, style.label_range);
+      entry.shape_range = std::max(entry.shape_range, style.label_range);
+    }
+    break;
+  }
+}
 
 TopographyStore::TopographyStore() noexcept {}
 TopographyStore::~TopographyStore() noexcept = default;
@@ -89,9 +136,11 @@ TopographyStore::Load(NLineReader &reader,
   while (char *line = reader.ReadLine()) {
     // .tpl Line format: filename,range,icon,field,r,g,b,pen_width,label_range,important_range,alpha
 
-    const auto entry = ParseTopographyIndexLine(line);
+    auto entry = ParseTopographyIndexLine(line);
     if (!entry)
       continue;
+
+    ApplyLiteStyle(*entry);
 
     // Extract filename and append it to the shape_filename buffer
     memcpy(shape_filename_end, entry->name.data(), entry->name.size());

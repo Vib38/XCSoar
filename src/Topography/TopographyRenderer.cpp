@@ -30,6 +30,12 @@ TopographyRenderer::DrawLabels(Canvas &canvas,
                                const WindowProjection &projection,
                                LabelBlock &label_block) noexcept
 {
+  /* towns first: they matter more to the pilot than rivers */
   for (auto &i : files)
-    i.PaintLabels(canvas, projection, label_block);
+    if (!i.IsWater())
+      i.PaintLabels(canvas, projection, label_block);
+
+  for (auto &i : files)
+    if (i.IsWater())
+      i.PaintLabels(canvas, projection, label_block);
 }

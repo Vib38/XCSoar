@@ -14,6 +14,7 @@
 #include "ui/canvas/Features.hpp"
 #include "Screen/Layout.hpp"
 #include "shapelib/mapserver.h"
+#include "util/StringCompare.hxx"
 #include "util/AllocatedArray.hxx"
 #include "Geo/GeoClip.hpp"
 #include "Geo/FAISphere.hpp"
@@ -347,6 +348,16 @@ TopographyFileRenderer::Paint(Canvas &canvas,
 #endif
 }
 
+/** a darker tone of the water colour, for the names of lakes and rivers */
+static constexpr Color COLOR_WATER_TEXT{0x2f, 0x6f, 0xa8};
+
+bool
+TopographyFileRenderer::IsWater() const noexcept
+{
+  const auto &color = file.GetColor();
+  return color.Blue() > color.Red() + 0x40;
+}
+
 void
 TopographyFileRenderer::PaintLabels(Canvas &canvas,
                                     const WindowProjection &projection,
@@ -383,6 +394,11 @@ TopographyFileRenderer::PaintLabels(Canvas &canvas,
     // Skip shapes without a label
     const char *label = shape.GetLabel();
     assert(label != nullptr);
+
+    /* official map files contain many lakes and rivers without a name;
+       don't let them reserve space and hide the name of a town */
+    if (StringIsEmpty(label))
+      continue;
 
     const auto lines = shape.GetLines();
     const auto *points = shape.GetPoints();
@@ -424,7 +440,9 @@ TopographyFileRenderer::PaintLabels(Canvas &canvas,
         continue;
 
       RenderShadowedText(canvas, label, {minx, miny}, false,
-                         HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+                         !HasColors() ? COLOR_BLACK
+                         : (IsWater() ? COLOR_WATER_TEXT
+                            : COLOR_TEXT_SECONDARY));
     }
   }
 }
