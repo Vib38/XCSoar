@@ -12,6 +12,8 @@
 #include "Task/Visitors/TaskPointVisitor.hpp"
 #include "Engine/Util/Gradient.hpp"
 #include "Engine/Waypoint/Waypoint.hpp"
+#include "Waypoint/FieldDifficulty.hpp"
+#include "Language/Language.hpp"
 #include "Engine/Waypoint/Waypoints.hpp"
 #include "Engine/GlideSolvers/GlideState.hpp"
 #include "Engine/GlideSolvers/GlideResult.hpp"
@@ -112,6 +114,16 @@ FormatMapName(char *buffer, size_t buffer_size,
 {
   std::string_view name = waypoint.name;
   const std::string_view code = waypoint.shortname;
+
+  /* the page number of the "Guide des aires de sécurité": "#40 LFNC
+     St Crepin", "423 Prunieres" */
+  if (const auto digits = name.starts_with('#') ? 1 : 0;
+      waypoint.IsLandable()) {
+    const auto end = name.find_first_not_of("0123456789", digits);
+    if (end != name.npos && end > std::size_t(digits) &&
+        name[end] == ' ' && end + 1 < name.size())
+      name.remove_prefix(end + 1);
+  }
   if (!code.empty() && name.size() > code.size() + 1 &&
       name.starts_with(code)) {
     const auto rest = name.substr(code.size());
@@ -126,6 +138,14 @@ FormatMapName(char *buffer, size_t buffer_size,
     name.remove_suffix(code.size());
     while (!name.empty() && name.back() == ' ')
       name.remove_suffix(1);
+  }
+
+  /* the code of a French microlight field: "Seyne LF0430" */
+  if (name.size() > 8) {
+    const auto tail = name.substr(name.size() - 7);
+    if (tail.starts_with(" LF") &&
+        tail.find_first_not_of("0123456789", 3) == tail.npos)
+      name.remove_suffix(7);
   }
 
   const std::size_t max_length = waypoint.IsAirport() ? 24 : 18;
@@ -248,7 +268,7 @@ protected:
                    const Waypoint &way_point,
                    WaypointReachability reachable,
                    const ReachResult &reach) const noexcept {
-    FormatTitle(buffer, buffer_size - 20, way_point);
+    FormatTitle(buffer, buffer_size - 40, way_point);
 
     if (!way_point.IsLandable() && !way_point.flags.watched)
       return;
@@ -321,7 +341,17 @@ protected:
       return;
     }
 
-    StringFormatUnsafe(buffer + length, "%+d %s", uah_glide, altitude_unit);
+    length += StringFormatUnsafe(buffer + length, "%+d %s", uah_glide,
+                                 altitude_unit);
+
+    /* a beginner must not take such a field for an easy one, only
+       because it is within reach */
+    const auto difficulty = GetFieldDifficulty(way_point);
+    if (difficulty != FieldDifficulty::NONE)
+      snprintf(buffer + length, buffer_size - length, "%c%s",
+               LABEL_SEPARATOR,
+               difficulty == FieldDifficulty::VERY_DIFFICULT
+               ? _("very difficult") : _("difficult"));
   }
 
   void DrawWaypoint(const VisibleWaypoint &vwp) noexcept {
@@ -380,7 +410,7 @@ protected:
       text_mode.move_in_view = true;
     }
 
-    char buffer[NAME_SIZE+1];
+    char buffer[2 * NAME_SIZE + 1];
     FormatLabel(buffer, ARRAY_SIZE(buffer),
                 way_point, vwp.reachable, vwp.reach);
 
@@ -519,7 +549,11 @@ DrawArrivalTag(Canvas &canvas, std::string_view text, PixelPoint p,
 {
   const auto split = text.find(LABEL_SEPARATOR);
   const std::string_view name = text.substr(0, split);
-  const std::string_view height = text.substr(split + 1);
+  const std::string_view rest = text.substr(split + 1);
+  const auto split2 = rest.find(LABEL_SEPARATOR);
+  const std::string_view height = rest.substr(0, split2);
+  const std::string_view warning = split2 != rest.npos
+    ? rest.substr(split2 + 1) : std::string_view{};
 
   const int padding = Layout::Scale(4);
   const int gap = Layout::Scale(4);
@@ -527,8 +561,11 @@ DrawArrivalTag(Canvas &canvas, std::string_view text, PixelPoint p,
   const PixelSize name_size = canvas.CalcTextSize(name);
   const PixelSize height_size = canvas.CalcTextSize(height);
 
+  const PixelSize warning_size = warning.empty()
+    ? PixelSize{0, 0} : canvas.CalcTextSize(warning);
+
   const int width = 2 * padding + int(name_size.width + height_size.width) +
-    gap;
+    gap + (warning.empty() ? 0 : gap + int(warning_size.width));
   const int tag_height = int(name_size.height) + padding / 2;
 
   /* where there is room: right or left of the symbol, else below or
@@ -555,6 +592,13 @@ DrawArrivalTag(Canvas &canvas, std::string_view text, PixelPoint p,
   bool found = false;
   for (const auto &candidate : candidates) {
     rc = {candidate, PixelSize{width, tag_height}};
+
+    /* below or above the symbol, a long tag may slide sideways to stay
+       on the screen */
+    if (rc.top >= p.y || rc.bottom <= p.y)
+      rc.Offset(std::max(0, -rc.left) -
+                std::max(0, rc.right - right_limit), 0);
+
     if (rc.left >= 0 && rc.right <= right_limit &&
         label_block.check(rc)) {
       found = true;
@@ -579,8 +623,14 @@ DrawArrivalTag(Canvas &canvas, std::string_view text, PixelPoint p,
   canvas.SetTextColor(HasColors() ? COLOR_TEXT : COLOR_BLACK);
   canvas.DrawText({rc.left + padding, y}, name);
   canvas.SetTextColor(HasColors() ? Color(0x15, 0x80, 0x3d) : COLOR_BLACK);
-  canvas.DrawText({rc.left + padding + int(name_size.width) + gap, y},
-                  height);
+  int x = rc.left + padding + int(name_size.width) + gap;
+  canvas.DrawText({x, y}, height);
+
+  if (!warning.empty()) {
+    x += int(height_size.width) + gap;
+    canvas.SetTextColor(HasColors() ? Color(0xb9, 0x1c, 0x1c) : COLOR_BLACK);
+    canvas.DrawText({x, y}, warning);
+  }
 }
 
 static void

@@ -9,6 +9,7 @@
 #include "Screen/Layout.hpp"
 #include "WaypointRendererSettings.hpp"
 #include "Engine/Waypoint/Waypoint.hpp"
+#include "Waypoint/FieldDifficulty.hpp"
 #include "util/Macros.hpp"
 
 #include <algorithm>
@@ -176,6 +177,20 @@ DrawLiteLandable(Canvas &canvas, const Waypoint &waypoint, PixelPoint point,
     DrawLandableRunway(canvas, point,
                        waypoint.runway.GetDirection() - screen_rotation,
                        radius * 0.52, radius * 0.34);
+  }
+
+  /* the colour code of the "Guide des aires de sécurité": a red or a
+     black mark at the corner */
+  const auto difficulty = GetFieldDifficulty(waypoint);
+  if (difficulty != FieldDifficulty::NONE) {
+    const int offset = iround(radius * 0.85);
+    const PixelPoint c{point.x + offset, point.y - offset};
+    canvas.SelectNullPen();
+    canvas.Select(Brush(COLOR_WHITE));
+    canvas.DrawCircle(c, std::max(iround(radius * 0.55), 2));
+    canvas.Select(Brush(difficulty == FieldDifficulty::VERY_DIFFICULT
+                        ? COLOR_BLACK : Color(0xdc, 0x26, 0x26)));
+    canvas.DrawCircle(c, std::max(iround(radius * 0.4), 1));
   }
 }
 

@@ -72,6 +72,16 @@ static AirspaceWorkspace airspace_workspace;
 
 static constexpr float PADDING_MITER_LIMIT = 4;
 
+/** Translucent enough to read the relief and the names below. */
+static constexpr uint8_t LITE_PADDING_ALPHA = 60;
+static constexpr uint8_t LITE_INTERIOR_ALPHA = 36;
+
+/**
+ * An airspace whose floor or ceiling is farther away than this [m] is
+ * only a thin line on the map.
+ */
+static constexpr double LITE_ALTITUDE_MARGIN = 500;
+
 /**
  * Build a wide closed line with miter joins and bounded bevel joins as
  * independent triangles.
@@ -444,14 +454,14 @@ private:
       } else {
         // draw a ring inside the circle
         Color color = class_look.fill_color;
-        Pen pen_donut(look.thick_pen.GetWidth() / 2, color.WithAlpha(90));
+        Pen pen_donut(look.thick_pen.GetWidth() / 2, color.WithAlpha(LITE_PADDING_ALPHA));
         canvas.SelectHollowBrush();
         canvas.Select(pen_donut);
         canvas.DrawCircle(screen_center,
                           screen_radius - look.thick_pen.GetWidth() / 4);
 
         if (WantsClearedBoundaryPadding(airspace, false)) {
-          canvas.Select(Brush(color.WithAlpha(90)));
+          canvas.Select(Brush(color.WithAlpha(LITE_PADDING_ALPHA)));
           canvas.SelectNullPen();
           SelectClearedRingPadding();
           canvas.DrawCircle(screen_center, screen_radius);
@@ -533,6 +543,39 @@ private:
   }
 
 public:
+  /** Is the airspace relevant at the current altitude? */
+  bool IsNear(const AbstractAirspace &airspace) const noexcept {
+    return warning_manager.IsNearAltitude(airspace, LITE_ALTITUDE_MARGIN) ||
+      warning_manager.HasWarning(airspace) ||
+      warning_manager.IsInside(airspace);
+  }
+
+  /** Only a thin line for an airspace far above or below. */
+  void VisitFar(const AbstractAirspace &airspace) {
+    const auto type_or_class = airspace.GetTypeOrClass();
+    const AirspaceClass as_type_or_class =
+      settings.classes[type_or_class].display
+      ? type_or_class : airspace.GetClass();
+
+    const GLEnable<GL_BLEND> blend;
+    canvas.Select(look.classes[as_type_or_class].far_pen);
+    canvas.SelectHollowBrush();
+
+    switch (airspace.GetShape()) {
+    case AbstractAirspace::Shape::CIRCLE: {
+      const auto &circle = (const AirspaceCircle &)airspace;
+      canvas.DrawCircle(projection.GeoToScreen(circle.GetReferenceLocation()),
+                        projection.GeoToScreenDistance(circle.GetRadius()));
+      break;
+    }
+
+    case AbstractAirspace::Shape::POLYGON:
+      if (PreparePolygon(((const AirspacePolygon &)airspace).GetPoints()))
+        DrawPrepared();
+      break;
+    }
+  }
+
   void Visit(const AbstractAirspace &airspace) {
     switch (airspace.GetShape()) {
     case AbstractAirspace::Shape::CIRCLE:
@@ -706,7 +749,7 @@ private:
       glStencilFunc(GL_EQUAL, 0, OUTLINE_STENCIL | CLEARANCE_STENCIL);
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
 
-    canvas.Select(Brush(class_look.fill_color.WithAlpha(90)));
+    canvas.Select(Brush(class_look.fill_color.WithAlpha(LITE_PADDING_ALPHA)));
     canvas.SelectNullPen();
   }
 
@@ -976,7 +1019,13 @@ AirspaceRenderer::DrawInternal(Canvas &canvas,
 
     for (const auto &i : range) {
       const AbstractAirspace &airspace = i.GetAirspace();
-      if (visible(airspace))
+      if (visible(airspace) && !renderer.IsNear(airspace))
+        renderer.VisitFar(airspace);
+    }
+
+    for (const auto &i : range) {
+      const AbstractAirspace &airspace = i.GetAirspace();
+      if (visible(airspace) && renderer.IsNear(airspace))
         renderer.Visit(airspace);
     }
   }

@@ -14055,3 +14055,11 @@ msgstr "Remplacer l'InfoBox"
 msgctxt "Lite menu"
 msgid "More options"
 msgstr "Plus d'options"
+
+#: src/Renderer/WaypointRenderer.cpp
+msgid "very difficult"
+msgstr "très difficile"
+
+#: src/Renderer/WaypointRenderer.cpp
+msgid "difficult"
+msgstr "difficile"

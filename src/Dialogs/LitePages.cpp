@@ -14,6 +14,7 @@
 #include "Waypoint/WaypointListBuilder.hpp"
 #include "Engine/Task/TaskManager.hpp"
 #include "Engine/Task/Unordered/AlternateList.hpp"
+#include "Waypoint/FieldDifficulty.hpp"
 #include "Engine/Waypoint/Waypoint.hpp"
 #include "Engine/Waypoint/Waypoints.hpp"
 #include "Formatter/AngleFormatter.hpp"
@@ -1591,7 +1592,7 @@ SetLiteFieldIcon(LiteRow &row, bool reachable) noexcept
 }
 
 /**
- * "Airfield" or "Field", and the runway length where it is known.
+ * "Airfield" or "Field", how hard it is, and the runway length where it is known.
  */
 static void
 FormatLiteFieldType(StaticString<64> &buffer,
@@ -1601,11 +1602,41 @@ FormatLiteFieldType(StaticString<64> &buffer,
     ? C_("Lite menu", "Airfield")
     : C_("Lite menu", "Field");
 
+  const auto difficulty = GetFieldDifficulty(waypoint);
+  if (difficulty != FieldDifficulty::NONE) {
+    buffer.append(" \xc2\xb7 ");
+    buffer.append(difficulty == FieldDifficulty::VERY_DIFFICULT
+                  ? _("very difficult") : _("difficult"));
+  }
+
   if (waypoint.runway.IsLengthDefined()) {
     char length[32];
     FormatSmallUserDistance(length, waypoint.runway.GetLength());
     buffer.append(" \xc2\xb7 ");
     buffer.append(length);
+  }
+}
+
+/**
+ * The same for the rows of a list: the difficulty matters more than
+ * the rest, and there is no room for both.
+ */
+static void
+FormatLiteFieldRowType(StaticString<64> &buffer,
+                       const Waypoint &waypoint) noexcept
+{
+  switch (GetFieldDifficulty(waypoint)) {
+  case FieldDifficulty::NONE:
+    FormatLiteFieldType(buffer, waypoint);
+    break;
+
+  case FieldDifficulty::DIFFICULT:
+    buffer = _("difficult");
+    break;
+
+  case FieldDifficulty::VERY_DIFFICULT:
+    buffer = _("very difficult");
+    break;
   }
 }
 
@@ -1728,7 +1759,7 @@ ShowLiteLandablesPage() noexcept
       row.title.SetUTF8(field.waypoint->name.c_str());
 
       StaticString<64> type;
-      FormatLiteFieldType(type, *field.waypoint);
+      FormatLiteFieldRowType(type, *field.waypoint);
       row.detail.Format("%s \xc2\xb7 %s",
                         FormatUserDistanceSmart(field.solution.vector
                                                 .distance).c_str(),
@@ -2846,7 +2877,7 @@ FormatLiteWaypointDetail(StaticString<64> &buffer, const Waypoint &waypoint,
 {
   StaticString<64> type;
   if (waypoint.IsLandable())
-    FormatLiteFieldType(type, waypoint);
+    FormatLiteFieldRowType(type, waypoint);
   else
     type = GetWaypointTypeName(waypoint);
 
@@ -3092,7 +3123,7 @@ ShowLiteGotoPage() noexcept
       row.title.SetUTF8(field.waypoint->name.c_str());
 
       StaticString<64> type;
-      FormatLiteFieldType(type, *field.waypoint);
+      FormatLiteFieldRowType(type, *field.waypoint);
       row.detail.Format("%s \xc2\xb7 %s",
                         FormatUserDistanceSmart(field.solution.vector
                                                 .distance).c_str(),

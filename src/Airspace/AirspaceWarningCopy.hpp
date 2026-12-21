@@ -118,6 +118,18 @@ public:
     return as.Inside(*altitude_state);
   }
 
+  /**
+   * Is the aircraft inside the airspace's vertical band, or less than
+   * the given margin above or below it?  True if the altitude is not
+   * known.
+   */
+  bool IsNearAltitude(const AbstractAirspace &as,
+                      double margin) const noexcept {
+    return !altitude_state.has_value() ||
+      (as.GetBase().IsBelow(*altitude_state, margin) &&
+       as.GetTop().IsAbove(*altitude_state, margin));
+  }
+
   bool IsWarningCapable(const AbstractAirspace &as) const noexcept {
     return warning_config != nullptr &&
       (warning_config->IsClassEnabled(as.GetClassOrType()) ||
