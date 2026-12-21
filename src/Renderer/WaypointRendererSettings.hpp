@@ -47,6 +47,7 @@ struct WaypointRendererSettings {
     PURPLE_CIRCLE,
     BW,
     TRAFFIC_LIGHTS,
+    LITE,
   } landable_style;
 
   bool vector_landable_rendering;
@@ -62,12 +63,12 @@ struct WaypointRendererSettings {
   int map_waypoint_icon_scale;
 
   void SetDefaults() noexcept {
-    display_text_type = DisplayTextType::SHORT_NAME;
+    display_text_type = DisplayTextType::NAME;
     arrival_height_display = ArrivalHeightDisplay::GLIDE;
     label_selection = LabelSelection::ALL;
     landable_render_mode = LabelShape::ROUNDED_BLACK;
 
-    landable_style = LandableStyle::PURPLE_CIRCLE;
+    landable_style = LandableStyle::LITE;
     vector_landable_rendering = true;
     scale_runway_length = false;
     landable_rendering_scale = 100;

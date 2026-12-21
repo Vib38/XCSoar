@@ -155,6 +155,9 @@ WaypointDisplayConfigPanel::Prepare(ContainerWindow &parent,
              "%u %%", "%u", 50, 200, 10, settings.map_waypoint_icon_scale);
 
   static constexpr StaticEnumChoice wp_style_list[] = {
+    { WaypointRendererSettings::LandableStyle::LITE,
+      "XCSoar Lite",
+      N_("Green when within reach, white otherwise; round for airfields, square for fields.") },
     { WaypointRendererSettings::LandableStyle::PURPLE_CIRCLE,
       N_("Purple circle"),
       N_("Airports and outlanding fields are displayed as purple circles. If the waypoint is "

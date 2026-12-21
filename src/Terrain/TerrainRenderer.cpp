@@ -285,6 +285,22 @@ static constexpr ColorRampEntry terrain_colors[][NUM_COLOR_RAMP_LEVELS] = {
     {115, { 186, 186, 17 }},
     {130, { 135, 134, 134 }},
     {145, { 232, 230, 230 }},
+   },
+   { /* XCSoar Lite: pale, from the plain to the glaciers, so that
+        symbols and text stand out */
+    {0, { 0xd9, 0xea, 0xd0 }},
+    {300, { 0xe0, 0xed, 0xd3 }},
+    {600, { 0xe8, 0xf0, 0xda }},
+    {900, { 0xed, 0xee, 0xd2 }},
+    {1200, { 0xf0, 0xec, 0xd2 }},
+    {1500, { 0xee, 0xe5, 0xc9 }},
+    {1800, { 0xeb, 0xde, 0xc2 }},
+    {2200, { 0xe8, 0xd8, 0xbf }},
+    {2600, { 0xe6, 0xd8, 0xc5 }},
+    {3000, { 0xea, 0xe1, 0xd6 }},
+    {3500, { 0xec, 0xe6, 0xdf }},
+    {4000, { 0xfa, 0xf9, 0xf7 }},
+    {5000, { 0xff, 0xff, 0xff }},
    }
 };
 static_assert(ARRAY_SIZE(terrain_colors) == TerrainRendererSettings::NUM_RAMPS,
@@ -309,6 +325,7 @@ static constexpr ColorRamp terrain_ramps[] = {
   { false, NUM_COLOR_RAMP_LEVELS, terrain_colors[15], nullptr },
   { false, NUM_COLOR_RAMP_LEVELS, terrain_colors[16], nullptr },
   { false, NUM_COLOR_RAMP_LEVELS, terrain_colors[17], nullptr },
+  { false, NUM_COLOR_RAMP_LEVELS, terrain_colors[18], nullptr },
 };
 static_assert(ARRAY_SIZE(terrain_ramps) == TerrainRendererSettings::NUM_RAMPS,
               "mismatched size");

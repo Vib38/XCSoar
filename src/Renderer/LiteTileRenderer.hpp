@@ -92,6 +92,13 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
  * Fill @p rc with round corners of @p radius; with OpenGL, the
  * corners are anti-aliased.
  */
+/**
+ * Draw the white rounded tag that carries text on the map: field
+ * names, the map scale, the flight mode.
+ */
+void
+DrawLiteTag(Canvas &canvas, const PixelRect &rc) noexcept;
+
 void
 FillLiteRoundRect(Canvas &canvas, PixelRect rc, unsigned radius,
                   Color color) noexcept;

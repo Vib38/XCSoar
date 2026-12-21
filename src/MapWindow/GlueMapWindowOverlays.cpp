@@ -22,6 +22,9 @@
 #include "Renderer/GestureRenderer.hpp"
 #include "Input/InputEvents.hpp"
 #include "Renderer/MapScaleRenderer.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
+#include "Look/Colors.hpp"
+#include "Asset.hpp"
 #include "Renderer/CompassRenderer.hpp"
 #include "Components.hpp"
 #include "BackendComponents.hpp"
@@ -35,7 +38,10 @@
 #include "ui/canvas/opengl/Scope.hpp"
 #endif
 
+#include "util/StringStrip.hxx"
+
 #include <algorithm> // for std::clamp()
+#include <string_view>
 
 #if DEBUG_ALL_MAP_OVERLAYS
 #include "Engine/Task/Stats/ElementStat.hpp"
@@ -436,35 +442,49 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
   const PixelRect &area = layout.bottom;
   const int gap = int(Layout::GetTextPadding());
 
-  // draw flight mode
-  const MaskedIcon *bmp;
-
-  if (Calculated().common_stats.task_type == TaskType::ABORT)
-    bmp = &look.abort_mode_icon;
-  else if (GetDisplayMode() == DisplayMode::CIRCLING)
-    bmp = &look.climb_mode_icon;
+  /* the flight mode in words on a white tag, as in the prototype */
+  const char *mode;
+  bool warning = false;
+  if (Calculated().common_stats.task_type == TaskType::ABORT) {
+    mode = _("Abort");
+    warning = true;
+  } else if (GetDisplayMode() == DisplayMode::CIRCLING)
+    mode = _("Circling");
   else if (GetDisplayMode() == DisplayMode::FINAL_GLIDE)
-    bmp = &look.final_glide_mode_icon;
+    mode = _("FinalGlide");
   else
-    bmp = &look.cruise_mode_icon;
+    mode = _("Cruise");
 
-  /* left of the "Menu" button; above it if that would cover the
-     title of the map scale, on a narrow portrait screen */
+  const Font &font = *look.overlay.overlay_font;
+  canvas.Select(font);
+  const int padding = Layout::Scale(9);
+  const int width = int(canvas.CalcTextWidth(mode)) + 2 * padding;
+  const int height = int(font.GetHeight()) + padding;
+
+  /* left of the "Menu" button; above it if that would cover the map
+     scale, on a narrow portrait screen */
   int offset = std::min(int(bottom_right_margin.width),
-                        int(area.GetWidth()) / 2);
+                        int(area.GetWidth()) / 2) + gap;
   int bottom = area.bottom;
   if (bottom_right_margin.height > 0 &&
-      area.right - offset - int(bmp->GetSize().width) <
-      map_title_right + gap) {
+      area.right - offset - width < map_title_right + gap) {
     offset = 0;
     bottom -= int(bottom_right_margin.height) + gap;
   }
 
-  offset += int(bmp->GetSize().width);
+  offset += width;
 
-  bmp->Draw(canvas,
-            PixelPoint(area.right - offset,
-                       bottom - int(bmp->GetSize().height)));
+  const PixelRect tag{area.right - offset, bottom - height,
+                      area.right - offset + width, bottom};
+  DrawLiteTag(canvas, tag);
+  canvas.SetBackgroundTransparent();
+  canvas.SetTextColor(!HasColors()
+                      ? COLOR_BLACK
+                      : (warning ? Color(0xbe, 0x12, 0x3c) : COLOR_TEXT));
+  canvas.DrawText({tag.left + padding,
+                   tag.top + (height - int(font.GetHeight())) / 2}, mode);
+
+  const MaskedIcon *bmp = &look.traffic_safe_icon;
 
   // draw flarm status
   if (!GetMapSettings().show_flarm_alarm_level && !DEBUG_ALL_MAP_OVERLAYS)
@@ -639,7 +659,9 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
       background.AreContoursVisible())
     contour_spacing_m = background.GetContourSpacing();
 
-  RenderMapScale(canvas, projection, scale_pos, look.overlay, contour_spacing_m);
+  const int scale_right =
+    RenderMapScale(canvas, projection, scale_pos, look.overlay,
+                   contour_spacing_m);
 
   if (!projection.IsValid())
     return;
@@ -673,12 +695,9 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
     buffer += " ";
   }
 
+  /* the InfoBox set follows the flight mode, which has its own tag */
   if (!ui_state.map_scale_page_title.empty()) {
-    buffer += "| ";
     buffer += ui_state.map_scale_page_title;
-    buffer += " ";
-  } else if (!ui_state.panel_name.empty()) {
-    buffer += ui_state.panel_name;
     buffer += " ";
   }
 
@@ -690,7 +709,7 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
   if (buffer.empty() && DEBUG_ALL_MAP_OVERLAYS)
     buffer = "Map title";
 
-  map_title_right = scale_pos.left;
+  map_title_right = scale_right;
 
   if (!buffer.empty()) {
 
@@ -698,19 +717,21 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
     canvas.Select(font);
     const int height = int(GetMapScaleBandHeight(font));
 
-    TextInBoxMode mode;
-    mode.vertical_position = TextInBoxMode::VerticalPosition::ABOVE;
-    mode.shape = LabelShape::OUTLINED;
+    const std::string_view text = StripRight(std::string_view{buffer.c_str()});
+    const int padding = Layout::Scale(6);
 
-    /* the same left edge as the scale bar, which is the HUD, not the
-       map window: the map runs under the system bars and the InfoBoxes */
-    TextInBox(canvas, buffer,
-              {scale_pos.left, scale_pos.bottom - height},
-              mode, scale_pos, nullptr);
+    /* a tag of its own above the scale, with the same left edge */
+    const int bottom = scale_pos.bottom - height - Layout::Scale(4);
+    const PixelRect tag{
+      scale_pos.left, bottom - int(font.GetHeight()) - padding / 2,
+      scale_pos.left + int(canvas.CalcTextWidth(text)) + 2 * padding,
+      bottom,
+    };
+    DrawLiteTag(canvas, tag);
 
-    /* the outline is about one padding wide on each side */
-    map_title_right = scale_pos.left + int(canvas.CalcTextWidth(buffer) +
-                                           2 * Layout::GetTextPadding());
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+    canvas.DrawText({tag.left + padding, tag.top + padding / 4}, text);
   }
 }
 

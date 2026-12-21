@@ -10,9 +10,10 @@ TerrainRendererSettings::SetDefaults()
 {
   enable = true;
   slope_shading = SlopeShading::WIND;
-  contrast = 65;
+  /* XCSoar Lite: soft shades, so that symbols and text stand out */
+  contrast = 38;
   brightness = 192;
-  ramp = 0;
+  ramp = 18;
   contours = Contours::OFF;
 }
 

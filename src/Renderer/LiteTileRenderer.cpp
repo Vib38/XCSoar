@@ -352,6 +352,25 @@ GetLiteRowContentInset() noexcept
 }
 
 void
+DrawLiteTag(Canvas &canvas, const PixelRect &rc) noexcept
+{
+  const unsigned radius = std::min(Layout::Scale(6u), rc.GetHeight() / 2);
+
+  if (!HasColors() || IsDithered()) {
+    canvas.SelectBlackPen();
+    canvas.SelectWhiteBrush();
+    canvas.DrawRoundRectangle(rc, {radius * 2, radius * 2});
+    return;
+  }
+
+  /* a hairline sets it off snow and pale relief */
+  PixelRect outer = rc;
+  outer.Grow(int(std::max(Layout::ScaleFinePenWidth(1), 1u)));
+  FillLiteRoundRect(canvas, outer, radius + 1, Color(0xcb, 0xd5, 0xe1));
+  FillLiteRoundRect(canvas, rc, radius, COLOR_WHITE);
+}
+
+void
 FillLiteRoundRect(Canvas &canvas, PixelRect rc, unsigned radius,
                    Color color) noexcept
 {

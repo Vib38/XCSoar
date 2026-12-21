@@ -67,6 +67,7 @@ WaypointLook::Reinitialise(const WaypointRendererSettings &settings)
     break;
 
   case WaypointRendererSettings::LandableStyle::TRAFFIC_LIGHTS:
+  case WaypointRendererSettings::LandableStyle::LITE:
     airport_reachable_icon.LoadResource(IDB_AIRPORT_REACHABLE_ALL);
     airport_marginal_icon.LoadResource(IDB_AIRPORT_MARGINAL2_ALL);
     airport_unreachable_icon.LoadResource(IDB_AIRPORT_UNREACHABLE2_ALL);

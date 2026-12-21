@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The XCSoar Project
 #include "MainWindow.hpp"
+#include "Renderer/MapScaleRenderer.hpp"
 #include "MapWindow/GlueMapWindow.hpp"
 #include "PopupMessage.hpp"
 #include "InfoBoxes/InfoBoxManager.hpp"
@@ -941,7 +942,9 @@ MainWindow::ReinitialiseLayoutTA(PixelRect rc,
 
   switch (CommonInterface::GetUISettings().thermal_assistant_position) {
   case (UISettings::ThermalAssistantPosition::BOTTOM_LEFT_AVOID_IB):
-    rc.bottom = hud_rc.bottom;
+    /* above the map scale and its title, which it would hide */
+    rc.bottom = hud_rc.bottom -
+      int(GetMapScaleAndTitleClearance(Fonts::map_bold)) - Layout::Scale(8);
     rc.left = hud_rc.left;
     rc.right = rc.left + dia;
     break;

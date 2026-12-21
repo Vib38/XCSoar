@@ -248,6 +248,7 @@ TerrainDisplayConfigPanel::Prepare(ContainerWindow &parent,
   AddSpacer();
 
   static constexpr StaticEnumChoice terrain_ramp_list[] = {
+    {18, "XCSoar Lite", },
     { 0, N_("Low lands"), },
     { 1, N_("Mountainous"), },
     { 2, N_("Imhof 7"), },

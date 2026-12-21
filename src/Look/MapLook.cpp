@@ -40,7 +40,8 @@ MapLook::Initialise(const MapSettings &settings,
   traffic_warning_icon.LoadResource(IDB_TRAFFIC_WARNING_ALL, false);
   traffic_alarm_icon.LoadResource(IDB_TRAFFIC_ALARM_ALL, false);
 
-  static constexpr Color clrSepia(0x78,0x31,0x18);
+  /* the limit of the glide, in the teal of the charter */
+  static constexpr Color clrSepia(0x0a,0x5c,0x63);
   reach_terrain_pen.Create(Pen::DASH3, Layout::ScalePenWidth(1), clrSepia);
   reach_terrain_pen_thick.Create(Pen::DASH3, Layout::ScalePenWidth(2), clrSepia);
 
@@ -48,7 +49,8 @@ MapLook::Initialise(const MapSettings &settings,
   reach_working_pen.Create(Pen::DASH1, Layout::ScalePenWidth(1), clrBlupia);
   reach_working_pen_thick.Create(Pen::DASH1, Layout::ScalePenWidth(2), clrBlupia);
 
-  track_line_pen.Create(Layout::ScalePenWidth(3), COLOR_GRAY);
+  track_line_pen.Create(Pen::DASH2, Layout::ScalePenWidth(1),
+                        HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
 
   // Create green pen and brush for the Turn Back Marker (TBM)
   tbm_pen.Create(Layout::ScalePenWidth(2), HasColors() ? COLOR_GREEN : COLOR_BLACK);

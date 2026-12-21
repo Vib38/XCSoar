@@ -49,6 +49,12 @@ Version 7.47 - not yet released
     radius, move up or down, another waypoint and all its settings),
     the saved tasks with use, rename and delete, then declare, QR
     code and the task manager for the rules
+  - XCSoar Lite map: fields within reach are filled green, others are
+    white with a coloured edge (round for airfields, square for
+    fields); names without their code, with the arrival height in
+    green on a white tag; new glider, wind arrow, north needle, scale
+    bar, flight mode tag and waypoint symbols; a pale relief with soft
+    shades; far out, only fields and the task are shown
   - XCSoar Lite InfoBox page: touching an InfoBox opens a page with
     its main setting (MacCready, QNH, wind) or an explanation, a link
     to the waypoint details, and "Replace this InfoBox" with the most

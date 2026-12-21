@@ -6,6 +6,10 @@
 #include "NMEA/Derived.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
+#include "Asset.hpp"
+#ifdef ENABLE_OPENGL
+#include "ui/canvas/opengl/RoundLines.hpp"
+#endif
 #include "Formatter/UserUnits.hpp"
 #include "Language/Language.hpp"
 #include "Look/ThermalAssistantLook.hpp"
@@ -106,6 +110,30 @@ ThermalAssistantRenderer::PaintRadarPlane(Canvas &canvas, double max_lift) const
 
   PixelPoint p = radar_renderer.GetCenter()
     .At(circling.TurningLeft() ? normalised_average : -normalised_average, 0);
+
+#ifdef ENABLE_OPENGL
+  if (HasColors() && !IsDithered()) {
+    /* the glider of the map, smaller */
+    const float s = Layout::Scale(small ? .5f : .9f);
+    const auto P = [&](float x, float y) {
+      return FloatPoint2D(p.x + x * s, p.y + y * s);
+    };
+    for (const float edge : {1.6f * s, 0.f}) {
+      RoundLines lines;
+      const auto Add = [&](FloatPoint2D a, FloatPoint2D b,
+                           float ra, float rb) {
+        lines.AddSegment(a, b, ra * s + edge, rb * s + edge,
+                         COLOR_WHITE, COLOR_WHITE);
+      };
+      Add(P(0, -9), P(0, 12), 1.9f, 1);
+      Add(P(0, -2), P(-18, 0), 1.8f, .8f);
+      Add(P(0, -2), P(18, 0), 1.8f, .8f);
+      Add(P(-5, 12), P(5, 12), .9f, .9f);
+      lines.Draw(edge > 0 ? COLOR_WHITE : Color(0x0f, 0x17, 0x2a));
+    }
+    return;
+  }
+#endif
 
   canvas.DrawLine(p.At(+Layout::FastScale(small ? 5 : 10),
                        -Layout::FastScale(small ? 1 : 2)),

@@ -5,6 +5,7 @@
 #include "Look/WaypointLook.hpp"
 #include "ui/canvas/Icon.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "LiteTileRenderer.hpp"
 #include "Screen/Layout.hpp"
 #include "WaypointRendererSettings.hpp"
 #include "Engine/Waypoint/Waypoint.hpp"
@@ -124,6 +125,60 @@ DrawLandableRunway(Canvas &canvas, const PixelPoint &pt,
 }
 
 
+/**
+ * The landable of XCSoar Lite: a disc for an airfield, a rounded
+ * square for a field.  Within reach it is filled green; otherwise it is
+ * white with a coloured edge, amber when only just out of reach, so the
+ * state is told by the filling, too, and not by the colour alone.
+ */
+static void
+DrawLiteLandable(Canvas &canvas, const Waypoint &waypoint, PixelPoint point,
+                 WaypointReachability reachable, Angle screen_rotation,
+                 double radius) noexcept
+{
+  Color edge, fill, bar;
+  switch (reachable) {
+  case WaypointReachability::TERRAIN:
+    fill = Color(0x16, 0xa3, 0x4a);
+    edge = bar = COLOR_WHITE;
+    break;
+
+  case WaypointReachability::STRAIGHT:
+  case WaypointReachability::BEST_GLIDE:
+    fill = COLOR_WHITE;
+    edge = bar = Color(0xb4, 0x53, 0x09);
+    break;
+
+  default:
+    fill = COLOR_WHITE;
+    edge = bar = Color(0x64, 0x74, 0x8b);
+    radius *= 0.8;
+    break;
+  }
+
+  const bool airport = waypoint.IsAirport();
+  const auto Shape = [&](double r, Color color) {
+    const int i = std::max(iround(r), 1);
+    const PixelRect rc{point.x - i, point.y - i, point.x + i, point.y + i};
+    FillLiteRoundRect(canvas, rc, unsigned(airport ? i : std::max(i / 3, 1)),
+                      color);
+  };
+
+  /* a white halo keeps the coloured edge off the relief */
+  if (fill == COLOR_WHITE)
+    Shape(radius * 1.18, COLOR_WHITE);
+  Shape(radius, edge);
+  Shape(radius * 0.78, fill);
+
+  if (waypoint.runway.IsDirectionDefined()) {
+    canvas.SelectNullPen();
+    canvas.Select(Brush(bar));
+    DrawLandableRunway(canvas, point,
+                       waypoint.runway.GetDirection() - screen_rotation,
+                       radius * 0.52, radius * 0.34);
+  }
+}
+
 void
 WaypointIconRenderer::DrawLandable(const Waypoint &waypoint,
                                    const PixelPoint &point,
@@ -174,6 +229,13 @@ WaypointIconRenderer::DrawLandable(const Waypoint &waypoint,
 
   double radius = 10 * scale;
 
+  if (settings.landable_style ==
+      WaypointRendererSettings::LandableStyle::LITE) {
+    DrawLiteLandable(canvas, waypoint, point, reachable, screen_rotation,
+                     1.15 * radius);
+    return;
+  }
+
   canvas.SelectBlackPen();
 
   const bool is_reachable = reachable != WaypointReachability::INVALID &&
@@ -195,6 +257,10 @@ WaypointIconRenderer::DrawLandable(const Waypoint &waypoint,
       DrawLandableBase(canvas, point, waypoint.IsAirport(), 1.5 * radius);
     }
     canvas.Select(look.magenta_brush);
+    break;
+
+  case WaypointRendererSettings::LandableStyle::LITE:
+    /* drawn above */
     break;
 
   case WaypointRendererSettings::LandableStyle::BW:

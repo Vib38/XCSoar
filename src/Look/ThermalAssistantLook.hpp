@@ -10,8 +10,8 @@
 
 struct ThermalAssistantLook {
   static constexpr Color circle_color{0xB0, 0xB0, 0xB0};
-  static constexpr Color polygon_fill_color{0xCC, 0xCC, 0xFF};
-  static constexpr Color polygon_border_color = COLOR_BLUE;
+  static constexpr Color polygon_fill_color{0x5e, 0xc4, 0xbd};
+  static constexpr Color polygon_border_color = Color(0x0e, 0x7c, 0x86);
   
   Color background_color;
   Color text_color;

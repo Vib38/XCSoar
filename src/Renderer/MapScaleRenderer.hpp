@@ -25,7 +25,12 @@ GetMapScaleBandHeight(const Font &font) noexcept;
 unsigned
 GetMapScaleAndTitleClearance(const Font &font) noexcept;
 
-void
+/**
+ * A white tag with a bar of a round length.
+ *
+ * @return the right edge of the tag
+ */
+int
 RenderMapScale(Canvas &canvas,
                const WindowProjection& projection,
                const PixelRect &rc,

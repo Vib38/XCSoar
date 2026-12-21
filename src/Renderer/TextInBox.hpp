@@ -4,6 +4,7 @@
 #pragma once
 
 #include "LabelShape.hpp"
+#include "ui/canvas/Color.hpp"
 
 #include <cstdint>
 
@@ -15,7 +16,7 @@ class LabelBlock;
 void
 RenderShadowedText(Canvas &canvas, const char *text,
                    PixelPoint p,
-                   bool inverted) noexcept;
+                   bool inverted, Color color=COLOR_BLACK) noexcept;
 
 /**
  * Draw the box of a #LabelShape::PILL and its shadow, e.g. as the

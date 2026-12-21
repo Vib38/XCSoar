@@ -31,6 +31,15 @@
 #include "NMEA/Derived.hpp"
 #include "Engine/Route/ReachResult.hpp"
 #include "Look/WaypointLook.hpp"
+#include "Look/Colors.hpp"
+#include "LabelBlock.hpp"
+#include "LiteTileRenderer.hpp"
+#include "Asset.hpp"
+#include "Screen/Layout.hpp"
+#include "util/UTF8.hpp"
+
+#include <algorithm>
+#include <string_view>
 
 #include <cassert>
 #include <stdio.h>
@@ -87,6 +96,59 @@ struct VisibleWaypoint {
   }
 };
 
+/**
+ * Between the name and the arrival height of a label; they are drawn in
+ * two colours.
+ */
+static constexpr char LABEL_SEPARATOR = '\t';
+
+/**
+ * The name of a waypoint for the map: without its code in front ("LFNC
+ * Mont Dauphin", "410: Oulx") and, if it is long, only its first words.
+ */
+static void
+FormatMapName(char *buffer, size_t buffer_size,
+              const Waypoint &waypoint) noexcept
+{
+  std::string_view name = waypoint.name;
+  const std::string_view code = waypoint.shortname;
+  if (!code.empty() && name.size() > code.size() + 1 &&
+      name.starts_with(code)) {
+    const auto rest = name.substr(code.size());
+    const auto start = rest.find_first_not_of(" :-");
+    if (start != 0 && start != rest.npos)
+      name = rest.substr(start);
+  }
+
+  /* "Les Crots – ULM LF0551" */
+  if (!code.empty() && name.size() > code.size() + 4 &&
+      name.ends_with(code)) {
+    name.remove_suffix(code.size());
+    while (!name.empty() && name.back() == ' ')
+      name.remove_suffix(1);
+  }
+
+  const std::size_t max_length = waypoint.IsAirport() ? 24 : 18;
+  if (name.size() > max_length) {
+    /* whole words, and no lonely "de" or "St" at the end */
+    auto end = name.rfind(' ', max_length);
+    while (end != name.npos && end > 0) {
+      const auto previous = name.rfind(' ', end - 1);
+      if (previous == name.npos || end - previous > 3)
+        break;
+      end = previous;
+    }
+
+    if (end != name.npos && end >= 4)
+      name = name.substr(0, end);
+  }
+
+  const std::size_t length = std::min(name.size(), buffer_size - 1);
+  std::copy_n(name.data(), length, buffer);
+  buffer[length] = '\0';
+  CropIncompleteUTF8(buffer);
+}
+
 class WaypointVisitorMap final
   : public TaskPointConstVisitor
 {
@@ -98,6 +160,9 @@ class WaypointVisitorMap final
 
   char altitude_unit[4];
   bool task_valid;
+
+  /** zoomed out so far that only small symbols are drawn */
+  const bool overview;
 
   /**
    * A list of waypoints that are going to be drawn.  This list is
@@ -124,9 +189,10 @@ public:
      settings(_settings), look(_look), task_behaviour(_task_behaviour),
      basic(_basic),
      task_valid(false),
+     overview(_projection.GetMapScale() > 4000),
      icon_renderer(settings, look,
                    _canvas,
-                   projection.GetMapScale() > 4000,
+                   overview,
                    projection.GetScreenAngle()),
      labels(projection.GetScreenRect())
   {
@@ -141,7 +207,7 @@ protected:
 
     switch (settings.display_text_type) {
     case WaypointRendererSettings::DisplayTextType::NAME:
-      CopyTruncateString(buffer, buffer_size, way_point.name.c_str());
+      FormatMapName(buffer, buffer_size, way_point);
       break;
 
     case WaypointRendererSettings::DisplayTextType::FIRST_FIVE:
@@ -245,7 +311,7 @@ protected:
     }
 
     if (length > 0)
-      buffer[length++] = ':';
+      buffer[length++] = LABEL_SEPARATOR;
 
     if (settings.arrival_height_display == WaypointRendererSettings::ArrivalHeightDisplay::GLIDE_AND_TERRAIN &&
         reach.IsReachableDirect() && reach.IsReachableTerrain() &&
@@ -255,14 +321,17 @@ protected:
       return;
     }
 
-    StringFormatUnsafe(buffer + length, "%d%s", uah_glide, altitude_unit);
+    StringFormatUnsafe(buffer + length, "%+d %s", uah_glide, altitude_unit);
   }
 
   void DrawWaypoint(const VisibleWaypoint &vwp) noexcept {
     const Waypoint &way_point = *vwp.waypoint;
     bool watchedWaypoint = way_point.flags.watched;
 
-    vwp.DrawSymbol(icon_renderer);
+    /* far out, the turn points would only be specks on the relief */
+    if (!overview || vwp.in_task || watchedWaypoint ||
+        way_point.IsLandable())
+      vwp.DrawSymbol(icon_renderer);
 
     // Determine whether to draw the waypoint label or not
     switch (settings.label_selection) {
@@ -290,6 +359,13 @@ protected:
       break;
     }
 
+    /* far out, only the fields and the task are named: the map shows
+       the towns, and a hundred turn points would hide it */
+    if (overview && !vwp.in_task && !watchedWaypoint &&
+        !(way_point.IsLandable() &&
+          (vwp.IsReachable() || way_point.IsAirport())))
+      return;
+
     TextInBoxMode text_mode;
     bool bold = false;
     if (vwp.IsReachable() && way_point.IsLandable()) {
@@ -314,7 +390,7 @@ protected:
          settings.landable_style == WaypointRendererSettings::LandableStyle::PURPLE_CIRCLE) ||
         settings.vector_landable_rendering)
       // make space for the green circle
-      sc.x += 5;
+      sc.x += Layout::Scale(6);
 
     labels.Add(buffer, sc, text_mode, bold,
                vwp.reachable != WaypointReachability::INVALID ? vwp.reach.direct : INT_MIN,
@@ -328,6 +404,15 @@ protected:
 
     if (!projection.WaypointInScaleFilter(*way_point) && !in_task)
       return;
+
+    if (!in_task)
+      /* the points of the task come first; do not name them twice */
+      for (const auto &i : waypoints) {
+        if (!i.in_task)
+          break;
+        if (i.waypoint->id == way_point->id)
+          return;
+      }
 
     if (auto p = projection.GeoToScreenIfVisible(way_point->location)) {
       VisibleWaypoint &vwp = waypoints.append();
@@ -423,6 +508,81 @@ public:
   }
 };
 
+/**
+ * Draw the name of a field within reach on a white tag, with its
+ * arrival height in green.
+ */
+static void
+DrawArrivalTag(Canvas &canvas, std::string_view text, PixelPoint p,
+               PixelSize clip_size, LabelBlock &label_block,
+               const WaypointLook &look, bool in_task) noexcept
+{
+  const auto split = text.find(LABEL_SEPARATOR);
+  const std::string_view name = text.substr(0, split);
+  const std::string_view height = text.substr(split + 1);
+
+  const int padding = Layout::Scale(4);
+  const int gap = Layout::Scale(4);
+  canvas.Select(*look.bold_font);
+  const PixelSize name_size = canvas.CalcTextSize(name);
+  const PixelSize height_size = canvas.CalcTextSize(height);
+
+  const int width = 2 * padding + int(name_size.width + height_size.width) +
+    gap;
+  const int tag_height = int(name_size.height) + padding / 2;
+
+  /* where there is room: right or left of the symbol, else below or
+     above it */
+  const int icon = Layout::Scale(14);
+  const int symbol_x = p.x - icon + Layout::Scale(3);
+  const PixelPoint candidates[] = {
+    {symbol_x + icon, p.y - tag_height / 2},
+    {symbol_x - icon - width, p.y - tag_height / 2},
+    {symbol_x - width / 2, p.y + icon},
+    {symbol_x - width / 2, p.y - icon - tag_height},
+    {symbol_x + icon / 2, p.y + icon},
+    {symbol_x + icon / 2, p.y - icon - tag_height},
+    {symbol_x - icon / 2 - width, p.y + icon},
+    {symbol_x - icon / 2 - width, p.y - icon - tag_height},
+    {symbol_x - width / 2, p.y + icon + tag_height},
+    {symbol_x - width / 2, p.y - icon - 2 * tag_height},
+  };
+
+  /* clear of the final glide bar at the right edge */
+  const int right_limit = int(clip_size.width) - Layout::Scale(34);
+
+  PixelRect rc{};
+  bool found = false;
+  for (const auto &candidate : candidates) {
+    rc = {candidate, PixelSize{width, tag_height}};
+    if (rc.left >= 0 && rc.right <= right_limit &&
+        label_block.check(rc)) {
+      found = true;
+      break;
+    }
+  }
+
+  if (!found) {
+    if (!in_task)
+      return;
+
+    /* the destination is always named */
+    rc = {candidates[2], PixelSize{width, tag_height}};
+    rc.Offset(std::max(0, -rc.left) -
+              std::max(0, rc.right - right_limit), 0);
+  }
+
+  DrawLiteTag(canvas, rc);
+
+  canvas.SetBackgroundTransparent();
+  const int y = rc.top + padding / 4;
+  canvas.SetTextColor(HasColors() ? COLOR_TEXT : COLOR_BLACK);
+  canvas.DrawText({rc.left + padding, y}, name);
+  canvas.SetTextColor(HasColors() ? Color(0x15, 0x80, 0x3d) : COLOR_BLACK);
+  canvas.DrawText({rc.left + padding + int(name_size.width) + gap, y},
+                  height);
+}
+
 static void
 MapWaypointLabelRender(Canvas &canvas, PixelSize clip_size,
                        LabelBlock &label_block,
@@ -432,7 +592,25 @@ MapWaypointLabelRender(Canvas &canvas, PixelSize clip_size,
   labels.Sort();
 
   for (const auto &l : labels) {
-    canvas.Select(l.bold ? *look.bold_font : *look.font);
+    const std::string_view text = l.Name;
+    if (text.find(LABEL_SEPARATOR) != text.npos) {
+      DrawArrivalTag(canvas, text, l.Pos, clip_size, label_block, look,
+                     l.inTask);
+      continue;
+    }
+
+    canvas.Select(l.bold || l.isAirport ? *look.bold_font : *look.font);
+
+    if (l.Mode.shape == LabelShape::SIMPLE && !text.empty()) {
+      /* a quiet slate with a white halo, readable on any relief */
+      const PixelSize size = canvas.CalcTextSize(text);
+      const PixelPoint p{l.Pos.x + Layout::Scale(2),
+                         l.Pos.y - int(size.height) / 2};
+      if (label_block.check({p, size}))
+        RenderShadowedText(canvas, l.Name, p, false,
+                           HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
+      continue;
+    }
 
     TextInBox(canvas, l.Name, l.Pos, l.Mode, clip_size, &label_block);
   }
@@ -475,6 +653,14 @@ WaypointRenderer::Render(Canvas &canvas, LabelBlock &label_block,
   v.Calculate(route_planner, polar_settings, task_behaviour, calculated);
 
   v.Draw();
+
+  /* no label below the glider */
+  if (basic.location_available)
+    if (const auto glider = projection.GeoToScreenIfVisible(basic.location)) {
+      const int size = Layout::Scale(17);
+      label_block.check({glider->x - size, glider->y - size,
+                         glider->x + size, glider->y + size});
+    }
 
   MapWaypointLabelRender(canvas, projection.GetScreenSize(),
                          label_block, v.labels, look);

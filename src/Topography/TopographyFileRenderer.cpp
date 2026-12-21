@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The XCSoar Project
 
+#include "Renderer/TextInBox.hpp"
+#include "Look/Colors.hpp"
+#include "Asset.hpp"
 #include "Topography/TopographyFileRenderer.hpp"
 #include "Topography/TopographyFile.hpp"
 #include "Topography/XShape.hpp"
@@ -420,7 +423,8 @@ TopographyFileRenderer::PaintLabels(Canvas &canvas,
       if (!drawn_labels.insert(label).second)
         continue;
 
-      canvas.DrawText({minx, miny}, label);
+      RenderShadowedText(canvas, label, {minx, miny}, false,
+                         HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
     }
   }
 }

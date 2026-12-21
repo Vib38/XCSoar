@@ -16,8 +16,13 @@
 #include "util/Macros.hpp"
 #include "MapSettings.hpp"
 
+#include <algorithm>
+
 #ifdef ENABLE_OPENGL
 #include "ui/canvas/opengl/Scope.hpp"
+#include "ui/canvas/opengl/RoundLines.hpp"
+#include "Asset.hpp"
+#include "Look/Colors.hpp"
 #endif
 
 void
@@ -82,6 +87,41 @@ WindArrowRenderer::Draw(Canvas &canvas, const Angle screen_angle,
   // Draw arrow (and shaft)
 
   const unsigned length = uround(4 * wind.norm);
+
+#ifdef ENABLE_OPENGL
+  if (HasColors() && !IsDithered()) {
+    /* a slender arrow that blows towards the glider */
+    const float s = Layout::Scale(1.f);
+    const auto [sin, cos] = angle.SinCos();
+    const auto P = [&](float x, float y) {
+      return FloatPoint2D(pos.x + (x * float(cos) - y * float(sin)) * s,
+                          pos.y + (x * float(sin) + y * float(cos)) * s);
+    };
+
+    const float head = -float(arrow_offset);
+    const float tail = head - std::clamp(length + 6.f, 12.f, 60.f);
+    for (const bool halo : {true, false}) {
+      RoundLines lines;
+      const float r = halo ? 2.3f * s : 1.1f * s;
+      lines.AddSegment(P(0, tail), P(0, head), r);
+      lines.AddSegment(P(-4.5f, head - 5.5f), P(0, head), r);
+      lines.AddSegment(P(4.5f, head - 5.5f), P(0, head), r);
+      lines.Draw(halo ? COLOR_WHITE : Color(0x1d, 0x4e, 0xd8));
+    }
+
+    const FloatPoint2D label_pos = P(0, tail - 11);
+    StaticString<16> speed;
+    speed.Format("%i", iround(Units::ToUserWindSpeed(wind.norm)));
+    canvas.Select(*look.font);
+    const PixelSize size = canvas.CalcTextSize(speed);
+    RenderShadowedText(canvas, speed,
+                       {int(label_pos.x) - int(size.width) / 2,
+                        int(label_pos.y) - int(size.height) / 2},
+                       false, Color(0x1d, 0x4e, 0xd8));
+    return;
+  }
+#endif
+
   DrawArrow(canvas, pos, angle,
             arrow_width, length, arrow_tail_length,
             arrow_style,

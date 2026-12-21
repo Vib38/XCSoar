@@ -95,7 +95,7 @@ DrawTextHalo(Canvas &canvas, const char *text, const PixelPoint p,
 void
 RenderShadowedText(Canvas &canvas, const char *text,
                    PixelPoint p,
-                   bool inverted) noexcept
+                   bool inverted, Color color) noexcept
 {
   if (text == nullptr || text[0] == '\0')
     return;
@@ -115,7 +115,7 @@ RenderShadowedText(Canvas &canvas, const char *text,
     : std::max(1u, canvas.GetFontHeight() / 12u);
   DrawTextHalo(canvas, text, p, halo);
 
-  canvas.SetTextColor(inverted ? COLOR_WHITE : COLOR_BLACK);
+  canvas.SetTextColor(inverted ? COLOR_WHITE : color);
   canvas.DrawText(p, text);
 }
 

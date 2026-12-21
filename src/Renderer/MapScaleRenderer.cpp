@@ -2,6 +2,16 @@
 // Copyright The XCSoar Project
 
 #include "MapScaleRenderer.hpp"
+#include "LiteTileRenderer.hpp"
+#include "Asset.hpp"
+#include "Look/Colors.hpp"
+#include "Math/Util.hpp"
+#include "Units/Units.hpp"
+#include "ui/canvas/Pen.hpp"
+#include "util/StaticString.hxx"
+
+#include <algorithm>
+#include <cmath>
 #include "ui/canvas/Canvas.hpp"
 #include "ui/canvas/Font.hpp"
 #include "Screen/Layout.hpp"
@@ -13,7 +23,7 @@
 unsigned
 GetMapScaleBandHeight(const Font &font) noexcept
 {
-  return font.GetCapitalHeight() + Layout::GetTextPadding();
+  return font.GetHeight() + Layout::Scale(9);
 }
 
 unsigned
@@ -23,7 +33,22 @@ GetMapScaleAndTitleClearance(const Font &font) noexcept
     + font.GetHeight() + Layout::GetTextPadding();
 }
 
-void
+/**
+ * The longest round length (1, 2 or 5 times a power of ten in the
+ * user's unit) not above @p max, in metres.
+ */
+[[gnu::pure]]
+static double
+RoundLength(double max) noexcept
+{
+  const double user = Units::ToUserDistance(max);
+  const double unit = max / user;
+  const double power = std::pow(10, std::floor(std::log10(user)));
+  const double factor = user / power;
+  return unit * power * (factor >= 5 ? 5 : (factor >= 2 ? 2 : 1));
+}
+
+int
 RenderMapScale(Canvas &canvas,
                const WindowProjection& projection,
                const PixelRect &rc,
@@ -31,73 +56,56 @@ RenderMapScale(Canvas &canvas,
                unsigned contour_spacing_m)
 {
   if (!projection.IsValid())
-    return;
+    return rc.left;
 
-  StaticString<80> buffer;
+  const double map_width = projection.GetScreenWidthMeters();
+  const double pixels_per_meter =
+    projection.GetScreenSize().width / map_width;
+  const double length = RoundLength(Layout::Scale(56) / pixels_per_meter);
+  if (!std::isfinite(length) || length <= 0)
+    return rc.left;
 
-  auto map_width = projection.GetScreenWidthMeters();
+  const int bar = iround(length * pixels_per_meter);
 
   const Font &font = *look.overlay_font;
   canvas.Select(font);
-  FormatUserMapScale(map_width, buffer.buffer(), true);
-  PixelSize text_size = canvas.CalcTextSize(buffer);
+  StaticString<80> buffer;
+  /* the length is round: "5 km", not "5.0 km" */
+  if (const double user = Units::ToUserDistance(length); user >= 1)
+    buffer.Format("%.0f %s", user, Units::GetDistanceName());
+  else
+    FormatUserMapScale(length, buffer.buffer(), true);
+  if (contour_spacing_m > 0)
+    buffer.AppendFormat("  / %s",
+                        FormatUserAltitude(contour_spacing_m).c_str());
+  const int text_width = canvas.CalcTextWidth(buffer);
+
+  const int padding = Layout::Scale(6);
+  const int tick = Layout::Scale(4);
+  const int height = int(GetMapScaleBandHeight(font));
+  const int width = std::max(bar, text_width) + 2 * padding;
 
   // check if window too small to bother drawing
-  if (text_size.width * 3 > rc.GetWidth())
-    return;
+  if (width * 2 > int(rc.GetWidth()))
+    return rc.left;
 
-  const int text_padding_x = Layout::GetTextPadding();
-  const int height = int(GetMapScaleBandHeight(font));
+  const PixelRect tag{rc.left, rc.bottom - height, rc.left + width,
+                      rc.bottom};
+  DrawLiteTag(canvas, tag);
 
-  const int top = rc.bottom - height - 1;
-
-  /* The icons are scaled to the height of the white boxes so that the
-     whole scale bar is one band, independent of DPI and font metrics.
-     They are flush with the edge of their bitmap where they meet a
-     box; overlap that seam by one pixel, because magnifying a texture
-     can leave its outermost pixel column slightly translucent. */
-  constexpr int overlap = 1;
-
-  /* MaskedIcon::Draw() inverts greyscale icons when the canvas' text
-     colour suggests a dark background.  These icons always sit on a
-     white box, so pin the text colour before drawing them. */
-  canvas.SetTextColor(COLOR_BLACK);
-
-  int x = rc.left;
-  look.map_scale_left_icon.Draw(canvas, PixelPoint(x, top), height);
-
-  x += look.map_scale_left_icon.GetScaledSize(height).width;
-  canvas.DrawFilledRectangle({{x - overlap, top},
-                              PixelSize{overlap + 2 * text_padding_x + (int)text_size.width, height}}, COLOR_WHITE);
-
+  const int text_y = tag.top + Layout::Scale(1);
   canvas.SetBackgroundTransparent();
-  x += text_padding_x;
-  canvas.DrawText({x, rc.bottom - (int)(font.GetAscentHeight() + Layout::Scale(1u)) - 1},
-                  buffer);
+  canvas.SetTextColor(HasColors() ? COLOR_TEXT : COLOR_BLACK);
+  canvas.DrawText({tag.left + padding, text_y}, buffer);
 
-  x += text_padding_x + text_size.width;
-  look.map_scale_right_icon.Draw(canvas, PixelPoint(x - overlap, top), height);
+  const int y = tag.bottom - Layout::Scale(5);
+  const int left = tag.left + padding;
+  canvas.Select(Pen(std::max(Layout::ScalePenWidth(1), 2u),
+                    HasColors() ? COLOR_TEXT : COLOR_BLACK));
+  const BulkPixelPoint line[] = {
+    {left, y - tick}, {left, y}, {left + bar, y}, {left + bar, y - tick},
+  };
+  canvas.DrawPolyline(line, 4);
 
-  if (contour_spacing_m > 0) {
-    x += look.map_scale_right_icon.GetScaledSize(height).width;
-    x += text_padding_x * 2;
-
-    const auto contour_buf = FormatUserAltitude((double)contour_spacing_m);
-    PixelSize contour_size = canvas.CalcTextSize(contour_buf.c_str());
-    const int icon_width = look.contour_spacing_icon.GetScaledSize(height).width;
-
-    canvas.DrawFilledRectangle(
-      {{x, top},
-       PixelSize{icon_width + 2 * text_padding_x + (int)contour_size.width, height}},
-      COLOR_WHITE);
-
-    look.contour_spacing_icon.Draw(canvas, PixelPoint(x, top), height);
-
-    canvas.SetBackgroundTransparent();
-    canvas.SetTextColor(COLOR_BLACK);
-    canvas.DrawText(
-      {x + icon_width + text_padding_x,
-       rc.bottom - (int)(font.GetAscentHeight() + Layout::Scale(1u)) - 1},
-      contour_buf.c_str());
-  }
+  return tag.right;
 }
