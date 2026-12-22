@@ -58,10 +58,10 @@ struct UISettings {
   /** Enable warning dialog */
   bool enable_airspace_warning_dialog;
 
-  /** Show Menubutton */
-  bool show_menu_button;
   bool show_zoom_button;
-  bool show_quickmenu_button;
+
+  /** Show the "Menu" button on the map */
+  bool show_menu_button;
 
   /** MacCready InfoBox speed-to-fly comment as indicated airspeed. */
   bool maccready_stf_ias;

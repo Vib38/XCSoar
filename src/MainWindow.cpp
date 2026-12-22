@@ -118,13 +118,6 @@ GetMapOverlayButtonRect(const PixelRect rc, int top) noexcept
   return PixelRect(left, top, right, bottom);
 }
 
-[[gnu::pure]]
-PixelRect
-MainWindow::GetShowMenuButtonRect(const PixelRect rc) noexcept
-{
-  return GetMapOverlayButtonRect(rc, rc.top + Layout::GetTextPadding());
-}
-
 /**
  * The width of the overlay button column in the top right corner, or 0
  * if there is none.
@@ -135,7 +128,7 @@ GetMapOverlayTopRightWidth(const PixelRect rc) noexcept
 {
   const UISettings &settings = CommonInterface::GetUISettings();
 
-  if (!settings.show_menu_button && !settings.show_zoom_button)
+  if (!settings.show_zoom_button)
     return 0;
 
   const PixelRect button_rc = GetMapOverlayButtonRect(rc, rc.top);
@@ -148,7 +141,7 @@ GetMapOverlayTopRightWidth(const PixelRect rc) noexcept
  */
 [[gnu::pure]]
 PixelRect
-MainWindow::GetShowQuickMenuButtonRect(const PixelRect rc) noexcept
+MainWindow::GetShowMenuButtonRect(const PixelRect rc) noexcept
 {
   /* flush with the corner: the button is small to the eye, but its
      touch area is a full control */
@@ -162,12 +155,9 @@ PixelRect
 MainWindow::GetShowZoomButtonRect(const PixelRect rc,
                                   ShowZoomButton::Sign sign) noexcept
 {
-  const UISettings &settings = CommonInterface::GetUISettings();
   const unsigned padding = Layout::GetTextPadding();
 
   int top = rc.top + int(padding);
-  if (settings.show_menu_button)
-    top = GetShowMenuButtonRect(rc).bottom + int(padding);
 
   if (sign == ShowZoomButton::Sign::ZOOM_OUT) {
     const PixelRect zoom_in =
@@ -606,12 +596,6 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
     if (overlay_buttons_active)
       show_menu_button->Move(GetShowMenuButtonRect(button_rc));
   }
-  if (show_quickmenu_button != nullptr) {
-    show_quickmenu_button->SetVisible(overlay_buttons_active);
-    show_quickmenu_button->SetEnabled(overlay_buttons_active);
-    if (overlay_buttons_active)
-      show_quickmenu_button->Move(GetShowQuickMenuButtonRect(button_rc));
-  }
   if (show_zoom_out_button != nullptr) {
     show_zoom_out_button->SetVisible(overlay_buttons_active);
     show_zoom_out_button->SetEnabled(overlay_buttons_active);
@@ -640,8 +624,8 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
 
     /* and the flight mode icon clear of the "Menu" button */
     PixelSize bottom_right{0, 0};
-    if (overlay_buttons_active && show_quickmenu_button != nullptr) {
-      const PixelRect menu_rc = GetShowQuickMenuButtonRect(button_rc);
+    if (overlay_buttons_active && show_menu_button != nullptr) {
+      const PixelRect menu_rc = GetShowMenuButtonRect(button_rc);
       bottom_right = {
         unsigned(std::max(0, button_rc.right - menu_rc.left)),
         unsigned(std::max(0, button_rc.bottom - menu_rc.top)),
@@ -669,22 +653,11 @@ MainWindow::ReinitialiseMapOverlayButtons() noexcept
     if (show_menu_button == nullptr) {
       show_menu_button = new ShowMenuButton();
       show_menu_button->Create(*this, look->dialog.button,
-                               GetShowMenuButtonRect(map_area_rect));
+                                    GetShowMenuButtonRect(map_area_rect));
     }
   } else if (show_menu_button != nullptr) {
     delete show_menu_button;
     show_menu_button = nullptr;
-  }
-
-  if (settings.show_quickmenu_button) {
-    if (show_quickmenu_button == nullptr) {
-      show_quickmenu_button = new ShowQuickMenuButton();
-      show_quickmenu_button->Create(*this, look->dialog.button,
-                                    GetShowQuickMenuButtonRect(map_area_rect));
-    }
-  } else if (show_quickmenu_button != nullptr) {
-    delete show_quickmenu_button;
-    show_quickmenu_button = nullptr;
   }
 
   if (settings.show_zoom_button) {
@@ -879,8 +852,6 @@ MainWindow::Deinitialise() noexcept
 
   delete show_menu_button;
   show_menu_button = nullptr;
-  delete show_quickmenu_button;
-  show_quickmenu_button = nullptr;
   delete show_zoom_out_button;
   show_zoom_out_button = nullptr;
   delete show_zoom_in_button;
@@ -1196,8 +1167,8 @@ MainWindow::ReinitialiseLayout_flarm(PixelRect rc,
 
   /* above the "Menu" button, which it would hide in the bottom right
      corner */
-  if (CommonInterface::GetUISettings().show_quickmenu_button) {
-    const PixelRect menu_rc = GetShowQuickMenuButtonRect(hud_rc);
+  if (CommonInterface::GetUISettings().show_menu_button) {
+    const PixelRect menu_rc = GetShowMenuButtonRect(hud_rc);
     if (rc.OverlapsWith(menu_rc)) {
       const int bottom = menu_rc.top - int(Layout::GetTextPadding());
       rc.top -= rc.bottom - bottom;

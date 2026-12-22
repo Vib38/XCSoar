@@ -441,7 +441,7 @@ static constexpr struct {
   { InputEvents::eventGotoLookup, "recent", N_("Recently used waypoints") },
   { InputEvents::eventGotoLookup, "last_used",
     N_("Recently used waypoints") },
-  { InputEvents::eventQuickMenu, nullptr, N_("Quick menu") },
+  { InputEvents::eventQuickMenu, nullptr, N_("Menu") },
 };
 
 const char *

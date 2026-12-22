@@ -782,7 +782,9 @@ InputEvents::eventWeather(const char *misc)
 void
 InputEvents::eventQuickMenu([[maybe_unused]] const char *misc)
 {
- dlgQuickMenuShowModal(*CommonInterface::main_window);
+  /* XCSoar Lite has no Quick Menu; an input file that asks for it gets
+     the button menu */
+  ShowMenu();
 }
 
 void

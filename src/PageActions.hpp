@@ -149,7 +149,7 @@ namespace PageActions
   void SetCustomBottom(Widget *widget);
 
   /**
-   * Whether map overlay buttons (menu, QuickMenu, zoom) should be
+   * Whether map overlay buttons (menu, zoom) should be
    * shown.  False for most special pages (e.g. pan fullscreen); true
    * when #special_page is only a #SetCustomBottom() overlay such as a
    * QuestionWidget on an otherwise normal map page.

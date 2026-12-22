@@ -133,9 +133,6 @@ private:
   const Style style;
   const bool center;
 
-  /** for a label that does not fit in #font, or nullptr */
-  const Font *const long_font;
-
 public:
   /**
    * @param _icon_color the icon colour of a #Style::LIGHT tile; the
@@ -145,11 +142,9 @@ public:
    */
   LiteTileRenderer(const Font &_font, const char *_caption,
                    LiteIcon _icon, Color _icon_color,
-                   Style _style, bool _center=false,
-                   const Font *_long_font=nullptr) noexcept
+                   Style _style, bool _center=false) noexcept
     :font(_font), caption(_caption), icon(_icon),
-     icon_color(_icon_color), style(_style), center(_center),
-     long_font(_long_font) {}
+     icon_color(_icon_color), style(_style), center(_center) {}
 
   [[gnu::pure]]
   unsigned GetMinimumButtonWidth() const noexcept override;

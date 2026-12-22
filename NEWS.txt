@@ -20,13 +20,11 @@ Version 7.47 - not yet released
     for a climb
   - XCSoar Lite fonts: Inter for text and Space Grotesk for InfoBox
     values, embedded in the program on Linux, Windows and macOS
-  - XCSoar Lite Quick Menu: the same functions, drawn as rounded
-    cards with their name on up to two lines, broken between words
-    and ending with "..." only when it does not fit.  On touch
-    screens a dark "Menu" button in the bottom right corner of the
-    map opens it; the FLARM radar moves above that button instead of
-    covering it, and so does the flight mode icon on a narrow portrait
-    screen, where it covered the title of the map scale
+  - XCSoar Lite has no Quick Menu: the "Menu" button in the bottom right
+    corner of the map, the F1 key and the ULDR gesture open the button
+    menu (Nav, Display, Config, Info).  The FLARM radar and, on a
+    narrow portrait screen, the flight mode icon sit above the "Menu"
+    button
   - XCSoar Lite map: fields within reach are filled green, others are
     white with a coloured edge (round for airfields, square for
     fields); names without their code, with the arrival height in

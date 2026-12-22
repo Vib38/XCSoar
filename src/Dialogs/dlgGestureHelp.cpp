@@ -29,7 +29,7 @@ GetGestureHelpText() noexcept
     "- ![LDR](resource:IDB_GESTURE_LDR) **Left-Down-Right** (LDR): Checklist\n"
     "- ![URDL](resource:IDB_GESTURE_URDL) **Up-Right-Down-Left** (URDL): Pan mode\n"
     "- ![LDRDL](resource:IDB_GESTURE_LDRDL) **Left-Down-Right-Down-Left** (LDRDL): Status\n"
-    "- ![ULDR](resource:IDB_GESTURE_ULDR) **Up-Left-Down-Right** (ULDR): Quick menu\n\n"
+    "- ![ULDR](resource:IDB_GESTURE_ULDR) **Up-Left-Down-Right** (ULDR): Menu\n\n"
     "Long-press on the map to enter Pan mode. "
     "Tap while in Pan mode to see nearby waypoints.");
 }

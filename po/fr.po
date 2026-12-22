@@ -7809,7 +7809,7 @@ msgstr ""
 "Page 2/2"
 
 msgid "Page Show"
-msgstr "Afficher la page"
+msgstr "Voir la page"
 
 msgid "Pan Mode"
 msgstr "Mode Panorama"
@@ -7827,14 +7827,14 @@ msgid ""
 "Config\n"
 "Page 2/3"
 msgstr ""
-"Configuration\n"
+"Config.\n"
 "Page 2/3"
 
 msgid ""
 "Config\n"
 "Page 3/3"
 msgstr ""
-"Configuration\n"
+"Config.\n"
 "Page 3/3"
 
 msgid "NMEA Logger"
@@ -7893,7 +7893,7 @@ msgid ""
 "Info\n"
 "Page 2/3"
 msgstr ""
-"Informations\n"
+"Infos\n"
 "Page 2/3"
 
 #, no-c-format
@@ -7904,7 +7904,7 @@ msgid ""
 "Info\n"
 "Page 3/3"
 msgstr ""
-"Informations\n"
+"Infos\n"
 "Page 3/3"
 
 #, no-c-format

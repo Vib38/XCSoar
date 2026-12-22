@@ -128,7 +128,7 @@ SymbolButtonRenderer::DrawSymbol(Canvas &canvas, PixelRect rc,
   else if (ch == 'h')
     SymbolRenderer::DrawHamburger(canvas, rc);
 
-  // Draw bolt icon (map overlay QuickMenu button)
+  // Draw bolt icon
   else if (ch == 'q')
     SymbolRenderer::DrawBolt(canvas, rc);
 

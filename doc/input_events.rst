@@ -55,7 +55,7 @@ Default key bindings
 The built-in ``type=key`` mapping in :file:`Data/Input/default.xci`
 currently uses this grouped layout for ``F1`` -- ``F12``:
 
-- **F1**: quick menu.  On the FLARM traffic radar, ``F1`` is
+- **F1**: button menu.  On the FLARM traffic radar, ``F1`` is
   ``Traffic label toggle`` (AVG/ALT side labels) instead.
 - **F2 / F3** (on the main map, ``mode=default`` only): ``Checklist`` and
   ``FlarmTraffic``.  **F2 / F3** are zoom in / out in ``pan`` mode, on
@@ -448,7 +448,8 @@ Event list
  * - ``QuickGuide``
    - Opens the Quick Guide dialog.
  * - ``QuickMenu``
-   - Opens the quick menu dialog.
+   - Opens the button menu, like ``Mode Menu`` (XCSoar Lite has no
+     Quick Menu).
  * - ``RepeatStatusMessage``
    - Repeats the last status message. If pressed repeatedly, will
      repeat previous status messages.
@@ -563,7 +564,7 @@ Event list
    - When the waypoint-details dialog is on an **embedded image**
      page, applies zoom/pan.  Keys are read from the ``wptimg`` mode
      (see *Built-in modes*); the handler does not fall back to
-     ``default`` so ``F1`` is not the quick menu while viewing an
+     ``default`` so ``F1`` is not the menu while viewing an
      image.  Possible arguments: ``magnify``, ``shrink``,
      ``reset`` (same as clearing zoom to fit), ``left``,
      ``right``, ``up``, ``down`` (at zoom 0, **left**/**right** move
@@ -628,17 +629,11 @@ Built-in modes
 - ``infobox`` -- an InfoBox has been selected.
 - ``pan`` -- pan mode is active.
 - ``Menu`` -- a menu level is open.
-- ``RemoteStick`` -- contents of the **Quick Menu** (lightning / bolt
-  button, default ``F1``, or the ``ULDR`` gesture).  Softkeys with
-  ``mode=RemoteStick`` and a ``location`` appear in that grid.  Edit
-  those records in a custom ``.xci`` to reorder or limit Quick Menu
-  entries.
 - ``mc`` -- MacCready adjustment mode. Entered from ``mode=default`` via
   the ``Mode mc`` event (default key ``3``). Stick UP/DOWN adjust MC;
   RETURN toggles auto/manual MC; ESCAPE returns to ``default``.
-- ``weather`` -- weather overlay cursor bar mode. Enter from the quick
-  menu (**Forecast Controls** on RemoteStick) or via the ``Mode weather``
-  event. Stick UP/DOWN step the secondary axis (layer, level, or
+- ``weather`` -- weather overlay cursor bar mode. Enter via the
+  ``Mode weather`` event. Stick UP/DOWN step the secondary axis (layer, level, or
   altitude), LEFT/RIGHT step time, RETURN opens the time picker, ESCAPE
   returns to ``default``. In ``mode=weather``, F2 opens the secondary
   list and F3 toggles auto (secondary axis on EDL/XC Therm, time auto on
@@ -658,8 +653,7 @@ Weather overlay mode (``mode=weather``)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When a map page displays EDL, RASP, XC Therm, or SkySight overlay controls in the
-bottom cursor bar, open the quick menu (F1 or the ULDR gesture) and choose
-**Forecast Controls** (RemoteStick), or bind ``Mode weather`` elsewhere,
+bottom cursor bar, bind ``Mode weather`` to a key or a gesture
 to enter ``mode=weather`` so stick and button bindings can adjust forecast
 time and the secondary axis without leaving the map. Pressing ESCAPE
 returns to ``default``.
@@ -777,7 +771,7 @@ Input types
 - ``gce`` -- a Glide Computer Event (see below).
 - ``gesture`` -- a touch-screen stroke.  ``data`` is a sequence of the
   letters ``U``, ``D``, ``L``, and ``R`` only (up / down / left /
-  right), e.g. ``ULDR`` for the default Quick Menu gesture.  A custom
+  right), e.g. ``ULDR`` for the default menu gesture.  A custom
   file entry with the same ``data`` replaces the built-in binding.
 - ``ne`` -- an NMEA / hardware digital-input event (see below).
 - ``label`` -- softkey only: uses ``label`` and ``location`` with no

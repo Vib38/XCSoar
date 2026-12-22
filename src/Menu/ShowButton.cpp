@@ -26,7 +26,7 @@
 #endif
 
 /**
- * Map overlay buttons (menu, QuickMenu, zoom) are hidden on special
+ * Map overlay buttons (menu, zoom) are hidden on special
  * pages; see PageActions::AllowMapOverlayButtons().
  */
 class ShowMapOverlayButtonRenderer : public ButtonRenderer {
@@ -55,20 +55,6 @@ MakeMapOverlaySymbolButton(const ButtonLook &look,
 {
   return std::make_unique<ShowMapOverlayButtonRenderer>(
     std::make_unique<SymbolButtonRenderer>(look, caption));
-}
-
-void
-ShowMenuButton::Create(ContainerWindow &parent, const ButtonLook &look,
-                       const PixelRect &rc, WindowStyle style) noexcept
-{
-  Button::Create(parent, rc, style, MakeMapOverlaySymbolButton(look, "h"));
-}
-
-bool
-ShowMenuButton::OnClicked() noexcept
-{
-  InputEvents::ShowMenu();
-  return true;
 }
 
 /**
@@ -105,7 +91,7 @@ public:
 };
 
 void
-ShowQuickMenuButton::Create(ContainerWindow &parent,
+ShowMenuButton::Create(ContainerWindow &parent,
                             [[maybe_unused]] const ButtonLook &look,
                             const PixelRect &rc,
                             WindowStyle style) noexcept
@@ -116,9 +102,9 @@ ShowQuickMenuButton::Create(ContainerWindow &parent,
 }
 
 bool
-ShowQuickMenuButton::OnClicked() noexcept
+ShowMenuButton::OnClicked() noexcept
 {
-  InputEvents::eventQuickMenu(nullptr);
+  InputEvents::ShowMenu();
   return true;
 }
 
