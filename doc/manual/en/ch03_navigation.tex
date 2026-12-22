@@ -625,7 +625,10 @@ setting, including wind, bugs and ballast.  A higher MacCready setting
 allows less detour.  There is no such path while the glider itself is
 lower above terrain than the safety height.
 
-Otherwise, routes are calculated to be optimal in the sense of minimum
+Otherwise, the route is the glide path which needs the least climb at the
+current location.  If this climb exceeds the ceiling,\config{routeceiling}
+if the path crosses an airspace which shall be avoided or if terrain is
+not avoided, routes are calculated to be optimal in the sense of minimum
 time, with climbs on the way.  By default,
 route calculation is disabled, and can be enabled for terrain only or
 terrain and airspace avoidance. \config{routemode}
@@ -662,8 +665,8 @@ equivalent to many small climbs distributed along the path.
   glide in a straight line to the destination.
 \item If there is no route without climbs, the final glide bar and these
   comments are negative: they show how much height is missing at the
-  current location to glide to the destination around terrain.  The final
-  glide bar has a cross then.  This includes the terrain safety height,
+  current location to glide to the destination along the route on the map.
+  The final glide bar has a cross then.  This includes the terrain safety height,
   so it also happens while flying close to a slope.
 \item Failures of the solver result in the route reverting to direct flight
 from the aircraft location to the destination.

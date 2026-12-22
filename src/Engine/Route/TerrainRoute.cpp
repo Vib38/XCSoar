@@ -75,26 +75,26 @@ TerrainRoute::Intersection(const AGeoPoint &origin,
   return rpolars_route.Intersection(origin, destination, terrain, proj);
 }
 
-std::optional<double>
-TerrainRoute::CalcGlideStartAltitude(const AGeoPoint &origin,
-                                     const GeoPoint &destination)
-  const noexcept
-{
-  if (terrain == nullptr || !rpolars_route.IsTerrainEnabled())
-    return std::nullopt;
-
-  return CalcGlidePathStartAltitude(*terrain, rpolars_route,
-                                    destination, origin);
-}
-
 bool
 TerrainRoute::SolveGlide(const AGeoPoint &origin,
                          const AGeoPoint &destination,
                          Route &route) const noexcept
 {
-  if (terrain == nullptr || !rpolars_route.IsTerrainEnabled() ||
-      !FindGlidePath(*terrain, rpolars_route, destination, origin, route))
+  if (terrain == nullptr || !rpolars_route.IsTerrainEnabled())
     return false;
+
+  if (!FindGlidePath(*terrain, rpolars_route, destination, origin, route)) {
+    if (!FindLowestGlidePath(*terrain, rpolars_route, destination, origin,
+                             route))
+      return false;
+
+    /* its grid is a different one, so it may find a gap which the other
+       search has missed; glide from the current altitude then */
+    const auto excess = destination.altitude - route.front().altitude;
+    if (excess > 0)
+      for (auto &i : route)
+        i.altitude += excess;
+  }
 
   std::reverse(route.begin(), route.end());
   return true;

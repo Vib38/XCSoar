@@ -182,17 +182,17 @@ FindGlidePath(const RasterMap &map, const RoutePolars &polars,
   return true;
 }
 
-std::optional<double>
-CalcGlidePathStartAltitude(const RasterMap &map, const RoutePolars &polars,
-                           const GeoPoint &start,
-                           const AGeoPoint &goal) noexcept
+bool
+FindLowestGlidePath(const RasterMap &map, const RoutePolars &polars,
+                    const GeoPoint &start, const AGeoPoint &goal,
+                    Route &path) noexcept
 {
   if (!map.IsDefined() || !map.IsInside(start) || !map.IsInside(goal))
-    return std::nullopt;
+    return false;
 
   const GlideGradient gradient{polars, FlatProjection{start}};
   if (!gradient.IsValid())
-    return std::nullopt;
+    return false;
 
   const int safety_height = polars.GetSafetyHeight();
   const GeoVector direct = goal.DistanceBearingS(start);
@@ -216,6 +216,8 @@ CalcGlidePathStartAltitude(const RasterMap &map, const RoutePolars &polars,
   std::priority_queue<Item, std::vector<Item>, std::greater<Item>> queue;
   std::vector<bool> done(grid.GetNodeCount(), false);
 
+  GlideGrid::Node first_node = grid.GetStart();
+
   queue.emplace(0, grid.GetStart());
 
   while (!queue.empty()) {
@@ -232,10 +234,13 @@ CalcGlidePathStartAltitude(const RasterMap &map, const RoutePolars &polars,
     done[node] = true;
 
     const AGeoPoint to = grid.GetPoint(node);
-    best = std::min(best,
-                    CalcGlideStartAltitude(map, safety_height, start, to,
-                                           gradient.CalcLoss(start, to),
-                                           best));
+    const double altitude =
+      CalcGlideStartAltitude(map, safety_height, start, to,
+                             gradient.CalcLoss(start, to), best);
+    if (altitude < best) {
+      best = altitude;
+      first_node = node;
+    }
 
     for (const auto i : grid.Expand(node, best)) {
       const float new_estimate = grid.GetAltitude(i) +
@@ -246,7 +251,28 @@ CalcGlidePathStartAltitude(const RasterMap &map, const RoutePolars &polars,
   }
 
   if (best == INFINITE)
-    return std::nullopt;
+    return false;
 
-  return best;
+  double shortage = 0;
+  Route result;
+  result.emplace_back(start, best);
+  for (auto i = first_node;; i = grid.GetNext(i)) {
+    /* this glide may be above the lowest altitude of that node, because
+       the highest terrain is before it */
+    const GeoPoint to = grid.GetPoint(i);
+    result.emplace_back(to, result.back().altitude -
+                        gradient.CalcLoss(result.back(), to));
+    shortage = std::max(shortage,
+                        grid.GetAltitude(i) - result.back().altitude);
+    if (i == grid.GetStart())
+      break;
+  }
+
+  /* the direction between two nodes is slightly different from that
+     assumed by the grid, which matters in strong wind */
+  for (auto &i : result)
+    i.altitude += shortage;
+
+  path = Straighten(map, gradient, safety_height, result);
+  return true;
 }

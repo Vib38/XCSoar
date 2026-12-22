@@ -47,6 +47,10 @@ public:
     return planner.IsGlideSolution();
   }
 
+  const Route &GetLowestGlide() const noexcept {
+    return planner.GetLowestGlide();
+  }
+
   [[gnu::pure]]
   ReachFan SolveReach(const AGeoPoint &origin, const RoutePlannerConfig &config,
                       int h_ceiling, bool do_solve, bool working) noexcept;
@@ -58,10 +62,4 @@ public:
   [[gnu::pure]]
   GeoPoint Intersection(const AGeoPoint &origin,
                         const AGeoPoint &destination) const;
-
-  /** @see TerrainRoute::CalcGlideStartAltitude() */
-  [[gnu::pure]]
-  std::optional<double>
-  CalcGlideStartAltitude(const AGeoPoint &origin,
-                         const GeoPoint &destination) const noexcept;
 };

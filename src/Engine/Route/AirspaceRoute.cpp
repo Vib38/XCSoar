@@ -246,29 +246,23 @@ AirspaceRoute::CheckSecondary(const RouteLink &e) noexcept
 }
 
 bool
-AirspaceRoute::SolveGlide(const AGeoPoint &origin,
-                          const AGeoPoint &destination,
-                          Route &route) const noexcept
+AirspaceRoute::IsGlideAllowed(const Route &route) const noexcept
 {
-  Route glide;
-  if (!TerrainRoute::SolveGlide(origin, destination, glide))
-    return false;
+  if (!rpolars_route.IsAirspaceEnabled())
+    return true;
 
-  if (rpolars_route.IsAirspaceEnabled()) {
-    /* the glide path knows nothing about airspace; leave it to the
-       regular search to avoid both */
-    for (std::size_t i = 0; i + 1 < glide.size(); ++i) {
-      const RouteLink link(RoutePoint(projection.ProjectInteger(glide[i]),
-                                      glide[i].altitude),
-                           RoutePoint(projection.ProjectInteger(glide[i + 1]),
-                                      glide[i + 1].altitude),
-                           projection);
-      if (FirstIntersecting(link).airspace != nullptr)
-        return false;
-    }
+  /* the glide path knows nothing about airspace; leave it to the
+     regular search to avoid both */
+  for (std::size_t i = 0; i + 1 < route.size(); ++i) {
+    const RouteLink link(RoutePoint(projection.ProjectInteger(route[i]),
+                                    route[i].altitude),
+                         RoutePoint(projection.ProjectInteger(route[i + 1]),
+                                    route[i + 1].altitude),
+                         projection);
+    if (FirstIntersecting(link).airspace != nullptr)
+      return false;
   }
 
-  route = std::move(glide);
   return true;
 }
 

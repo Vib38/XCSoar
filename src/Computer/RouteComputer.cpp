@@ -53,7 +53,7 @@ RouteComputer::ProcessRoute(const MoreData &basic, DerivedInfo &calculated,
 static double
 CalcDetourHeight(const RoutePlannerGlue &route_planner,
                  const DerivedInfo &calculated, const GlideResult &straight,
-                 const AGeoPoint &start, const AGeoPoint &dest) noexcept
+                 double altitude) noexcept
 {
   if (!straight.IsOk())
     return 0;
@@ -61,7 +61,7 @@ CalcDetourHeight(const RoutePlannerGlue &route_planner,
   if (calculated.planned_route_is_glide) {
     const auto &route = calculated.planned_route;
     return route.size() > 2
-      ? std::max(straight.GetArrivalAltitude(start.altitude) -
+      ? std::max(straight.GetArrivalAltitude(altitude) -
                  route.front().altitude, 0.)
       : 0;
   }
@@ -70,12 +70,12 @@ CalcDetourHeight(const RoutePlannerGlue &route_planner,
     /* the straight line is clear */
     return 0;
 
-  const auto altitude = route_planner.CalcGlideStartAltitude(dest, start);
-  if (!altitude)
+  const auto &lowest = route_planner.GetLowestGlide();
+  if (lowest.empty())
     return 0;
 
   /* at least one metre is missing, or else there would be a route */
-  return std::max(std::max(*altitude, start.altitude + 1) -
+  return std::max(std::max<double>(lowest.back().altitude, altitude + 1) -
                   straight.GetRequiredAltitude(), 0.);
 }
 
@@ -131,7 +131,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
         calculated.terrain_warning_location =
           route_planner.Intersection(start, dest);
         calculated.planned_route_detour_height =
-          CalcDetourHeight(route_planner, calculated, sol, start, dest);
+          CalcDetourHeight(route_planner, calculated, sol, as.altitude);
       }
       return;
     } else {

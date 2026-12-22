@@ -316,6 +316,7 @@ GlideStartGrid::GlideStartGrid(const RasterMap &_map,
   }
 
   altitudes.resize(GetNodeCount(), UNREACHED);
+  next.resize(GetNodeCount());
   altitudes[GetStart()] = goal.altitude;
 }
 
@@ -354,6 +355,7 @@ GlideStartGrid::Expand(const Node node, const double limit) noexcept
 
     if (float(altitude) < altitudes[neighbour]) {
       altitudes[neighbour] = altitude;
+      next[neighbour] = node;
       improved.push_back(neighbour);
     }
   }

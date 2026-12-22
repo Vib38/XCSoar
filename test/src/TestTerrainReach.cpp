@@ -330,7 +330,8 @@ SolveRoute(TerrainRoute &route, const RasterMap &map,
 
 /**
  * A 4000 m wall is between an aircraft at 2200 m and its goal.  A low
- * wall near the goal must not make the direct line acceptable.
+ * wall near the goal must not make the direct line acceptable, unless
+ * the aircraft climbs above the high one first.
  */
 static void
 TestRouteTwoWalls()
@@ -343,7 +344,8 @@ TestRouteTwoWalls()
                                  AGeoPoint(At(map, 100, 256), 2200),
                                  AGeoPoint(At(map, 450, 256), 600),
                                  true, 3);
-  ok1(!(solved && route.GetSolution().size() == 2));
+  const auto &path = route.GetSolution();
+  ok1(!solved || path.size() > 2 || path.back().altitude >= 4150);
 }
 
 /** Without climb, the planner must find a wide gap in a wall. */
@@ -422,20 +424,30 @@ TestGlidePath()
     At(map, WALL_X + WALL_WIDTH, GAP_Y).DistanceS(goal);
   ok1(length < shortest * 1.05);
 
-  /* the lowest altitude for this glide */
-  const auto lowest = route.CalcGlideStartAltitude(goal, start);
-  ok1(lowest && *lowest < start.altitude);
-  ok1(SolveRoute(route, map, AGeoPoint(start, *lowest + 30), goal,
-                 false, 0));
-  ok1(!SolveRoute(route, map, AGeoPoint(start, *lowest - 30), goal,
+  ok1(route.GetLowestGlide().empty());
+
+  /* too low; the solution shows the way to glide after a climb */
+  const AGeoPoint low(start, 1000);
+  ok1(!SolveRoute(route, map, low, goal, false, 0));
+  ok1(!route.IsGlideSolution());
+  const Route lowest = route.GetLowestGlide();
+  ok1(lowest.size() > 2 && lowest.back().altitude > low.altitude);
+  ok1(route.GetSolution().size() == lowest.size());
+  ok1(CalcClearance(map, lowest) >= 149);
+
+  /* the glide is possible from exactly that altitude */
+  const auto needed = lowest.back().altitude;
+  ok1(SolveRoute(route, map, AGeoPoint(start, needed + 1), goal, false, 0));
+  ok1(route.IsGlideSolution());
+  ok1(!SolveRoute(route, map, AGeoPoint(start, needed - 10), goal,
                   false, 0));
 
   /* the glide ratio is that of the selected MacCready setting: this
      one is too fast for the detour */
   ok1(!SolveRoute(route, map, start, goal, false, 5));
   ok1(!route.IsGlideSolution());
-  const auto missing = route.CalcGlideStartAltitude(goal, start);
-  ok1(missing && *missing > start.altitude);
+  ok1(!route.GetLowestGlide().empty() &&
+      route.GetLowestGlide().back().altitude > start.altitude);
 }
 
 /**
@@ -527,7 +539,7 @@ TestTurningReachGap()
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 13 + 2 + 5);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 19 + 2 + 5);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;

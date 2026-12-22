@@ -47,7 +47,9 @@ class GlidePolar;
  * changed nor UpdatePolar() was called.
  *
  * If the origin can be reached without climbing, SolveGlide() finds the
- * shortest path, which is preferred over the minimum time path.
+ * shortest path, which is preferred over the minimum time path.  If
+ * not, it finds the glide path which needs the least climb at the
+ * destination.
  *
  * Failures of the solver result in the route reverting to direct flight from
  * origin to destination.
@@ -119,6 +121,9 @@ private:
   /** Is #solution_route a glide path, without climbs? */
   bool solution_is_glide = false;
 
+  /** see GetLowestGlide() */
+  Route lowest_glide;
+
   /** Origin at last call to solve() */
   AFlatGeoPoint origin_last;
   /** Destination at last call to solve() */
@@ -167,6 +172,17 @@ public:
    */
   bool IsGlideSolution() const noexcept {
     return solution_is_glide;
+  }
+
+  /**
+   * If it is not possible to reach the origin without climbing, this is
+   * the glide path which needs the least climb at the destination (the
+   * aircraft).  The altitude of its last point is the one needed there.
+   *
+   * @return empty if not known
+   */
+  const Route &GetLowestGlide() const noexcept {
+    return lowest_glide;
   }
 
   /**
@@ -264,17 +280,28 @@ protected:
   virtual void AddNearby(const RouteLink &e) noexcept = 0;
 
   /**
-   * Hook for a path which reaches the origin (where you want to fly
-   * to) without climbing.  If there is one, it is preferred over
-   * the search in Solve().
+   * Hook for a glide path to the origin (where you want to fly to).
+   * If there is one, it is preferred over the search in Solve().
    *
-   * @param route filled in the same order as GetSolution()
+   * @param route filled in the same order as GetSolution(); the
+   * altitude of the last point is higher than that of the destination
+   * if a climb is needed there
    * @return false if there is none
    */
   virtual bool SolveGlide([[maybe_unused]] const AGeoPoint &origin,
                           [[maybe_unused]] const AGeoPoint &destination,
                           [[maybe_unused]] Route &route) const noexcept {
     return false;
+  }
+
+  /**
+   * Is a path found by SolveGlide() acceptable?  This is the place to
+   * check for obstacles which it does not know.
+   */
+  [[gnu::pure]]
+  virtual bool IsGlideAllowed([[maybe_unused]] const Route &route)
+    const noexcept {
+    return true;
   }
 
   /**

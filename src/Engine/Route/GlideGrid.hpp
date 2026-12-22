@@ -208,7 +208,7 @@ private:
  * A grid around the goal, each node with the lowest altitude from
  * which a glide gets to the goal around terrain.
  *
- * Memory usage is 8 bytes per node.
+ * Memory usage is 12 bytes per node.
  */
 class GlideStartGrid : public TerrainGrid {
   const AGeoPoint goal;
@@ -217,6 +217,8 @@ class GlideStartGrid : public TerrainGrid {
   std::array<float, NEIGHBOURS.size()> neighbour_loss;
 
   std::vector<float> altitudes;
+
+  std::vector<Node> next;
 
 public:
   /**
@@ -233,6 +235,11 @@ public:
   /** @return the lowest altitude at this node, or #UNREACHED */
   float GetAltitude(Node node) const noexcept {
     return altitudes[node];
+  }
+
+  /** @return the next node on the best path to the goal */
+  Node GetNext(Node node) const noexcept {
+    return next[node];
   }
 
   /**

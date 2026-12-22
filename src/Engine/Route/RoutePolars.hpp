@@ -117,6 +117,11 @@ public:
   [[gnu::pure]]
   bool CanClimb() const noexcept;
 
+  /** Is this altitude below the ceiling, if there is one? */
+  bool IsBelowCeiling(int altitude) const noexcept {
+    return altitude <= climb_ceiling;
+  }
+
   /**
    * Calculate the glide height that would be used up in
    * a pure glide travelling the distance and direction of this link.

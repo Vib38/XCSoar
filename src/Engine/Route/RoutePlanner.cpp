@@ -55,6 +55,7 @@ RoutePlanner::Solve(const AGeoPoint &origin, const AGeoPoint &destination,
   }
 
   solution_is_glide = false;
+  lowest_glide.clear();
   solution_route.clear();
   solution_route.push_back(origin);
   solution_route.push_back(destination);
@@ -72,9 +73,20 @@ RoutePlanner::Solve(const AGeoPoint &origin, const AGeoPoint &destination,
   if (e_test.IsShort())
     return false;
 
-  if (SolveGlide(origin, destination, solution_route)) {
-    solution_is_glide = true;
-    return true;
+  if (Route glide; SolveGlide(origin, destination, glide)) {
+    const bool allowed = IsGlideAllowed(glide);
+    const auto altitude = glide.back().altitude;
+    if (allowed && altitude <= destination.altitude) {
+      solution_route = std::move(glide);
+      solution_is_glide = true;
+      return true;
+    }
+
+    lowest_glide = std::move(glide);
+    if (allowed && rpolars_route.IsBelowCeiling(altitude)) {
+      solution_route = lowest_glide;
+      return rpolars_route.CanClimb();
+    }
   }
 
   if (!rpolars_route.IsAchievable(e_test))
