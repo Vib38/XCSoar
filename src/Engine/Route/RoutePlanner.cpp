@@ -17,6 +17,7 @@ RoutePlanner::Reset() noexcept
   destination_last = AFlatGeoPoint(0, 0, 0);
   dirty = true;
   solution_route.clear();
+  solution_is_glide = false;
   planner.Clear();
   unique_links.clear();
   h_min = -1;
@@ -53,6 +54,7 @@ RoutePlanner::Solve(const AGeoPoint &origin, const AGeoPoint &destination,
     h_max = rpolars_route.cruise_altitude;
   }
 
+  solution_is_glide = false;
   solution_route.clear();
   solution_route.push_back(origin);
   solution_route.push_back(destination);
@@ -70,8 +72,10 @@ RoutePlanner::Solve(const AGeoPoint &origin, const AGeoPoint &destination,
   if (e_test.IsShort())
     return false;
 
-  if (SolveGlide(origin, destination, solution_route))
+  if (SolveGlide(origin, destination, solution_route)) {
+    solution_is_glide = true;
     return true;
+  }
 
   if (!rpolars_route.IsAchievable(e_test))
     return false;

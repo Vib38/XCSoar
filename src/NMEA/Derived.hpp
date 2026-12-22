@@ -233,8 +233,17 @@ struct DerivedInfo:
 
   AirspaceWarningsInfo airspace_warnings;
 
-  /** Route plan for current leg avoiding airspace */
+  /**
+   * Route plan for current leg avoiding airspace and terrain.  The
+   * first point is the destination, the last one is the aircraft.
+   */
   StaticRoute planned_route;
+
+  /**
+   * Can #planned_route be flown without climbing?  If yes, the altitude
+   * of its first point is the arrival altitude.
+   */
+  bool planned_route_is_glide;
 
   /**
    * Thermal value of next leg that is equivalent (gives the same average

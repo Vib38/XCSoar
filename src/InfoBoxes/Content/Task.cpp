@@ -305,15 +305,39 @@ SetValueFromAltDiff(InfoBoxData &data, const TaskStats &task_stats,
   data.SetValueFromArrival(altitude_difference);
 }
 
+/**
+ * Does the route planner lead around terrain, without climbing?  Then
+ * the aircraft arrives lower than after a glide in a straight line.
+ */
+[[gnu::pure]]
+static bool
+HasGlideDetour() noexcept
+{
+  const auto &calculated = CommonInterface::Calculated();
+  return calculated.planned_route_is_glide &&
+    calculated.planned_route.size() > 2;
+}
+
 void
 UpdateInfoBoxNextAltitudeDiff(InfoBoxData &data) noexcept
 {
   // pilots want this to be assuming terminal flight to this wp
 
-  const auto &task_stats = CommonInterface::Calculated().task_stats;
+  const auto &calculated = CommonInterface::Calculated();
+  const auto &task_stats = calculated.task_stats;
   const auto &next_solution = task_stats.current_leg.solution_remaining;
 
+  data.SetCommentInvalid();
   SetValueFromAltDiff(data, task_stats, next_solution);
+
+  if (HasGlideDetour() && task_stats.task_valid &&
+      next_solution.IsAchievable()) {
+    char buffer[32];
+    FormatRelativeUserAltitude(calculated.planned_route.front().altitude -
+                               next_solution.min_arrival_altitude,
+                               buffer, false);
+    data.FmtComment("{} {}", _("Route"), buffer);
+  }
 }
 
 void
@@ -346,7 +370,8 @@ UpdateInfoBoxNextAltitudeArrival(InfoBoxData &data) noexcept
   // pilots want this to be assuming terminal flight to this wp
 
   const auto &basic = CommonInterface::Basic();
-  const auto &task_stats = CommonInterface::Calculated().task_stats;
+  const auto &calculated = CommonInterface::Calculated();
+  const auto &task_stats = calculated.task_stats;
   const auto next_solution = task_stats.current_leg.solution_remaining;
   if (!basic.NavAltitudeAvailable() ||
       !task_stats.task_valid || !next_solution.IsAchievable()) {
@@ -355,6 +380,14 @@ UpdateInfoBoxNextAltitudeArrival(InfoBoxData &data) noexcept
   }
 
   data.SetValueFromAltitude(next_solution.GetArrivalAltitude(basic.nav_altitude));
+
+  if (HasGlideDetour()) {
+    char buffer[32];
+    FormatUserAltitude(calculated.planned_route.front().altitude, buffer,
+                       false);
+    data.FmtComment("{} {}", _("Route"), buffer);
+  } else
+    data.SetCommentInvalid();
 }
 
 

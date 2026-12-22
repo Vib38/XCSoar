@@ -43,6 +43,10 @@ public:
     return planner.GetSolution();
   }
 
+  bool IsGlideSolution() const noexcept {
+    return planner.IsGlideSolution();
+  }
+
   [[gnu::pure]]
   ReachFan SolveReach(const AGeoPoint &origin, const RoutePlannerConfig &config,
                       int h_ceiling, bool do_solve, bool working) noexcept;

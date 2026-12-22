@@ -116,6 +116,9 @@ private:
   /** Result route found by solve() method */
   Route solution_route;
 
+  /** Is #solution_route a glide path, without climbs? */
+  bool solution_is_glide = false;
+
   /** Origin at last call to solve() */
   AFlatGeoPoint origin_last;
   /** Destination at last call to solve() */
@@ -156,6 +159,14 @@ public:
    */
   const Route &GetSolution() const noexcept {
     return solution_route;
+  }
+
+  /**
+   * Can the current solution be flown without climbing?  If yes, the
+   * altitude of its first point is the arrival altitude.
+   */
+  bool IsGlideSolution() const noexcept {
+    return solution_is_glide;
   }
 
   /**

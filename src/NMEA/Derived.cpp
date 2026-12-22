@@ -80,6 +80,7 @@ DerivedInfo::Reset()
   airspace_warnings.Clear();
 
   planned_route.clear();
+  planned_route_is_glide = false;
 }
 
 void

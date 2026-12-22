@@ -59,8 +59,10 @@ Version 7.47 - not yet released
   - find the shortest glide path around terrain which keeps the terrain
     safety height, with the glide ratio of the current MacCready
     setting; climbs are only planned if there is no such path
-  - turning reach finds more ways around terrain, and no longer shows
+  - find more ways around terrain in turning reach, and stop showing
     landables as reachable which are not
+  - show the arrival altitude of a route around terrain in the "WP AltD"
+    and "WP AltA" InfoBox comments
   - fix the route not being updated after changing MacCready or the route
     settings while the aircraft does not move
   - fix no way around terrain being found with Route climb off or
@@ -116,6 +118,7 @@ Version 7.47 - not yet released
   - state that waypoint details image= and file= names start at the
     data directory, as in waypoints/details/ETSI_1.png #3453
   - describe which airspace the list of map elements selects
+  - describe glide routes around terrain and their arrival altitude
 * data
   - add an option on Site files to download newer copies of files
     already on the device when XCSoar starts. The progress bar

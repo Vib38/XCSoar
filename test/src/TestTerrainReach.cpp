@@ -404,6 +404,8 @@ TestGlidePath()
   TerrainRoute route;
   ok1(SolveRoute(route, map, start, goal, false, 0));
 
+  ok1(route.IsGlideSolution());
+
   const auto &path = route.GetSolution();
   ok1(path.size() > 2);
   ok1(path.back() == start && (const GeoPoint &)path.front() == goal);
@@ -423,6 +425,7 @@ TestGlidePath()
   /* the glide ratio is that of the selected MacCready setting: this
      one is too fast for the detour */
   ok1(!SolveRoute(route, map, start, goal, false, 5));
+  ok1(!route.IsGlideSolution());
 }
 
 /**
@@ -514,7 +517,7 @@ TestTurningReachGap()
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 7 + 2 + 5);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 9 + 2 + 5);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;

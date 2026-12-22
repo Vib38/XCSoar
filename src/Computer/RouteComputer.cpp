@@ -56,6 +56,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
   const GlideResult& sol = calculated.task_stats.current_leg.solution_remaining;
   if (!sol.IsDefined()) {
     calculated.terrain_warning_location.SetInvalid();
+    calculated.planned_route_is_glide = false;
     return;
   }
 
@@ -91,6 +92,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
       if (dirty) {
         protected_route_planner.SolveRoute(dest, start, config, h_ceiling);
         calculated.planned_route = route_planner.GetSolution();
+        calculated.planned_route_is_glide = route_planner.IsGlideSolution();
 
         calculated.terrain_warning_location =
           route_planner.Intersection(start, dest);
@@ -102,6 +104,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
     }
   }
   calculated.terrain_warning_location.SetInvalid();
+  calculated.planned_route_is_glide = false;
 }
 
 inline void
