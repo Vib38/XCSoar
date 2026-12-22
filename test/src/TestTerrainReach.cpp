@@ -530,6 +530,14 @@ TestTurningReachGap()
   ok1(std::abs(route.GetSolution().front().altitude -
                arrival->terrain) < 20);
 
+  /* the length of the way is similar, too */
+  const auto &path = route.GetSolution();
+  double detour = -origin.DistanceS(behind);
+  for (std::size_t i = 0; i + 1 < path.size(); ++i)
+    detour += path[i].DistanceS(path[i + 1]);
+  ok1(arrival->detour > detour - 100);
+  ok1(arrival->detour < detour + origin.DistanceS(behind) * 0.04);
+
   /* too high to arrive after the detour */
   const auto too_high = Arrival(route, fan, behind, arrival->terrain + 1);
   ok1(too_high &&
@@ -539,7 +547,7 @@ TestTurningReachGap()
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 19 + 2 + 5);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 19 + 2 + 7);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;

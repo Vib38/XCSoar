@@ -6,6 +6,7 @@
 #include "InfoBoxes/Data.hpp"
 #include "Interface.hpp"
 #include "Components.hpp"
+#include "Computer/GlideComputer.hpp"
 #include "Computer/WaypointReach.hpp"
 #include "Engine/GlideSolvers/GlideResult.hpp"
 #include "Engine/Task/Solvers/TaskSolution.hpp"
@@ -34,6 +35,9 @@ struct ResolvedAlternateInfo {
   WaypointPtr waypoint;
   GlideResult solution{};
 
+  /** the way there around terrain, if terrain reach is available */
+  WaypointReach reach;
+
   ResolvedAlternateInfo() noexcept {
     solution.Reset();
   }
@@ -41,6 +45,19 @@ struct ResolvedAlternateInfo {
   [[gnu::pure]]
   bool IsValid() const noexcept {
     return waypoint != nullptr && solution.IsDefined();
+  }
+
+  /** Is there terrain in the way, and no glide around it? */
+  [[gnu::pure]]
+  bool IsBlocked() const noexcept {
+    return reach.reachability == WaypointReachability::STRAIGHT;
+  }
+
+  /** Is there a glide around terrain? */
+  [[gnu::pure]]
+  bool HasDetour() const noexcept {
+    return reach.reachability == WaypointReachability::TERRAIN &&
+      reach.result.IsReachRelevant();
   }
 };
 
@@ -88,6 +105,9 @@ AlternateArrivesAtBestGlide(const Waypoint &waypoint) noexcept
  * arrives. Otherwise unreachable is red. Below both, AUTO stays the
  * default colour and MANUAL is red, because the pilot pinned a field
  * that is not yet flyable.
+ *
+ * A field behind terrain is red, unless there is a way around it.  Then
+ * it is blue only if there is enough height for this detour.
  */
 unsigned
 GetAlternateInfoBoxValueColor(const ResolvedAlternateInfo& alternate) noexcept
@@ -95,7 +115,13 @@ GetAlternateInfoBoxValueColor(const ResolvedAlternateInfo& alternate) noexcept
   if (!alternate.solution.IsOk())
     return 1;
 
-  if (alternate.solution.IsFinalGlide())
+  if (alternate.IsBlocked())
+    return 1;
+
+  if (alternate.solution.IsFinalGlide() &&
+      (!alternate.HasDetour() ||
+       alternate.solution.pure_glide_altitude_difference >=
+       alternate.reach.result.direct - alternate.reach.result.terrain))
     return 2;
 
   if (alternate.waypoint != nullptr &&
@@ -154,7 +180,7 @@ SolveManualAlternate(const Waypoint &waypoint) noexcept
 }
 
 ResolvedAlternateInfo
-ResolveAlternateInfo(AlternateInfoBoxSlot slot) noexcept
+ResolveAlternateWaypoint(AlternateInfoBoxSlot slot) noexcept
 {
   ResolvedAlternateInfo resolved;
   resolved.mode = GetAlternateInfoBoxMode(slot);
@@ -187,6 +213,21 @@ ResolveAlternateInfo(AlternateInfoBoxSlot slot) noexcept
      computer pass, which may skip runs when only altitude (e.g. baro)
      changes without a new location fix timestamp. */
   resolved.solution = SolveManualAlternate(*resolved.waypoint);
+  return resolved;
+}
+
+ResolvedAlternateInfo
+ResolveAlternateInfo(AlternateInfoBoxSlot slot) noexcept
+{
+  auto resolved = ResolveAlternateWaypoint(slot);
+
+  if (resolved.IsValid() && backend_components->glide_computer)
+    resolved.reach =
+      CalculateWaypointReachRoute(*resolved.waypoint,
+                                  backend_components->glide_computer
+                                  ->GetProtectedRoutePlanner(),
+                                  CommonInterface::GetComputerSettings().task);
+
   return resolved;
 }
 
@@ -308,6 +349,11 @@ InfoBoxContentAlternateGR::Update(InfoBoxData &data) noexcept
     data.SetValueColor(GetAlternateInfoBoxValueColor(alternate));
     return;
   }
+
+  if (const double distance = alternate.solution.vector.distance;
+      alternate.HasDetour() && distance > 0)
+    gradient *= 1 + alternate.reach.result.detour / distance;
+
   if (::GradientValid(gradient)) {
     data.SetValueFromGlideRatio(gradient);
   } else {

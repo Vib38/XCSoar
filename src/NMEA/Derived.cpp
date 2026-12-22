@@ -82,6 +82,7 @@ DerivedInfo::Reset()
   planned_route.clear();
   planned_route_is_glide = false;
   planned_route_detour_height = 0;
+  planned_route_detour_distance = 0;
 }
 
 void

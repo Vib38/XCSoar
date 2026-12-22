@@ -25,6 +25,9 @@ static constexpr unsigned MAX_NODES = 50000;
 /** Farther fields are left to #FlatTriangleFanTree. */
 static constexpr double MAX_RANGE = 40000;
 
+/** The unit of GlideReach::distances [m]. */
+static constexpr double DISTANCE_UNIT = 10;
+
 static constexpr int16_t NOT_REACHED = std::numeric_limits<int16_t>::min();
 
 void
@@ -50,13 +53,27 @@ GlideReach::Solve(const RasterMap &map, const RoutePolars &polars,
   std::priority_queue<Item, std::vector<Item>, std::greater<Item>> queue;
   queue.emplace(0, grid.GetStart());
 
+  distances.resize(grid.GetNodeCount());
+
   while (!queue.empty()) {
     const auto [loss, node] = queue.top();
     queue.pop();
 
-    if (loss <= grid.GetLoss(node))
-      for (const auto i : grid.Expand(node))
-        queue.emplace(grid.GetLoss(i), i);
+    if (loss > grid.GetLoss(node))
+      continue;
+
+    if (node != grid.GetStart()) {
+      /* the previous node is always finished before this one */
+      const auto previous = grid.GetPrevious(node);
+      const double leg = grid.GetPoint(previous)
+        .DistanceS(grid.GetPoint(node));
+      distances[node] = std::min(distances[previous] +
+                                 std::lround(leg / DISTANCE_UNIT),
+                                 long(UINT16_MAX));
+    }
+
+    for (const auto i : grid.Expand(node))
+      queue.emplace(grid.GetLoss(i), i);
   }
 
   raster_projection = map.GetProjection();
@@ -92,7 +109,7 @@ GlideReach::IsCovered(const GeoPoint &location) const noexcept
     node.x < size.x - 1 && node.y < size.y - 1;
 }
 
-std::optional<int>
+std::optional<GlideReach::Arrival>
 GlideReach::GetArrival(const GeoPoint &location, const RoutePolars &polars,
                        const FlatProjection &projection) const noexcept
 {
@@ -100,11 +117,12 @@ GlideReach::GetArrival(const GeoPoint &location, const RoutePolars &polars,
      because this object may outlive it */
   const auto flat_location = projection.ProjectInteger(location);
   const auto center = FindNode(location);
-  std::optional<int> result;
+  std::optional<Arrival> result;
 
   for (int y = center.y - 1; y <= center.y + 1; ++y) {
     for (int x = center.x - 1; x <= center.x + 1; ++x) {
-      const int altitude = altitudes[y * size.x + x];
+      const std::size_t node = y * size.x + x;
+      const int altitude = altitudes[node];
       if (altitude == NOT_REACHED)
         continue;
 
@@ -114,8 +132,11 @@ GlideReach::GetArrival(const GeoPoint &location, const RoutePolars &polars,
                                     altitude);
       const int arrival = polars.CalcGlideArrival(flat_from, flat_location,
                                                   projection);
-      if (!result || arrival > *result)
-        result = arrival;
+      if (!result || arrival > result->altitude)
+        result = Arrival{
+          arrival,
+          distances[node] * DISTANCE_UNIT + from.DistanceS(location),
+        };
     }
   }
 

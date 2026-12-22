@@ -93,8 +93,10 @@ ReachFan::FindPositiveArrival(const AGeoPoint dest,
   if (!root.IsInsideFan(d) && glide_reach.IsCovered(dest)) {
     /* not in a straight line, but maybe around terrain */
     const auto arrival = glide_reach.GetArrival(dest, rpolars, projection);
-    if (arrival && *arrival >= dest.altitude) {
-      result_r.terrain = std::min(*arrival, result_r.direct);
+    if (arrival && arrival->altitude >= dest.altitude) {
+      const double straight = projection.GetCenter().DistanceS(dest);
+      result_r.terrain = std::min(arrival->altitude, result_r.direct);
+      result_r.detour = std::max(int(arrival->distance - straight), 0);
       result_r.terrain_valid = ReachResult::Validity::VALID;
     } else {
       result_r.terrain = dest.altitude - 1;

@@ -79,6 +79,29 @@ CalcDetourHeight(const RoutePlannerGlue &route_planner,
                   straight.GetRequiredAltitude(), 0.);
 }
 
+/**
+ * Calculate DerivedInfo::planned_route_detour_distance.
+ */
+[[gnu::pure]]
+static double
+CalcDetourDistance(const RoutePlannerGlue &route_planner,
+                   const DerivedInfo &calculated) noexcept
+{
+  if (calculated.planned_route_detour_height <= 0)
+    return 0;
+
+  /* a glide around terrain has at least two points */
+  const auto &path = calculated.planned_route_is_glide
+    ? route_planner.GetSolution()
+    : route_planner.GetLowestGlide();
+
+  double distance = -path.front().DistanceS(path.back());
+  for (std::size_t i = 0; i + 1 < path.size(); ++i)
+    distance += path[i].DistanceS(path[i + 1]);
+
+  return std::max(distance, 0.);
+}
+
 inline void
 RouteComputer::TerrainWarning(const MoreData &basic,
                               DerivedInfo &calculated,
@@ -91,6 +114,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
     calculated.terrain_warning_location.SetInvalid();
     calculated.planned_route_is_glide = false;
     calculated.planned_route_detour_height = 0;
+    calculated.planned_route_detour_distance = 0;
     return;
   }
 
@@ -132,6 +156,8 @@ RouteComputer::TerrainWarning(const MoreData &basic,
           route_planner.Intersection(start, dest);
         calculated.planned_route_detour_height =
           CalcDetourHeight(route_planner, calculated, sol, as.altitude);
+        calculated.planned_route_detour_distance =
+          CalcDetourDistance(route_planner, calculated);
       }
       return;
     } else {
@@ -142,6 +168,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
   calculated.terrain_warning_location.SetInvalid();
   calculated.planned_route_is_glide = false;
   calculated.planned_route_detour_height = 0;
+  calculated.planned_route_detour_distance = 0;
 }
 
 inline void

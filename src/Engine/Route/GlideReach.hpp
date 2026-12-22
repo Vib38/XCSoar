@@ -34,10 +34,25 @@ class GlideReach {
   /** This memory is limited to 0.1 MB. */
   std::vector<int16_t> altitudes;
 
+  /**
+   * The length of the way to each node [10 m]; undefined if it is not
+   * reached.  This memory is limited to 0.1 MB, too.
+   */
+  std::vector<uint16_t> distances;
+
 public:
+  struct Arrival {
+    /** the altitude of arrival */
+    int altitude;
+
+    /** the length of the way [m] */
+    double distance;
+  };
+
   /** Mark this object as "not solved". */
   void Clear() noexcept {
     altitudes.clear();
+    distances.clear();
   }
 
   /** The caller must hold a lease on the terrain. */
@@ -50,11 +65,10 @@ public:
 
   /**
    * @param location a covered location
-   * @return the altitude of arrival, or std::nullopt if it is not
-   * reachable
+   * @return std::nullopt if it is not reachable
    */
   [[gnu::pure]]
-  std::optional<int>
+  std::optional<Arrival>
   GetArrival(const GeoPoint &location, const RoutePolars &polars,
              const FlatProjection &projection) const noexcept;
 

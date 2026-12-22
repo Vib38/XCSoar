@@ -255,6 +255,12 @@ struct DerivedInfo:
   double planned_route_detour_height;
 
   /**
+   * The additional distance [m] of the glide path around terrain,
+   * compared to a straight line.  Zero if there is no detour.
+   */
+  double planned_route_detour_distance;
+
+  /**
    * Thermal value of next leg that is equivalent (gives the same average
    * speed) to the current MacCready setting. A negative value should be
    * treated as invalid.

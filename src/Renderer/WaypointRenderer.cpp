@@ -200,7 +200,11 @@ protected:
         /* no L/D if below waypoint */
         return;
 
-      const auto distance = basic.location.DistanceS(way_point.location);
+      auto distance = basic.location.DistanceS(way_point.location);
+      if (reachable != WaypointReachability::INVALID &&
+          reach.IsReachableTerrain())
+        distance += reach.detour;
+
       const auto gr = distance / delta_h;
       if (!GradientValid(gr))
         return;

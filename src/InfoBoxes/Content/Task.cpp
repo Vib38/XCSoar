@@ -381,6 +381,34 @@ UpdateInfoBoxNextAltitudeArrival(InfoBoxData &data) noexcept
 }
 
 
+/**
+ * Show the glide ratio which is needed to follow the planned route
+ * around terrain.  It is red if terrain is in the way.
+ */
+static void
+SetGlideRatio(InfoBoxData &data, const ElementStat &element) noexcept
+{
+  const auto &calculated = CommonInterface::Calculated();
+  const bool below_route = !calculated.planned_route_is_glide &&
+    calculated.planned_route_detour_height > 0;
+  data.SetValueColor(below_route ? 1 : 0);
+
+  auto gradient = element.gradient;
+  if (gradient <= 0) {
+    data.SetValue("+++");
+    return;
+  }
+
+  if (element.remaining.IsDefined() && element.remaining.GetDistance() > 0)
+    gradient *= 1 + calculated.planned_route_detour_distance /
+      element.remaining.GetDistance();
+
+  if (::GradientValid(gradient))
+    data.SetValueFromGlideRatio(gradient);
+  else
+    data.SetInvalid();
+}
+
 void
 UpdateInfoBoxNextGR(InfoBoxData &data) noexcept
 {
@@ -392,17 +420,7 @@ UpdateInfoBoxNextGR(InfoBoxData &data) noexcept
     return;
   }
 
-  auto gradient = CommonInterface::Calculated().task_stats.current_leg.gradient;
-
-  if (gradient <= 0) {
-    data.SetValue("+++");
-    return;
-  }
-  if (::GradientValid(gradient)) {
-    data.SetValueFromGlideRatio(gradient);
-  } else {
-    data.SetInvalid();
-  }
+  SetGlideRatio(data, CommonInterface::Calculated().task_stats.current_leg);
 }
 
 void
@@ -585,16 +603,7 @@ UpdateInfoBoxFinalGR(InfoBoxData &data) noexcept
     return;
   }
 
-  auto gradient = task_stats.total.gradient;
-
-  if (gradient <= 0) {
-    data.SetValue("+++");
-    return;
-  }
-  if (::GradientValid(gradient))
-    data.SetValueFromGlideRatio(gradient);
-  else
-    data.SetInvalid();
+  SetGlideRatio(data, task_stats.total);
 }
 
 void
