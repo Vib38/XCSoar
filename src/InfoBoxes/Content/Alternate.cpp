@@ -120,11 +120,12 @@ GetShortFieldName(const Waypoint &waypoint) noexcept
 {
   const char *name = waypoint.name.c_str();
 
-  if (*name == '#') {
-    const char *p = name + 1;
+  {
+    const char *const start = *name == '#' ? name + 1 : name;
+    const char *p = start;
     while (IsDigitASCII(*p))
       ++p;
-    if (p > name + 1 && *p == ' ' && p[1] != '\0')
+    if (p > start && *p == ' ' && p[1] != '\0')
       name = p + 1;
   }
 

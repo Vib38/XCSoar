@@ -148,6 +148,13 @@ AirspaceListRenderer::Draw(Canvas &canvas, const PixelRect rc,
     type_with_location.AppendFormat("  ·  %s",
                                     FormatBearing(vector.bearing).c_str());
 
+  if (!is_notam && !CommonInterface::GetUISettings().dialog.expert)
+    /* the distance first: if there is no room, the class is cut, which
+       the colour of the preview shows, too */
+    type_with_location.Format("%s  ·  %s",
+                              FormatUserDistanceSmart(vector.distance).c_str(),
+                              base_type != nullptr ? base_type : "");
+
   if (is_notam) {
     // NOTAMs: class/type + distance + bearing as primary, name as secondary
     ::Draw(canvas, rc, airspace, type_with_location, normalized_name.c_str(),
