@@ -2,7 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "MapScaleRenderer.hpp"
-#include "LiteTileRenderer.hpp"
+#include "TextInBox.hpp"
 #include "Asset.hpp"
 #include "Look/Colors.hpp"
 #include "Math/Util.hpp"
@@ -23,7 +23,7 @@
 unsigned
 GetMapScaleBandHeight(const Font &font) noexcept
 {
-  return font.GetHeight() + Layout::Scale(9);
+  return font.GetHeight() + Layout::Scale(5);
 }
 
 unsigned
@@ -61,13 +61,13 @@ RenderMapScale(Canvas &canvas,
   const double map_width = projection.GetScreenWidthMeters();
   const double pixels_per_meter =
     projection.GetScreenSize().width / map_width;
-  const double length = RoundLength(Layout::Scale(56) / pixels_per_meter);
+  const double length = RoundLength(Layout::Scale(44) / pixels_per_meter);
   if (!std::isfinite(length) || length <= 0)
     return rc.left;
 
   const int bar = iround(length * pixels_per_meter);
 
-  const Font &font = *look.overlay_font;
+  const Font &font = look.small_font;
   canvas.Select(font);
   StaticString<80> buffer;
   /* the length is round: "5 km", not "5.0 km" */
@@ -80,32 +80,32 @@ RenderMapScale(Canvas &canvas,
                         FormatUserAltitude(contour_spacing_m).c_str());
   const int text_width = canvas.CalcTextWidth(buffer);
 
-  const int padding = Layout::Scale(6);
-  const int tick = Layout::Scale(4);
-  const int height = int(GetMapScaleBandHeight(font));
+  const int padding = Layout::Scale(4);
+  const int tick = Layout::Scale(3);
   const int width = std::max(bar, text_width) + 2 * padding;
 
   // check if window too small to bother drawing
   if (width * 2 > int(rc.GetWidth()))
     return rc.left;
 
-  const PixelRect tag{rc.left, rc.bottom - height, rc.left + width,
-                      rc.bottom};
-  DrawLiteTag(canvas, tag);
-
-  const int text_y = tag.top + Layout::Scale(1);
-  canvas.SetBackgroundTransparent();
-  canvas.SetTextColor(HasColors() ? COLOR_TEXT : COLOR_BLACK);
-  canvas.DrawText({tag.left + padding, text_y}, buffer);
-
-  const int y = tag.bottom - Layout::Scale(5);
-  const int left = tag.left + padding;
-  canvas.Select(Pen(std::max(Layout::ScalePenWidth(1), 2u),
-                    HasColors() ? COLOR_TEXT : COLOR_BLACK));
+  /* no box: a thin bar and small text with a halo hide less of the
+     map */
+  const int left = rc.left + padding;
+  const int y = rc.bottom - Layout::Scale(3);
+  const Color color = HasColors() ? COLOR_TEXT : COLOR_BLACK;
   const BulkPixelPoint line[] = {
     {left, y - tick}, {left, y}, {left + bar, y}, {left + bar, y - tick},
   };
+  const unsigned pen_width = std::max(Layout::ScalePenWidth(1), 2u);
+  canvas.Select(Pen(3 * pen_width, COLOR_WHITE));
+  canvas.DrawPolyline(line, 4);
+  canvas.Select(Pen(pen_width, color));
   canvas.DrawPolyline(line, 4);
 
-  return tag.right;
+  canvas.SetBackgroundTransparent();
+  RenderShadowedText(canvas, buffer,
+                     {left, rc.bottom - int(GetMapScaleBandHeight(font))},
+                     false, color);
+
+  return left + std::max(bar, text_width);
 }

@@ -18,6 +18,7 @@
 #include "ProcessTimer.hpp"
 #include "Gauge/GaugeFLARM.hpp"
 #include "Gauge/GaugeThermalAssistant.hpp"
+#include "Renderer/CompassRenderer.hpp"
 #include "Gauge/GlueGaugeVario.hpp"
 #include "Form/Form.hpp"
 #include "Widget/Widget.hpp"
@@ -149,17 +150,11 @@ GetMapOverlayTopRightWidth(const PixelRect rc) noexcept
 PixelRect
 MainWindow::GetShowQuickMenuButtonRect(const PixelRect rc) noexcept
 {
-  const unsigned padding = Layout::GetTextPadding();
-  const unsigned height = std::max(1u, Layout::GetMaximumControlHeight());
-  const unsigned width = height * 5 / 2;
-
-  if (rc.GetWidth() < width + 2 * padding ||
-      rc.GetHeight() < height + 2 * padding)
-    return GetMapOverlayButtonRect(rc, rc.bottom - int(height));
-
-  const int right = rc.right - int(padding);
-  const int bottom = rc.bottom - int(padding);
-  return PixelRect(right - int(width), bottom - int(height), right, bottom);
+  /* flush with the corner: the button is small to the eye, but its
+     touch area is a full control */
+  const int size = std::max(int(Layout::GetMaximumControlHeight()),
+                            2 * int(CompassRenderer::GetCenterInset()));
+  return PixelRect(rc.right - size, rc.bottom - size, rc.right, rc.bottom);
 }
 
 [[gnu::pure]]
@@ -944,7 +939,7 @@ MainWindow::ReinitialiseLayoutTA(PixelRect rc,
   case (UISettings::ThermalAssistantPosition::BOTTOM_LEFT_AVOID_IB):
     /* above the map scale and its title, which it would hide */
     rc.bottom = hud_rc.bottom -
-      int(GetMapScaleAndTitleClearance(Fonts::map_bold)) - Layout::Scale(8);
+      int(GetMapScaleAndTitleClearance(look->map.overlay.small_font)) - Layout::Scale(8);
     rc.left = hud_rc.left;
     rc.right = rc.left + dia;
     break;

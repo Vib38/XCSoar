@@ -5,8 +5,12 @@
 #include "Renderer/ButtonRenderer.hpp"
 #include "Renderer/SymbolButtonRenderer.hpp"
 #include "Renderer/LiteTileRenderer.hpp"
-#include "Language/Language.hpp"
+#include "Renderer/CompassRenderer.hpp"
 #include "Look/ButtonLook.hpp"
+#include "Look/Colors.hpp"
+#include "Screen/Layout.hpp"
+#include "Asset.hpp"
+#include "ui/dim/Rect.hpp"
 #include "Input/InputEvents.hpp"
 #include "PageActions.hpp"
 
@@ -67,17 +71,48 @@ ShowMenuButton::OnClicked() noexcept
   return true;
 }
 
+/**
+ * The "Menu" button of XCSoar Lite: a small white badge like the
+ * compass, in the corner of a larger touch area.
+ */
+class LiteMenuBadgeRenderer final : public ButtonRenderer {
+public:
+  unsigned GetMinimumButtonWidth() const noexcept override {
+    return Layout::GetMaximumControlHeight();
+  }
+
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState state) const noexcept override {
+    const int inset = CompassRenderer::GetCenterInset();
+    const PixelPoint center{rc.right - inset, rc.bottom - inset};
+    const bool pressed = state == ButtonState::PRESSED;
+    const Color dark = HasColors() ? COLOR_TEXT : COLOR_BLACK;
+
+    const auto Badge = [&](int radius, Color color) {
+      FillLiteRoundRect(canvas,
+                        {center.x - radius, center.y - radius,
+                         center.x + radius, center.y + radius},
+                        radius, color);
+    };
+
+    const int radius = Layout::Scale(14);
+    Badge(radius + int(std::max(Layout::ScaleFinePenWidth(1), 1u)),
+          HasColors() ? Color(0xcb, 0xd5, 0xe1) : COLOR_BLACK);
+    Badge(radius, pressed ? dark : COLOR_WHITE);
+    DrawLiteIcon(canvas, LiteIcon::MENU, center, Layout::Scale(15),
+                 pressed ? COLOR_WHITE : dark);
+  }
+};
+
 void
-ShowQuickMenuButton::Create(ContainerWindow &parent, const ButtonLook &look,
+ShowQuickMenuButton::Create(ContainerWindow &parent,
+                            [[maybe_unused]] const ButtonLook &look,
                             const PixelRect &rc,
                             WindowStyle style) noexcept
 {
-  /* XCSoar Lite: a dark "Menu" button in the bottom right corner */
   Button::Create(parent, rc, style,
                  std::make_unique<ShowMapOverlayButtonRenderer>(
-                   std::make_unique<LiteTileRenderer>(
-                     *look.font, _("Menu"), LiteIcon::MENU, COLOR_WHITE,
-                     LiteTileRenderer::Style::DARK, true)));
+                   std::make_unique<LiteMenuBadgeRenderer>()));
 }
 
 bool

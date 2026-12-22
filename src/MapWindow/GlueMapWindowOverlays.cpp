@@ -22,7 +22,6 @@
 #include "Renderer/GestureRenderer.hpp"
 #include "Input/InputEvents.hpp"
 #include "Renderer/MapScaleRenderer.hpp"
-#include "Renderer/LiteTileRenderer.hpp"
 #include "Look/Colors.hpp"
 #include "Asset.hpp"
 #include "Renderer/CompassRenderer.hpp"
@@ -442,48 +441,6 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
   const PixelRect &area = layout.bottom;
   const int gap = int(Layout::GetTextPadding());
 
-  /* the flight mode in words on a white tag, as in the prototype */
-  const char *mode;
-  bool warning = false;
-  if (Calculated().common_stats.task_type == TaskType::ABORT) {
-    mode = _("Abort");
-    warning = true;
-  } else if (GetDisplayMode() == DisplayMode::CIRCLING)
-    mode = _("Circling");
-  else if (GetDisplayMode() == DisplayMode::FINAL_GLIDE)
-    mode = _("FinalGlide");
-  else
-    mode = _("Cruise");
-
-  const Font &font = *look.overlay.overlay_font;
-  canvas.Select(font);
-  const int padding = Layout::Scale(9);
-  const int width = int(canvas.CalcTextWidth(mode)) + 2 * padding;
-  const int height = int(font.GetHeight()) + padding;
-
-  /* left of the "Menu" button; above it if that would cover the map
-     scale, on a narrow portrait screen */
-  int offset = std::min(int(bottom_right_margin.width),
-                        int(area.GetWidth()) / 2) + gap;
-  int bottom = area.bottom;
-  if (bottom_right_margin.height > 0 &&
-      area.right - offset - width < map_title_right + gap) {
-    offset = 0;
-    bottom -= int(bottom_right_margin.height) + gap;
-  }
-
-  offset += width;
-
-  const PixelRect tag{area.right - offset, bottom - height,
-                      area.right - offset + width, bottom};
-  DrawLiteTag(canvas, tag);
-  canvas.SetBackgroundTransparent();
-  canvas.SetTextColor(!HasColors()
-                      ? COLOR_BLACK
-                      : (warning ? Color(0xbe, 0x12, 0x3c) : COLOR_TEXT));
-  canvas.DrawText({tag.left + padding,
-                   tag.top + (height - int(font.GetHeight())) / 2}, mode);
-
   const MaskedIcon *bmp = &look.traffic_safe_icon;
 
   // draw flarm status
@@ -512,11 +469,14 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
       break;
     };
 
-  offset += int(bmp->GetSize().width) + gap;
+  /* left of the "Menu" button */
+  const int offset = std::min(int(bottom_right_margin.width),
+                              int(area.GetWidth()) / 2) + gap +
+    int(bmp->GetSize().width);
 
   bmp->Draw(canvas,
             PixelPoint(area.right - offset,
-                       bottom - int(bmp->GetSize().height)));
+                       area.bottom - int(bmp->GetSize().height)));
 }
 
 void
@@ -622,7 +582,7 @@ GlueMapWindow::GetHudLayout(PixelRect hud_rc) const noexcept
                              top_right_margin,
                              bottom_margin,
                              CompassRenderer::GetSlotHeight(),
-                             GetMapScaleAndTitleClearance(*look.overlay.overlay_font));
+                             GetMapScaleAndTitleClearance(look.overlay.small_font));
 }
 
 void
@@ -686,16 +646,16 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
   if (Basic().gps.replay) {
     if (backend_components != nullptr &&
         backend_components->replay != nullptr)
-      buffer.AppendFormat(_("REPLAY %.0fx "),
+      buffer.AppendFormat(_("Replay %.0fx "),
                           backend_components->replay->GetTimeScale());
     else
-      buffer += _("REPLAY ");
+      buffer += _("Replay ");
   } else if (Basic().gps.simulator) {
     buffer += _("Simulator");
     buffer += " ";
   }
 
-  /* the InfoBox set follows the flight mode, which has its own tag */
+  /* the InfoBox set follows the flight mode, which is shown, too */
   if (!ui_state.map_scale_page_title.empty()) {
     buffer += ui_state.map_scale_page_title;
     buffer += " ";
@@ -709,30 +669,55 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
   if (buffer.empty() && DEBUG_ALL_MAP_OVERLAYS)
     buffer = "Map title";
 
-  map_title_right = scale_right;
+  /* one quiet line right of the scale: the flight mode, then the
+     rest */
+  const Font &font = look.overlay.small_font;
+  canvas.Select(font);
+  canvas.SetBackgroundTransparent();
 
-  if (!buffer.empty()) {
+  const int left = scale_pos.left + Layout::Scale(4);
+  const int gap = Layout::Scale(8);
+  int right = scale_pos.right - int(bottom_right_margin.width) - gap;
+  if (GetMapSettings().show_flarm_alarm_level && Basic().flarm.status.available)
+    right -= int(look.traffic_safe_icon.GetSize().width) + gap;
 
-    const Font &font = *look.overlay.overlay_font;
-    canvas.Select(font);
-    const int height = int(GetMapScaleBandHeight(font));
+  int x = scale_right + gap;
+  int y = scale_pos.bottom - int(font.GetHeight());
 
-    const std::string_view text = StripRight(std::string_view{buffer.c_str()});
-    const int padding = Layout::Scale(6);
+  const auto DrawItem = [&](std::string_view text, Color color) {
+    if (text.empty())
+      return;
 
-    /* a tag of its own above the scale, with the same left edge */
-    const int bottom = scale_pos.bottom - height - Layout::Scale(4);
-    const PixelRect tag{
-      scale_pos.left, bottom - int(font.GetHeight()) - padding / 2,
-      scale_pos.left + int(canvas.CalcTextWidth(text)) + 2 * padding,
-      bottom,
-    };
-    DrawLiteTag(canvas, tag);
+    const int width = int(canvas.CalcTextWidth(text));
+    if (x + width > right && x > left) {
+      /* no room left: continue above the scale */
+      x = left;
+      y = scale_pos.bottom - int(GetMapScaleBandHeight(font)) -
+        int(font.GetHeight());
+    }
 
-    canvas.SetBackgroundTransparent();
-    canvas.SetTextColor(HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
-    canvas.DrawText({tag.left + padding, tag.top + padding / 4}, text);
+    const StaticString<256> item{text};
+    RenderShadowedText(canvas, item, {x, y}, false, color);
+    x += width + gap;
+  };
+
+  if (IsNearSelf()) {
+    const char *mode = _("Cruise");
+    Color color = HasColors() ? COLOR_TEXT : COLOR_BLACK;
+    if (Calculated().common_stats.task_type == TaskType::ABORT) {
+      mode = _("Abort");
+      if (HasColors())
+        color = Color(0xbe, 0x12, 0x3c);
+    } else if (GetDisplayMode() == DisplayMode::CIRCLING)
+      mode = _("Circling");
+    else if (GetDisplayMode() == DisplayMode::FINAL_GLIDE)
+      mode = _("FinalGlide");
+
+    DrawItem(mode, color);
   }
+
+  DrawItem(StripRight(std::string_view{buffer.c_str()}),
+           HasColors() ? COLOR_TEXT_SECONDARY : COLOR_BLACK);
 }
 
 void

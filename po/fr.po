@@ -10361,11 +10361,11 @@ msgid "Spd"
 msgstr "Vit"
 
 #, c-format
-msgid "REPLAY %.0fx "
-msgstr "REPLAY %.0fx "
+msgid "Replay %.0fx "
+msgstr "Rejeu %.0fx "
 
-msgid "REPLAY "
-msgstr "REPLAY "
+msgid "Replay "
+msgstr "Rejeu "
 
 #, c-format
 msgid "%s is not available in this build."

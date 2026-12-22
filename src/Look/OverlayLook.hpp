@@ -15,6 +15,9 @@ struct OverlayLook {
 
   const Font *overlay_font;
 
+  /** for the quiet line at the bottom of the map: scale, flight mode */
+  Font small_font;
+
   Pen crosshair_pen;
   Pen crosshair_pen_alias;
 

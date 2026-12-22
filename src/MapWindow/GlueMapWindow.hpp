@@ -231,13 +231,6 @@ private:
    */
   PixelSize bottom_right_margin{0, 0};
 
-  /**
-   * The right edge of the title of the map scale (bottom left) in the
-   * last paint, or the HUD's left edge without a title; the flight
-   * mode icon keeps clear of it.
-   */
-  mutable int map_title_right = 0;
-
 #ifndef ENABLE_OPENGL
   /**
    * This mutex protects the attributes that are read by the
