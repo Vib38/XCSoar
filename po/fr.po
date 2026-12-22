@@ -1748,7 +1748,7 @@ msgid "ADSB vertical range"
 msgstr "Portée verticale ADSB"
 
 msgid "Ack Day"
-msgstr "Ignorer aujourd'hui"
+msgstr "Plus d'alerte aujourd'hui"
 
 msgid "Settings"
 msgstr "Paramètres"
@@ -14077,12 +14077,8 @@ msgid "Remind me in %s"
 msgstr "Rappeler dans %s"
 
 #: src/Monitor/AirspaceWarningMonitor.cpp
-msgid "I have a clearance"
-msgstr "J'ai l'autorisation"
-
-#: src/Monitor/AirspaceWarningMonitor.cpp
-msgid "Ignore today"
-msgstr "Ignorer aujourd'hui"
+msgid "No more alerts today"
+msgstr "Plus d'alerte aujourd'hui"
 
 #: src/Formatter/AirspaceFormatter.cpp
 msgid "Restricted"

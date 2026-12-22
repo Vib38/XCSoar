@@ -322,17 +322,12 @@ class AirspaceWarningWidget final
     w.AddButton(remind, LiteIcon::CLOCK, COLOR_WHITE, Style::PRIMARY,
                 [this]{ Acknowledge(); });
 
-    if (IsAirspaceClearanceAllowed(airspace->GetTypeOrClass()))
-      w.AddButton(_("I have a clearance"), LiteIcon::CHECK,
-                  Color(0x15, 0x80, 0x3d), Style::LIGHT, [this]{
-                    if (TrySetAirspaceClearance(manager, airspace, true))
-                      Close();
-                  });
-
-    w.AddButton(_("Ignore today"), LiteIcon::BELL_OFF,
+    w.AddButton(_("No more alerts today"), LiteIcon::BELL_OFF,
                 Color(0xb4, 0x53, 0x09), Style::LIGHT,
                 [this]{ AcknowledgeDay(); });
 
+    /* granting a clearance also silences every other airspace at the
+       same place, so it is not offered here, but behind "Details" */
     w.AddButton(_("Details"), LiteIcon::INFO,
                 COLOR_TEXT_SECONDARY, Style::LIGHT,
                 [this]{ dlgAirspaceWarningsShowModal(manager); });
