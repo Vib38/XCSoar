@@ -110,7 +110,7 @@ CompassRenderer::Draw(Canvas &canvas, const Angle screen_angle,
 
     case MapOrientation::TARGET_UP:
       DrawLiteIcon(canvas, LiteIcon::LANDABLE, pos, Layout::Scale(14),
-                   Color(0x6d, 0x28, 0xd9));
+                   COLOR_MAGENTA);
       break;
 
     case MapOrientation::WIND_UP:

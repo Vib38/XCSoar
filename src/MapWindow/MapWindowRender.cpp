@@ -297,9 +297,6 @@ MapWindow::Render(Canvas &canvas, const PixelRect &rc) noexcept
   RenderTopographyLabels(canvas);
 
   //////////////////////////////////////////////// navigation overlays
-  // Render glide through terrain range
-  draw_sw.Mark("RenderGlide");
-  RenderGlide(canvas);
 
   // Render track bearing (projected track ground/air relative)
   draw_sw.Mark("DrawTrackBearing");
@@ -311,6 +308,10 @@ MapWindow::Render(Canvas &canvas, const PixelRect &rc) noexcept
 
   // Draw the Turn Back Marker (TBM) on the track line
   DrawTurnBackMarker(canvas);
+
+  /* on top of the line to the next point */
+  draw_sw.Mark("RenderGlide");
+  RenderGlide(canvas);
 
   /* the HUD elements stay clear of the areas covered by system UI
      (display cutout, status bar, home indicator) */

@@ -7,7 +7,6 @@
 #include "Screen/Layout.hpp"
 #include "NMEA/Derived.hpp"
 #include "Look/FinalGlideBarLook.hpp"
-#include "Look/TaskLook.hpp"
 #include "Formatter/UserUnits.hpp"
 
 #include <algorithm>
@@ -120,11 +119,8 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
     cross_sign = -1;
 
   if (cross_sign != 0) {
-    const int r = Layout::Scale(4);
-    const int cy = y0 + cross_sign * Layout::Scale(9);
-    canvas.Select(task_look.bearing_pen);
-    canvas.DrawLine({cx - r, cy - r}, {cx + r, cy + r});
-    canvas.DrawLine({cx - r, cy + r}, {cx + r, cy - r});
+    const int cy = y0 + cross_sign * Layout::Scale(10);
+    look.cross_icon.Draw(canvas, {cx, cy}, Layout::Scale(16));
   }
 
   /* the value with its sign, at the tip of the bar */

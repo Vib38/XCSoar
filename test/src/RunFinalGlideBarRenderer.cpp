@@ -8,7 +8,6 @@
 #include "ui/event/PeriodicTimer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Form/Button.hpp"
-#include "Look/TaskLook.hpp"
 #include "Look/FinalGlideBarLook.hpp"
 #include "Renderer/FinalGlideBarRenderer.hpp"
 #include "NMEA/Derived.hpp"
@@ -28,8 +27,8 @@ class FinalGlideBarWindow : public PaintWindow
   GlideSettings glide_settings;
 
 public:
-  FinalGlideBarWindow(const FinalGlideBarLook &look, const TaskLook &task_look)
-    :renderer(look, task_look),
+  FinalGlideBarWindow(const FinalGlideBarLook &look)
+    :renderer(look),
      state(GeoVector(100, Angle::Zero()),
            1000, 1000,
            SpeedVector(Angle::Zero(), 0))
@@ -80,10 +79,8 @@ Main(TestMainWindow &main_window)
   FinalGlideBarLook final_glide_look;
   final_glide_look.Initialise(normal_font);
 
-  TaskLook task_look;
-  task_look.Initialise();
 
-  FinalGlideBarWindow final_glide(final_glide_look, task_look);
+  FinalGlideBarWindow final_glide(final_glide_look);
   WindowStyle with_border;
   with_border.Border();
   final_glide.Create(main_window, main_window.GetClientRect(), with_border);

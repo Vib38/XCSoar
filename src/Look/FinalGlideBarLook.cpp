@@ -5,6 +5,7 @@
 #include "Screen/Layout.hpp"
 #include "Look/Colors.hpp"
 #include "Asset.hpp"
+#include "Resources.hpp"
 
 void
 FinalGlideBarLook::Initialise(const Font &_font)
@@ -30,6 +31,8 @@ FinalGlideBarLook::Initialise(const Font &_font)
   brush_above_mc0.Create(above_mc0);
   pen_above.Create(Layout::ScalePenWidth(1),
                    HasColors() ? DarkColor(above) : COLOR_BLACK);
+
+  cross_icon.LoadResource(IDB_TERRAINWARNING_ALL);
 
   font = &_font;
 }

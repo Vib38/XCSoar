@@ -10,10 +10,9 @@
 void
 TaskLook::Initialise()
 {
-  /* violet for the task, like its icon in the menu; the line to the
-     next point and its mark on the heading tape have the same colour */
-  const Color task_color = Color(0x6d, 0x28, 0xd9);
-  const Color bearing_color = task_color;
+  // Magenta ICAO color is 0x65,0x23,0x1c
+  const Color task_color = Color(0x62, 0x4e, 0x90);
+  const Color bearing_color = COLOR_MAGENTA;
   const Color isoline_color = bearing_color;
 
   oz_current_pen.Create(Pen::SOLID, Layout::ScalePenWidth(2), task_color);
@@ -28,7 +27,7 @@ TaskLook::Initialise()
 
   isoline_pen.Create(Pen::DASH2, Layout::ScalePenWidth(1), isoline_color);
 
-  bearing_pen.Create(Layout::ScalePenWidth(1),
+  bearing_pen.Create(Layout::ScalePenWidth(2),
                   HasColors() ? bearing_color : COLOR_BLACK);
   bearing_brush.Create(HasColors() ? bearing_color : COLOR_BLACK);
 

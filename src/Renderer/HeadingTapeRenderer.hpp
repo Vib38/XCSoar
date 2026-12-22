@@ -12,7 +12,7 @@ class Canvas;
 /**
  * A scale of graduations hanging from the top edge of the map, in the
  * style of the Condor PDA.  The centre mark is the current ground
- * track; a violet bar marks the direction of the active task point
+ * track; a magenta bar marks the direction of the active task point
  * (the "Bearing Diff" value), pinned to the end of the scale when
  * beyond it, green when on course.  Since the ground track includes
  * the drift, holding the bar in the centre holds the wind-corrected

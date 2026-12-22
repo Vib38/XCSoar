@@ -5,6 +5,7 @@
 
 #include "ui/canvas/Pen.hpp"
 #include "ui/canvas/Brush.hpp"
+#include "ui/canvas/Icon.hpp"
 
 class Font;
 
@@ -20,6 +21,9 @@ struct FinalGlideBarLook {
   Pen pen_below_landable;
   Brush brush_below_landable;
   Brush brush_below_landable_mc0;
+
+  /** the same cross as on the map where terrain is in the way */
+  MaskedIcon cross_icon;
 
   const Font *font;
 

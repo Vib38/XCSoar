@@ -206,9 +206,9 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
 
   AddBoolean(_("Heading tape"),
              _("Display graduations along the top edge of the map in "
-               "cruise. The centre mark is the ground track, the violet "
+               "cruise. The centre mark is the ground track, the magenta "
                "mark the direction of the active waypoint, as in the "
-               "Bearing Difference InfoBox. Steer to bring the violet "
+               "Bearing Difference InfoBox. Steer to bring the magenta "
                "mark to the centre: it turns green when on course."),
              settings_map.heading_tape_enabled);
 

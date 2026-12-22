@@ -7,17 +7,14 @@ struct PixelRect;
 class Canvas;
 struct DerivedInfo;
 struct FinalGlideBarLook;
-struct TaskLook;
 struct GlideSettings;
 
 class FinalGlideBarRenderer {
   const FinalGlideBarLook &look;
-  const TaskLook &task_look;
 
 public:
-  FinalGlideBarRenderer(const FinalGlideBarLook &_look,
-                        const TaskLook &_task_look)
-    :look(_look), task_look(_task_look) {}
+  explicit FinalGlideBarRenderer(const FinalGlideBarLook &_look)
+    :look(_look) {}
 
   const FinalGlideBarLook &GetLook() const {
     return look;

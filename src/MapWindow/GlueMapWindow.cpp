@@ -19,7 +19,7 @@
 GlueMapWindow::GlueMapWindow(const Look &look) noexcept
   :MapWindow(look.map, look.traffic),
    thermal_band_renderer(look.thermal_band, look.chart),
-   final_glide_bar_renderer(look.final_glide_bar, look.map.task),
+   final_glide_bar_renderer(look.final_glide_bar),
    vario_bar_renderer(look.vario_bar),
    gesture_look(look.gesture)
 {
