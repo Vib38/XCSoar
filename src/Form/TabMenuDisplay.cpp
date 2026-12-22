@@ -121,6 +121,43 @@ TabMenuDisplay::UpdateFlatLayout() noexcept
   }
 }
 
+/**
+ * One colour for each kind of setting: files and flight, map, screen,
+ * sound and traffic, services.
+ */
+[[gnu::const]]
+static Color
+GetBadgeColor(LiteIcon icon) noexcept
+{
+  switch (icon) {
+  case LiteIcon::SHIELD:
+  case LiteIcon::ZONE:
+    return Color(0xdc, 0x26, 0x26);
+
+  case LiteIcon::MOUNTAIN:
+  case LiteIcon::LANDABLE:
+  case LiteIcon::REACH:
+    return Color(0x16, 0x9a, 0x47);
+
+  case LiteIcon::GO:
+  case LiteIcon::EYE:
+  case LiteIcon::PERSON:
+    return Color(0x0e, 0x86, 0xc8);
+
+  case LiteIcon::TRAFFIC:
+  case LiteIcon::BELL:
+  case LiteIcon::INFO:
+    return Color(0xe0, 0x82, 0x0a);
+
+  case LiteIcon::UPLOAD:
+  case LiteIcon::CLOUD:
+    return Color(0xb8, 0x2b, 0xc8);
+
+  default:
+    return Color(0x5b, 0x6b, 0x82);
+  }
+}
+
 void
 TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
 {
@@ -129,7 +166,7 @@ TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
 
   const unsigned font_height = look.button.font->GetHeight();
   const unsigned padding = 2 * Layout::GetTextPadding();
-  const unsigned icon_size = font_height * 4 / 3;
+  const unsigned icon_size = font_height * 9 / 5;
 
   for (unsigned i = 0; i < buttons.size(); ++i) {
     const auto &b = buttons[i];
@@ -144,8 +181,12 @@ TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
     const int cy = b.rc.GetCenter().y;
     int x = b.rc.left + int(padding);
     if (b.icon != LiteIcon::NONE) {
-      DrawLiteIcon(canvas, b.icon, {x + int(icon_size) / 2, cy}, icon_size,
-                   selected ? COLOR_WHITE : COLOR_XCSOAR);
+      /* a coloured badge, the family of the icons of the menu */
+      const PixelPoint center{x + int(icon_size) / 2, cy};
+      const PixelRect badge = PixelRect::Centered(center, {icon_size, icon_size});
+      FillLiteRoundRect(canvas, badge, icon_size * 22 / 96,
+                        GetBadgeColor(b.icon));
+      DrawLiteIcon(canvas, b.icon, center, icon_size * 13 / 20, COLOR_WHITE);
       x += int(icon_size + padding);
     }
 

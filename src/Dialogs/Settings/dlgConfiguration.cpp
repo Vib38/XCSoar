@@ -247,7 +247,7 @@ static constexpr TabMenuPage lite_pages[] = {
   { N_("Safety"), CreateSafetyFactorsConfigPanel, nullptr, LiteIcon::SHIELD },
   { N_("Airspaces"), CreateAirspaceConfigPanel, nullptr, LiteIcon::ZONE },
   { N_("Terrain"), CreateTerrainDisplayConfigPanel, nullptr, LiteIcon::MOUNTAIN },
-  { N_("Fields and points"), CreateWaypointDisplayConfigPanel, nullptr, LiteIcon::RUNWAY },
+  { N_("Fields and points"), CreateWaypointDisplayConfigPanel, nullptr, LiteIcon::LANDABLE },
   { N_("Map orientation"), CreateMapDisplayConfigPanel, nullptr, LiteIcon::GO },
   { N_("On the map"), CreateSymbolsConfigPanel, nullptr, LiteIcon::EYE },
   { N_("FLARM radar"), CreateTrafficConfigPanel, nullptr, LiteIcon::TRAFFIC },

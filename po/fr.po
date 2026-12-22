@@ -14224,7 +14224,7 @@ msgstr "haute définition, plus lourde"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "These files will be installed. You can change them later in Settings, Site Files."
-msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Paramètres, Cartes et fichiers."
+msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Paramètres, Cartes."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "None for this country"
@@ -14236,11 +14236,11 @@ msgstr "Relief, routes, rivières et villes."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "Fields and waypoints"
-msgstr "Terrains et points"
+msgstr "Terrains"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "The list of files could not be downloaded. Connect to the internet and choose your region in Settings, Site Files."
-msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Paramètres, Cartes et fichiers."
+msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Paramètres, Cartes."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "Your region"
@@ -14272,7 +14272,7 @@ msgstr "Général"
 
 #: XCSoar Lite
 msgid "Maps and files"
-msgstr "Cartes et fichiers"
+msgstr "Cartes"
 
 #: XCSoar Lite
 msgid "Safety"
@@ -14280,7 +14280,7 @@ msgstr "Sécurité"
 
 #: XCSoar Lite
 msgid "Fields and points"
-msgstr "Terrains et points"
+msgstr "Terrains"
 
 #: XCSoar Lite
 msgid "Map orientation"
@@ -14366,7 +14366,7 @@ msgid "Altitude (QNH)"
 msgstr "Altitude (QNH)"
 
 msgid "Add a peripheral"
-msgstr "Ajouter un périphérique"
+msgstr "+ Ajouter un périphérique"
 
 msgid "FLARM, vario or GPS"
 msgstr "FLARM, vario ou GPS"

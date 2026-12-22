@@ -48,6 +48,7 @@
 #include "GetWaypointReachability.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <list>
 
 #include <cassert>
@@ -299,6 +300,8 @@ public:
 class WaypointFilterWidget : public RowFormWidget {
   Angle last_heading;
 
+  std::function<void()> where_to_land;
+
   DataFieldListener *listener;
 
 public:
@@ -307,6 +310,11 @@ public:
 
   void SetListener(DataFieldListener *_listener) {
     listener = _listener;
+  }
+
+  /** XCSoar Lite: a wide button below the search field. */
+  void SetWhereToLand(std::function<void()> callback) noexcept {
+    where_to_land = std::move(callback);
   }
 
   void Update(Angle last_heading);
@@ -625,6 +633,9 @@ WaypointFilterWidget::Prepare([[maybe_unused]] ContainerWindow &parent,
   Add(_("Type"), nullptr,
       CreateTypeDataField(listener, *data_components->waypoints));
   SetExpertRow(TYPE);
+
+  if (where_to_land)
+    AddButton(_("Where to land"), where_to_land);
 }
 
 void
@@ -779,6 +790,15 @@ FinishLiteDialog(WidgetDialog &dialog,
   auto *const list = _list.get();
   filter->SetListener(list);
 
+  if (can_goto)
+    /* the landable fields within reach, the best first: what a pilot in
+       trouble looks for must be seen at once */
+    filter->SetWhereToLand([&dialog](){
+      dlgAlternatesListShowModal(data_components->waypoints.get(),
+                                 AlternateInfoBoxSlot::FIRST);
+      dialog.SetModalResult(mrOK);
+    });
+
   auto *const widget = new TwoWidgets(std::move(filter), std::move(_list),
                                       true);
   widget->ExpandSecond();
@@ -790,14 +810,6 @@ FinishLiteDialog(WidgetDialog &dialog,
     dialog.AddButton(_("Select"), [list](){ list->OnWaypointListEnter(); });
 
   dialog.AddButton(_("Details"), [list](){ list->ShowDetails(); });
-
-  if (can_goto)
-    /* the landable fields within reach, the best first */
-    dialog.AddButton(_("Where to land"), [&dialog](){
-      dlgAlternatesListShowModal(data_components->waypoints.get(),
-                                 AlternateInfoBoxSlot::FIRST);
-      dialog.SetModalResult(mrOK);
-    });
 
   dialog.AddButton(_("Close"), mrCancel);
   dialog.EnableCursorSelection();

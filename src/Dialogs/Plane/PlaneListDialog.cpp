@@ -64,7 +64,9 @@ class PlaneListWidget final
   };
 
   WidgetDialog *form;
-  Button *edit_button, *copy_button, *delete_button, *load_button;
+  /** exists in expert mode only */
+  Button *copy_button = nullptr;
+  Button *edit_button, *delete_button, *load_button;
 
   std::vector<ListItem> list;
 
@@ -120,7 +122,8 @@ PlaneListWidget::UpdateList() noexcept
   const bool empty = list.empty();
   load_button->SetEnabled(!empty);
   edit_button->SetEnabled(!empty);
-  copy_button->SetEnabled(!empty);
+  if (copy_button != nullptr)
+    copy_button->SetEnabled(!empty);
   delete_button->SetEnabled(!empty);
 
   if (form != nullptr)
@@ -132,9 +135,15 @@ PlaneListWidget::CreateButtons(WidgetDialog &dialog) noexcept
 {
   form = &dialog;
 
+  const bool expert = CommonInterface::GetUISettings().dialog.expert;
+  if (!expert)
+    /* crew, bugs, QNH: before every flight */
+    dialog.AddButton(_("Flight Setup"), [](){ dlgBasicSettingsShowModal(); });
+
   dialog.AddButton(_("New"), [this](){ NewClicked(); });
   edit_button = dialog.AddButton(_("Edit"), [this](){ EditClicked(false); });
-  copy_button = dialog.AddButton(_("Copy"), [this](){ EditClicked(true); });
+  if (expert)
+    copy_button = dialog.AddButton(_("Copy"), [this](){ EditClicked(true); });
   delete_button = dialog.AddButton(C_("Button", "Delete"), [this](){ DeleteClicked(); });
   load_button = dialog.AddButton(_("Activate"), [this](){ LoadClicked(); });
 }
@@ -411,12 +420,10 @@ dlgPlanesShowModal() noexcept
   TWidgetDialog<PlaneListWidget>
     dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
            UIGlobals::GetDialogLook(),
-           _("Planes"));
+           CommonInterface::GetUISettings().dialog.expert
+           ? _("Planes") : _("My glider"));
   dialog.SetWidget();
   dialog.GetWidget().CreateButtons(dialog);
-  if (!CommonInterface::GetUISettings().dialog.expert)
-    /* crew, bugs, QNH */
-    dialog.AddButton(_("Flight Setup"), [](){ dlgBasicSettingsShowModal(); });
   dialog.AddButton(_("Close"), mrOK);
   /* Like Alternates: list cursor picks the plane; Left/Right arm an
      action (New/Edit/…); Enter runs it. */

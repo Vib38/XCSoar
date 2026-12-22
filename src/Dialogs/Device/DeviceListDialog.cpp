@@ -378,8 +378,9 @@ DeviceListWidget::Prepare(ContainerWindow &parent,
   const DialogLook &look = UIGlobals::GetDialogLook();
   const unsigned margin = Layout::GetTextPadding();
   font_height = look.list.font->GetHeight();
-  CreateList(parent, look, rc, 3 * margin + font_height +
-             look.small_font.GetHeight()).SetLength(GetVisibleDevices());
+  CreateList(parent, look, rc,
+             std::max(3 * margin + font_height + look.small_font.GetHeight(),
+                      IsExpert() ? 0u : Layout::GetMaximumControlHeight())).SetLength(GetVisibleDevices());
 
   for (Item &i : items)
     i.Clear();
