@@ -199,7 +199,7 @@ AirspaceConfigPanel::Prepare(ContainerWindow &parent,
               _("This is the time before an airspace incursion is estimated at which the system will warn the pilot."),
               seconds{10}, seconds{1000}, seconds{5},
               computer.warnings.warning_time);
-  if (computer.warnings.warning_time == seconds{30})
+  if (computer.warnings.warning_time == seconds{60})
     /* a changed safety setting is never hidden */
     SetExpertRow(WarningTime);
 

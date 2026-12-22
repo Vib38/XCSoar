@@ -7,9 +7,39 @@
 #include "Look/Colors.hpp"
 #include "Screen/Layout.hpp"
 #include "Asset.hpp"
+#include "Look/DialogLook.hpp"
+#include "UIGlobals.hpp"
 
 #include <algorithm>
 #include <array>
+#include <string_view>
+
+/**
+ * Do the lines hold the whole label, broken between words only?
+ */
+[[gnu::pure]]
+static bool
+IsComplete(std::string_view label,
+           const std::array<StaticString<64>, 2> &lines,
+           unsigned n_lines) noexcept
+{
+  for (unsigned i = 0; i < n_lines; ++i) {
+    const std::string_view line{lines[i].c_str()};
+    if (!label.starts_with(line))
+      return false;
+
+    label.remove_prefix(line.size());
+    if (label.empty())
+      return i + 1 == n_lines;
+
+    if (label.front() != ' ' && label.front() != '\n')
+      return false;
+
+    label.remove_prefix(1);
+  }
+
+  return false;
+}
 
 unsigned
 MenuTileRenderer::GetMinimumButtonWidth() const noexcept
@@ -53,25 +83,61 @@ MenuTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   const unsigned padding = Layout::GetTextPadding();
   const unsigned width = tile.GetWidth() > 2 * padding
     ? tile.GetWidth() - 2 * padding : 1;
-  const unsigned line_height = font.GetLineSpacing();
-
-  canvas.Select(font);
-
-  /* two lines at most: the icon needs the rest */
-  std::array<StaticString<64>, 2> lines;
   const unsigned height = tile.GetHeight();
-  const unsigned max_lines =
-    height >= 2 * line_height + 2 * font.GetHeight() + 2 * padding ? 2 : 1;
-  const unsigned n_lines =
-    LiteTileRenderer::FitCaption(canvas, caption.c_str(), width,
-                                 max_lines, lines);
+
+  /* the label is never cut: it takes the first of these layouts it
+     fits in */
+  const Font &small_font = UIGlobals::GetDialogLook().small_font_bold;
+  const Font *text_font = &font;
+  std::array<StaticString<64>, 2> lines;
+  unsigned n_lines = 0;
+
+  const auto two_lines_fit = [height, padding](const Font &f){
+    /* the icon needs the rest */
+    return height >= 2 * f.GetLineSpacing() + f.GetHeight() + 2 * padding;
+  };
+
+  /* labels of the same size look better: a tile that is too small for
+     a long label has small text, whatever its own label */
+  const bool large = two_lines_fit(font) ||
+    font.TextSize("Prepare the flight").width <= width;
+
+  const struct {
+    const Font &font;
+    unsigned max_lines;
+  } layouts[] = {
+    { large ? font : small_font, 1 },
+    { large ? font : small_font, 2 },
+    { small_font, 1 },
+    { small_font, 2 },
+  };
+
+  for (const auto &l : layouts) {
+    if (l.max_lines > 1 && !two_lines_fit(l.font))
+      continue;
+
+    text_font = &l.font;
+    canvas.Select(l.font);
+
+    StaticString<64> label = caption;
+    if (l.max_lines == 1)
+      std::replace(label.buffer(), label.buffer() + label.length(),
+                   '\n', ' ');
+
+    n_lines = LiteTileRenderer::FitCaption(canvas, label.c_str(), width,
+                                           l.max_lines, lines);
+    if (IsComplete(label.c_str(), lines, n_lines))
+      break;
+  }
+
+  const unsigned line_height = text_font->GetLineSpacing();
   const unsigned text_height = n_lines * line_height;
 
   const unsigned room = height > text_height + 3 * padding
     ? height - text_height - 3 * padding : 0;
-  const unsigned icon_size = std::min({room, font.GetHeight() * 9 / 4,
+  const unsigned icon_size = std::min({room, text_font->GetHeight() * 9 / 4,
                                        width});
-  const bool show_icon = icon_size >= font.GetHeight() * 3 / 4;
+  const bool show_icon = icon_size >= text_font->GetHeight() * 3 / 4;
 
   const unsigned content = text_height +
     (show_icon ? icon_size + padding : 0);
