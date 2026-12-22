@@ -221,12 +221,15 @@ ResolveAlternateInfo(AlternateInfoBoxSlot slot) noexcept
 {
   auto resolved = ResolveAlternateWaypoint(slot);
 
-  if (resolved.IsValid() && backend_components->glide_computer)
+  if (resolved.IsValid() && backend_components->glide_computer) {
     resolved.reach =
       CalculateWaypointReachRoute(*resolved.waypoint,
                                   backend_components->glide_computer
                                   ->GetProtectedRoutePlanner(),
                                   CommonInterface::GetComputerSettings().task);
+    ApplyPlannedRoute(resolved.reach, *resolved.waypoint,
+                      CommonInterface::Calculated());
+  }
 
   return resolved;
 }

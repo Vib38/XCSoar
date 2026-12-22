@@ -39,6 +39,15 @@ CalculateWaypointReachRoute(const Waypoint &waypoint,
                             const TaskBehaviour &task_behaviour) noexcept;
 
 /**
+ * If this waypoint is the destination of a glide route around terrain,
+ * use that route instead of terrain reach.  It is more accurate, has no
+ * limited range, and this way, all values for this waypoint agree.
+ */
+void
+ApplyPlannedRoute(WaypointReach &reach, const Waypoint &waypoint,
+                  const DerivedInfo &calculated) noexcept;
+
+/**
  * Calculate the reachability of the given waypoint with a straight
  * glide, ignoring terrain.
  */

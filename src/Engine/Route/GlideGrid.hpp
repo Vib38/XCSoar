@@ -142,6 +142,13 @@ protected:
    */
   bool IsAreaBelow(Node node, Offset offset, double altitude) noexcept;
 
+  /**
+   * Like IsGlideClear(), but much faster and stricter: it looks at the
+   * highest terrain around each node which is touched.
+   */
+  bool IsLineClear(Node from, double from_altitude,
+                   Node to, double to_altitude) noexcept;
+
   /** The location in the middle of the node's pixel. */
   [[gnu::pure]]
   GeoPoint GetCenter(Node node) const noexcept;
@@ -183,7 +190,10 @@ public:
     return loss[node];
   }
 
-  /** @return the previous node on the best path to this one */
+  /**
+   * @return the previous node on the best path to this one; it is not a
+   * neighbour after Straighten()
+   */
   Node GetPrevious(Node node) const noexcept {
     return previous[node];
   }
@@ -191,6 +201,14 @@ public:
   /** @return the location and the altitude of the aircraft there */
   [[gnu::pure]]
   AGeoPoint GetPoint(Node node) const noexcept;
+
+  /**
+   * Try to skip the previous node on the way to this one, by gliding
+   * straight from the one before.  If this is done for each node before
+   * Expand(), the paths are not limited to the directions of the grid.
+   * The check for terrain is a coarse one, which may miss a shortcut.
+   */
+  void Straighten(Node node, const GlideGradient &gradient) noexcept;
 
   /**
    * Try to glide from this node to all neighbours.

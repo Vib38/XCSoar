@@ -76,9 +76,13 @@ struct VisibleWaypoint {
   }
 
   void CalculateReachability(const ProtectedRoutePlanner &route_planner,
-                             const TaskBehaviour &task_behaviour) noexcept
+                             const TaskBehaviour &task_behaviour,
+                             const DerivedInfo &calculated) noexcept
   {
-    Set(CalculateWaypointReachRoute(*waypoint, route_planner, task_behaviour));
+    auto new_reach = CalculateWaypointReachRoute(*waypoint, route_planner,
+                                                 task_behaviour);
+    ApplyPlannedRoute(new_reach, *waypoint, calculated);
+    Set(new_reach);
   }
 
   void DrawSymbol(WaypointIconRenderer &wir) const noexcept {
@@ -364,12 +368,14 @@ public:
     task_valid = true;
   }
 
-  void CalculateRoute(const ProtectedRoutePlanner &route_planner) noexcept {
+  void CalculateRoute(const ProtectedRoutePlanner &route_planner,
+                      const DerivedInfo &calculated) noexcept {
     for (VisibleWaypoint &vwp : waypoints) {
       const Waypoint &way_point = *vwp.waypoint;
 
       if (way_point.IsLandable() || way_point.flags.watched)
-        vwp.CalculateReachability(route_planner, task_behaviour);
+        vwp.CalculateReachability(route_planner, task_behaviour,
+                                  calculated);
     }
   }
 
@@ -399,7 +405,7 @@ public:
                  const TaskBehaviour &task_behaviour,
                  const DerivedInfo &calculated) noexcept {
     if (route_planner != nullptr && !route_planner->IsTerrainReachEmpty())
-      CalculateRoute(*route_planner);
+      CalculateRoute(*route_planner, calculated);
     else
       CalculateDirect(polar_settings, task_behaviour, calculated);
 

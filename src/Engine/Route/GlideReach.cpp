@@ -63,6 +63,8 @@ GlideReach::Solve(const RasterMap &map, const RoutePolars &polars,
       continue;
 
     if (node != grid.GetStart()) {
+      grid.Straighten(node, gradient);
+
       /* the previous node is always finished before this one */
       const auto previous = grid.GetPrevious(node);
       const double leg = grid.GetPoint(previous)

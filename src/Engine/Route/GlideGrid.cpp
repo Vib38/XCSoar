@@ -237,6 +237,44 @@ TerrainGrid::IsAreaBelow(const Node node, const Offset offset,
   return true;
 }
 
+bool
+TerrainGrid::IsLineClear(const Node from, const double from_altitude,
+                         const Node to, const double to_altitude) noexcept
+{
+  const Offset a(from % size.x, from / size.x);
+  const Offset d(int(to % size.x) - a.x, int(to / size.x) - a.y);
+
+  /* with that many steps, each one gets at most to the next column
+     and to the next row */
+  const int n = 1 + std::abs(d.x) + std::abs(d.y);
+
+  const auto round_div = [](int value, int divisor) noexcept {
+    return (2 * std::abs(value) + divisor) / (2 * divisor) *
+      (value < 0 ? -1 : 1);
+  };
+
+  Offset previous = a;
+  for (int i = 0; i <= n; ++i) {
+    const Offset p(a.x + round_div(d.x * i, n), a.y + round_div(d.y * i, n));
+
+    /* the altitude after the next step, because this node has not been
+       left yet */
+    const double floor = from_altitude + (to_altitude - from_altitude) *
+      std::min(i + 1, n) / n - safety_height;
+
+    if (GetTerrain(p.y * size.x + p.x) > floor ||
+        (p.x != previous.x && p.y != previous.y &&
+         /* this step goes through one of these two, too */
+         (GetTerrain(previous.y * size.x + p.x) > floor ||
+          GetTerrain(p.y * size.x + previous.x) > floor)))
+      return false;
+
+    previous = p;
+  }
+
+  return true;
+}
+
 GlideGrid::GlideGrid(const RasterMap &_map, const GlideGradient &gradient,
                      const int _safety_height, const AGeoPoint &_start,
                      const Area &area, const double node_distance,
@@ -274,6 +312,27 @@ GlideGrid::IsLegClear(const Node node, const Offset offset,
   return IsAreaBelow(node, offset, altitude - safety_height) ||
     IsGlideClear(map, safety_height, GetPoint(node),
                  AGeoPoint(GetCenter(neighbour), altitude));
+}
+
+void
+GlideGrid::Straighten(const Node node, const GlideGradient &gradient) noexcept
+{
+  /* ignore differences caused by rounding [m] */
+  static constexpr float TOLERANCE = 1;
+
+  if (node == GetStart() || previous[node] == GetStart())
+    return;
+
+  const Node from = previous[previous[node]];
+  const AGeoPoint from_point = GetPoint(from);
+  const GeoPoint to = GetCenter(node);
+  const float new_loss = loss[from] + gradient.CalcLoss(from_point, to);
+  if (new_loss <= loss[node] + TOLERANCE &&
+      IsLineClear(from, from_point.altitude,
+                  node, start.altitude - new_loss)) {
+    loss[node] = new_loss;
+    previous[node] = from;
+  }
 }
 
 GlideGrid::NodeList
