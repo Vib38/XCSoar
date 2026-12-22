@@ -2,9 +2,12 @@
 // Copyright The XCSoar Project
 
 #include "TerrainRoute.hpp"
+#include "GlidePath.hpp"
 #include "ReachResult.hpp"
 #include "ReachFan.hpp"
 #include "Terrain/RasterMap.hpp"
+
+#include <algorithm>
 
 void
 TerrainRoute::UpdatePolar(const GlideSettings &settings,
@@ -67,6 +70,19 @@ TerrainRoute::Intersection(const AGeoPoint &origin,
 {
   const FlatProjection proj(origin);
   return rpolars_route.Intersection(origin, destination, terrain, proj);
+}
+
+bool
+TerrainRoute::SolveGlide(const AGeoPoint &origin,
+                         const AGeoPoint &destination,
+                         Route &route) const noexcept
+{
+  if (terrain == nullptr || !rpolars_route.IsTerrainEnabled() ||
+      !FindGlidePath(*terrain, rpolars_route, destination, origin, route))
+    return false;
+
+  std::reverse(route.begin(), route.end());
+  return true;
 }
 
 bool

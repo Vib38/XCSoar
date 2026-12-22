@@ -82,6 +82,12 @@ RoutePolars::CalcTime(const RouteLink &link) const noexcept
   return t_cruise;
 }
 
+bool
+RoutePolars::CanGlide(const RouteLink &link) const noexcept
+{
+  return polar_glide.GetPoint(link.polar_index).valid;
+}
+
 double
 RoutePolars::CalcVHeight(const RouteLink &link) const noexcept
 {

@@ -77,6 +77,8 @@ public:
                         const AGeoPoint &destination) const noexcept;
 
 protected:
+  bool SolveGlide(const AGeoPoint &origin, const AGeoPoint &destination,
+                  Route &route) const noexcept override;
   bool IsClear(const RouteLink &e) const noexcept override;
   void AddNearby(const RouteLink &e) noexcept override;
 

@@ -250,6 +250,20 @@ protected:
   virtual void AddNearby(const RouteLink &e) noexcept = 0;
 
   /**
+   * Hook for a path which reaches the origin (where you want to fly
+   * to) without climbing.  If there is one, it is preferred over
+   * the search in Solve().
+   *
+   * @param route filled in the same order as GetSolution()
+   * @return false if there is none
+   */
+  virtual bool SolveGlide([[maybe_unused]] const AGeoPoint &origin,
+                          [[maybe_unused]] const AGeoPoint &destination,
+                          [[maybe_unused]] Route &route) const noexcept {
+    return false;
+  }
+
+  /**
    * Hook to allow subclasses to update internal data at start of solve() call
    *
    * @param origin origin of search

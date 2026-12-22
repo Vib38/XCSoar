@@ -615,8 +615,15 @@ mode.
 \includegraphics[angle=0,width=0.8\linewidth,keepaspectratio='true']{figures/route3.png}
 \end{center}
 
-Routes take into account the glider polar performance and are
-calculated to be optimal in the sense of minimum time.  By default,
+If the destination can be reached without climbing, the route is the
+shortest glide path which keeps the terrain safety height all along the
+way.  It is calculated with the glide ratio of the current MacCready
+setting, including wind, bugs and ballast.  A higher MacCready setting
+allows less detour.  There is no such path while the glider itself is
+lower above terrain than the safety height.
+
+Otherwise, routes are calculated to be optimal in the sense of minimum
+time, with climbs on the way.  By default,
 route calculation is disabled, and can be enabled for terrain only or
 terrain and airspace avoidance. \config{routemode}
 
@@ -644,8 +651,8 @@ Some approximations and limitations of the route planning system are as follows:
 the climbs are assumed to occur at the start of the route.
 \item Climb-cruise segments are assumed to occur at constant altitude,
 equivalent to many small climbs distributed along the path.
-\item Individual turns between path segments greater than 90 degrees
-  are not permitted.
+\item In routes with climbs, individual turns between path segments
+  greater than 90 degrees are not permitted.
 \item Failures of the solver result in the route reverting to direct flight
 from the aircraft location to the destination.
 \end{itemize}

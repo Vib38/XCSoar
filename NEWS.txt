@@ -56,6 +56,9 @@ Version 7.47 - not yet released
   - draw own-ship, Cloud, and SkyLines wave lines from one list
     #3094
 * route planner
+  - find the shortest glide path around terrain which keeps the terrain
+    safety height, with the glide ratio of the current MacCready
+    setting; climbs are only planned if there is no such path
   - fix no way around terrain being found with Route climb off or
     MacCready zero
   - fix terrain reach, landable arrival heights and the terrain warning

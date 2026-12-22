@@ -5,6 +5,7 @@
 #include "Engine/Route/ReachResult.hpp"
 #include "Engine/Route/TerrainRoute.hpp"
 #include "Geo/GeoPoint.hpp"
+#include "Geo/GeoVector.hpp"
 #include "Geo/SpeedVector.hpp"
 #include "GlideSolvers/GlidePolar.hpp"
 #include "GlideSolvers/GlideSettings.hpp"
@@ -15,6 +16,7 @@ extern "C" {
 #include "jasper/jas_seq.h"
 }
 
+#include <algorithm>
 #include <cstdlib>
 #include <initializer_list>
 #include <memory>
@@ -256,6 +258,18 @@ struct Wall {
 };
 
 static void
+LoadBigTile(RasterMap &map, const jas_matrix_t &m)
+{
+  auto &cache = map.GetTileCache();
+  cache.SetSize({BIG, BIG}, {BIG, BIG}, {1, 1});
+  cache.SetLatLonBounds(-0.207, 0.207, -0.207, 0.207);
+  cache.PutOverviewTile(0, {0, 0}, {BIG, BIG}, m);
+  cache.PollTiles(SignedRasterLocation(BIG / 2, BIG / 2), 1000);
+  cache.PutTileData(0, m);
+  map.UpdateProjection();
+}
+
+static void
 LoadWalls(RasterMap &map, std::initializer_list<Wall> walls,
           unsigned wall_end = BIG)
 {
@@ -269,13 +283,7 @@ LoadWalls(RasterMap &map, std::initializer_list<Wall> walls,
           jas_matrix_set(m, y, x, w.height);
   }
 
-  auto &cache = map.GetTileCache();
-  cache.SetSize({BIG, BIG}, {BIG, BIG}, {1, 1});
-  cache.SetLatLonBounds(-0.207, 0.207, -0.207, 0.207);
-  cache.PutOverviewTile(0, {0, 0}, {BIG, BIG}, *m);
-  cache.PollTiles(SignedRasterLocation(BIG / 2, BIG / 2), 1000);
-  cache.PutTileData(0, *m);
-  map.UpdateProjection();
+  LoadBigTile(map, *m);
   jas_matrix_destroy(m);
 }
 
@@ -358,10 +366,119 @@ TestRouteGapWithoutClimb()
   ok1(solved && route.GetSolution().size() > 2);
 }
 
+/** The lowest height above terrain on the whole path. */
+static double
+CalcClearance(const RasterMap &map, const Route &path)
+{
+  double result = 9999;
+  for (std::size_t i = 0; i + 1 < path.size(); ++i) {
+    for (unsigned j = 0; j <= 2000; ++j) {
+      const double f = j / 2000.;
+      const double altitude = path[i].altitude +
+        f * (path[i + 1].altitude - path[i].altitude);
+      const GeoPoint p = path[i].Interpolate(path[i + 1], f);
+      result = std::min(result,
+                        altitude - map.GetHeight(p).GetValueOr0());
+    }
+  }
+
+  return result;
+}
+
+/**
+ * A 1500 m wall with a gap in the south.  The best glide path leads
+ * through that gap, keeps the safety height and is hardly longer than
+ * the two straight lines through the edge of the gap.
+ */
+static void
+TestGlidePath()
+{
+  static constexpr unsigned WALL_X = 250, WALL_WIDTH = 10, GAP_Y = 330;
+
+  RasterMap map;
+  LoadWalls(map, {{WALL_X, WALL_WIDTH, 1500}}, GAP_Y);
+
+  const AGeoPoint start(At(map, 150, 256), 1500);
+  const AGeoPoint goal(At(map, 350, 256), 600);
+
+  TerrainRoute route;
+  ok1(SolveRoute(route, map, start, goal, false, 0));
+
+  const auto &path = route.GetSolution();
+  ok1(path.size() > 2);
+  ok1(path.back() == start && (const GeoPoint &)path.front() == goal);
+  ok1(path.front().altitude >= goal.altitude);
+
+  double length = 0;
+  for (std::size_t i = 0; i + 1 < path.size(); ++i)
+    length += path[i].DistanceS(path[i + 1]);
+
+  ok1(CalcClearance(map, path) >= 149);
+
+  const double shortest = start.DistanceS(At(map, WALL_X, GAP_Y)) +
+    At(map, WALL_X, GAP_Y).DistanceS(At(map, WALL_X + WALL_WIDTH, GAP_Y)) +
+    At(map, WALL_X + WALL_WIDTH, GAP_Y).DistanceS(goal);
+  ok1(length < shortest * 1.05);
+
+  /* the glide ratio is that of the selected MacCready setting: this
+     one is too fast for the detour */
+  ok1(!SolveRoute(route, map, start, goal, false, 5));
+}
+
+/**
+ * On rough terrain, no path may cut the corner of a pixel which is too
+ * high, in any wind.
+ */
+static void
+TestGlidePathClearance()
+{
+  jas_matrix_t *m = jas_matrix_create(BIG, BIG);
+  for (unsigned y = 0; y < BIG; ++y)
+    for (unsigned x = 0; x < BIG; ++x)
+      /* diagonal ridges and peaks with steep slopes */
+      jas_matrix_set(m, y, x, 300 + 12 * ((x + 3 * y) % 60) +
+                     15 * ((2 * x + BIG - y) % 45));
+
+  RasterMap map;
+  LoadBigTile(map, *m);
+  jas_matrix_destroy(m);
+
+  /* this does not allow climbs */
+  const auto config = ReachConfig(RoutePlannerConfig::ReachMode::STRAIGHT);
+
+  GlideSettings settings;
+  settings.SetDefaults();
+  const GlidePolar polar(1);
+  const AGeoPoint start(At(map, 256, 256), 1800);
+
+  unsigned n_detours = 0;
+  double clearance = 9999;
+  for (unsigned i = 0; i < 48; ++i) {
+    const SpeedVector wind(Angle::Degrees(i * 50), i % 4 * 5);
+    TerrainRoute route;
+    route.SetTerrain(&map);
+    route.UpdatePolar(settings, config, polar, polar, wind, 0);
+
+    const auto goal = GeoVector(17000, Angle::Degrees(i * 7.5))
+      .EndPoint(start);
+    if (!route.Solve(AGeoPoint(goal, 1050), start, config, INT_MAX))
+      continue;
+
+    const auto &path = route.GetSolution();
+    clearance = std::min(clearance, CalcClearance(map, path));
+    if (path.size() > 2)
+      ++n_detours;
+  }
+
+  ok1(n_detours > 5);
+  /* one metre for rounding */
+  ok1(clearance >= config.safety_height_terrain - 1);
+}
+
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 7 + 2);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;
@@ -382,6 +499,8 @@ main()
   TestReachNarrowWall(1);
   TestReachNarrowWall(8);
   TestRouteTwoWalls();
+  TestGlidePath();
+  TestGlidePathClearance();
 
   return exit_status();
 }

@@ -69,6 +69,10 @@ RoutePlanner::Solve(const AGeoPoint &origin, const AGeoPoint &destination,
   RouteLink e_test(start, astar_goal, projection);
   if (e_test.IsShort())
     return false;
+
+  if (SolveGlide(origin, destination, solution_route))
+    return true;
+
   if (!rpolars_route.IsAchievable(e_test))
     return false;
 

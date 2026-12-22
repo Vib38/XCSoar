@@ -109,6 +109,10 @@ public:
   RouteLink NeighbourLink(const RoutePoint &start, const RoutePoint &end,
                           const FlatProjection &proj, int sign) const noexcept;
 
+  /** Is it possible to glide in the direction of this link? */
+  [[gnu::pure]]
+  bool CanGlide(const RouteLink &link) const noexcept;
+
   /** Whether climbs are possible/allowed */
   [[gnu::pure]]
   bool CanClimb() const noexcept;
