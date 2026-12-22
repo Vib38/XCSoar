@@ -496,6 +496,26 @@ LiteTileRenderer::FitCaption(Canvas &canvas, std::string_view text,
   return n;
 }
 
+/**
+ * Does the text fit on this many lines, without breaking a word?
+ * The font must be selected.
+ */
+static bool
+FitsWholeWords(Canvas &canvas, std::string_view text, unsigned width,
+               unsigned max_lines) noexcept
+{
+  const auto wrapped = WrapText(canvas, width, text);
+  if (wrapped.lines.size() > max_lines)
+    return false;
+
+  for (const auto &line : wrapped.lines)
+    if (line.start > 0 && text[line.start - 1] != ' ' &&
+        text[line.start - 1] != '\n')
+      return false;
+
+  return true;
+}
+
 unsigned
 LiteTileRenderer::GetMinimumButtonWidth() const noexcept
 {
@@ -613,18 +633,30 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
 
   /* the label on as many lines as the tile holds, broken between
      words; what still does not fit ends with an ellipsis */
-  canvas.Select(font);
   const int margin = int(3 * padding);
   const int available = std::max(int(tile.GetWidth()) -
                                  (center ? 2 : 4) * int(padding) -
                                  int(icon_size + icon_gap), 1);
-  const unsigned line_height = font.GetLineSpacing();
   const unsigned text_height = tile.GetHeight() > 2 * padding
     ? tile.GetHeight() - 2 * padding
     : 0;
-  const unsigned max_lines =
-    std::clamp(text_height / std::max(line_height, 1u), 1u,
-               unsigned(MAX_CAPTION_LINES));
+  const auto MaxLines = [text_height](const Font &f) {
+    return std::clamp(text_height / std::max(f.GetLineSpacing(), 1u), 1u,
+                      unsigned(MAX_CAPTION_LINES));
+  };
+
+  canvas.Select(font);
+  const Font *label_font = &font;
+  if (long_font != nullptr &&
+      !FitsWholeWords(canvas, caption.c_str(), unsigned(available),
+                      MaxLines(font))) {
+    /* rather a smaller label than one without its end */
+    label_font = long_font;
+    canvas.Select(*label_font);
+  }
+
+  const unsigned line_height = label_font->GetLineSpacing();
+  const unsigned max_lines = MaxLines(*label_font);
 
   std::array<StaticString<64>, MAX_CAPTION_LINES> lines;
   const unsigned n_lines = FitCaption(canvas, caption.c_str(),
@@ -665,7 +697,7 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   canvas.SetTextColor(text);
   canvas.SetBackgroundTransparent();
   int y = cy - int(n_lines * line_height) / 2 +
-    int(line_height - font.GetHeight()) / 2;
+    int(line_height - label_font->GetHeight()) / 2;
   for (unsigned i = 0; i < n_lines; ++i, y += int(line_height)) {
     /* each line centred in the text column, like the old buttons */
     const int line_x = center

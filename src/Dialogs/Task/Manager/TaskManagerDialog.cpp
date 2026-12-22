@@ -10,7 +10,6 @@
 #include "SoaringScoringTasksPanel.hpp"
 #include "TaskClosePanel.hpp"
 #include "../TaskDialogs.hpp"
-#include "../dlgTaskHelpers.hpp"
 #include "UIGlobals.hpp"
 #include "Look/IconLook.hpp"
 #include "Look/MapLook.hpp"
@@ -246,8 +245,17 @@ TaskManagerDialog::Commit()
   const auto errors = task->CheckTask();
   if (!task->TaskSize() || !IsError(errors)) {
 
+    { // this must be done in thread lock because it potentially changes the
+      // waypoints database
+      ScopeSuspendAllThreads suspend;
+      task->CheckDuplicateWaypoints(*data_components->waypoints);
+      data_components->waypoints->Optimise();
+    }
+
+    backend_components->protected_task_manager->TaskCommit(*task);
+
     try {
-      CommitOrderedTask(*task);
+      backend_components->protected_task_manager->TaskSaveDefault();
     } catch (...) {
       ShowError(std::current_exception(), _("Failed to save file."));
       return false;

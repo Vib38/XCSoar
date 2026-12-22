@@ -9,13 +9,6 @@
 struct Waypoint;
 struct GlideResult;
 
-/**
- * The kind of @p waypoint, e.g. "Airport" or "Mountain Pass".
- */
-[[gnu::pure]]
-const char *
-GetWaypointTypeName(const Waypoint &waypoint) noexcept;
-
 struct WaypointInfoWidget : public RowFormWidget {
   const WaypointPtr waypoint;
 

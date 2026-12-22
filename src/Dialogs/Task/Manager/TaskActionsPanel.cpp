@@ -7,9 +7,11 @@
 #include "Internal.hpp"
 #include "../dlgTaskHelpers.hpp"
 #include "Dialogs/Message.hpp"
+#include "Logger/ExternalLogger.hpp"
 #include "Simulator.hpp"
 #include "Language/Language.hpp"
 #include "Interface.hpp"
+#include "Device/Declaration.hpp"
 #include "Task/ValidationErrorStrings.hpp"
 #include "Task/QRScanner.hpp"
 #ifdef HAVE_ZXING
@@ -17,6 +19,9 @@
 #endif
 #include "Engine/Task/Ordered/OrderedTask.hpp"
 #include "Engine/Task/Factory/AbstractTaskFactory.hpp"
+#include "Engine/Waypoint/Waypoints.hpp"
+#include "Components.hpp"
+#include "DataComponents.hpp"
 
 TaskActionsPanel::TaskActionsPanel(TaskManagerDialog &_dialog,
                                    TaskMiscPanel &_parent,
@@ -70,7 +75,16 @@ TaskActionsPanel::OnNewTaskClicked()
 inline void
 TaskActionsPanel::OnDeclareClicked()
 {
-  DeclareOrderedTask(*active_task);
+  const auto errors = active_task->CheckTask();
+  if (IsError(errors)) {
+    ShowMessageBox(getTaskValidationErrors(errors), _("Declare task"),
+                MB_ICONEXCLAMATION);
+    return;
+  }
+
+  const ComputerSettings &settings = CommonInterface::GetComputerSettings();
+  Declaration decl(settings.logger, settings.plane, active_task.get());
+  ExternalLogger::Declare(decl, data_components->waypoints->GetHome().get());
 }
 
 #ifdef HAVE_ZXING

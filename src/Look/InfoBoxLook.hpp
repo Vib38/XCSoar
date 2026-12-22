@@ -74,12 +74,6 @@ struct InfoBoxLook {
   void Initialise(bool inverse, bool use_colors,
                   unsigned width, unsigned scale_title_font);
 
-  /**
-   * Larger values in card InfoBoxes; applied by the next
-   * Initialise() or ReinitialiseLayout() call.
-   */
-  bool large_values = false;
-
   void ReinitialiseLayout(unsigned width, unsigned scale_title_font);
 
   /** Colour of the long-press fill on an InfoBox or arrange card. */

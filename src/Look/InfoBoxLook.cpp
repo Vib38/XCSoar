@@ -147,7 +147,7 @@ InfoBoxLook::ReinitialiseLayout(unsigned width, unsigned scale_title_font)
   unit_font.Load(unit_font_d);
 
   /* card: the proportions of the Lite charter, a 13 px name, a 26 px
-     value (30 px with large values) and a 12 px unit in a 97 px wide InfoBox */
+     value and a 12 px unit in a 97 px wide InfoBox */
   const unsigned card_width = AutoSizeTargetWidth(width);
   const auto CardFont = [card_width](unsigned px) {
     return FontDescription(std::max(card_width * px / 97u, 7u));
@@ -155,8 +155,8 @@ InfoBoxLook::ReinitialiseLayout(unsigned width, unsigned scale_title_font)
 
   card_title_font.Load(FontDescription(std::max(
     AutoSizeTargetWidth(title_width) * 13u / 97u, 7u), true));
-  card_value_font.Load(CardFont(large_values ? 30 : 26).WithDigits());
-  card_small_value_font.Load(CardFont(large_values ? 24 : 20).WithDigits());
+  card_value_font.Load(CardFont(26).WithDigits());
+  card_small_value_font.Load(CardFont(20).WithDigits());
   card_unit_font.Load(CardFont(12).WithBold());
 
 #ifdef HAVE_TEXT_CACHE

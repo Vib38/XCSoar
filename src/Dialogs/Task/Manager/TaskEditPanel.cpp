@@ -166,7 +166,30 @@ void TaskEditPanel::ReverseTask()
   if (ordered_task->TaskSize() < 2)
     return;
 
-  ReverseOrderedTask(*ordered_task);
+  const unsigned start_index = 0;
+  const unsigned finish_index = ordered_task->TaskSize() - 1;
+  auto start_wp = ordered_task->GetTaskPoint(start_index).GetWaypointPtr();
+  auto finish_wp = ordered_task->GetTaskPoint(finish_index).GetWaypointPtr();
+
+  if (start_wp->location != finish_wp->location) {
+    // swap start/finish TP if at different location but leave OZ type intact
+    ordered_task->Relocate(start_index, std::move(finish_wp));
+    ordered_task->Relocate(finish_index, std::move(start_wp));
+
+    // remove optional start points
+    while (ordered_task->HasOptionalStarts())
+      ordered_task->RemoveOptionalStart(0);
+  }
+
+  // reverse intermediate TPs order keeping the OZ type with the respective TP
+  unsigned length = ordered_task->TaskSize()-1;
+  for (unsigned i = 1; i < length - 1; ++i) {
+    const OrderedTaskPoint &otp = ordered_task->GetTaskPoint(length - 1);
+    if (!ordered_task->GetFactory().Insert(otp, i, false))
+      return;
+    if (!ordered_task->GetFactory().Remove(length, false))
+      return;
+  }
 
   *task_modified = true;
   ordered_task->ClearName();

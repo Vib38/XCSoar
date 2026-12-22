@@ -41,10 +41,10 @@ FormatGlideResult(char *buffer, size_t size,
   return nullptr;
 }
 
-const char *
-GetWaypointTypeName(const Waypoint &waypoint) noexcept
+static const char *
+GetWaypointTypeName(Waypoint::Type type) noexcept
 {
-  switch (waypoint.type) {
+  switch (type) {
   case Waypoint::Type::NORMAL:
     return _("Turnpoint");
   case Waypoint::Type::AIRFIELD:
@@ -137,7 +137,7 @@ WaypointInfoWidget::Prepare(ContainerWindow &parent,
   if (!waypoint->comment.empty())
     AddMultiLine(waypoint->comment.c_str());
 
-  AddReadOnly(_("Type"), nullptr, GetWaypointTypeName(*waypoint));
+  AddReadOnly(_("Type"), nullptr, GetWaypointTypeName(waypoint->type));
 
   if (!waypoint->shortname.empty())
     AddReadOnly(_("Short Name"), nullptr, waypoint->shortname.c_str());

@@ -163,8 +163,6 @@ Profile::Load(const ProfileMap &map, InfoBoxSettings &settings)
   if ((settings.scale_title_font < 50) || (settings.scale_title_font > 150))
     settings.scale_title_font = 100;
 
-  map.Get(ProfileKeys::InfoBoxLargeValues, settings.large_values);
-
   map.Get(ProfileKeys::AppInfoBoxColors, settings.use_colors);
   map.GetEnum(ProfileKeys::AppInfoBoxTheme, settings.theme);
 
