@@ -10,6 +10,10 @@
 #include "Dialogs/Airspace/Airspace.hpp"
 #include "Profile/Keys.hpp"
 #include "Language/Language.hpp"
+#include "Dialogs/Airspace/Airspace.hpp"
+#include "Components.hpp"
+#include "BackendComponents.hpp"
+#include "DataComponents.hpp"
 #include "Airspace/AirspaceComputerSettings.hpp"
 #include "Renderer/AirspaceRendererSettings.hpp"
 #include "Interface.hpp"
@@ -226,6 +230,14 @@ AirspaceConfigPanel::Prepare(ContainerWindow &parent,
           _("Specifies the mode for filling the airspace area."),
           as_fill_mode_list, (unsigned)renderer.fill_mode);
   SetExpertRow(AirspaceFillMode);
+
+  if (!ui_settings.dialog.expert && data_components != nullptr &&
+      data_components->airspaces != nullptr)
+    /* in expert mode, it is in the menus */
+    AddButton(_("Airspaces nearby"), [](){
+      ShowAirspaceListDialog(*data_components->airspaces,
+                             backend_components->GetAirspaceWarnings());
+    });
 
   ShowDisplayControls(renderer.altitude_mode);
   ShowWarningControls(computer.enable_warnings);

@@ -91,6 +91,17 @@ enum class LiteIcon : uint8_t {
   MOUNTAIN,
   /** a dashed outline around a point: terrain reach */
   REACH,
+
+  /* the coloured icons of the menu; these are images, drawn by
+     MenuTileRenderer */
+  APP_POINTS,
+  APP_TASKS,
+  APP_GLIDER,
+  APP_DEVICES,
+  APP_SETTINGS,
+  APP_CLOSE,
+  APP_QUIT,
+  APP_MENUS,
 };
 
 /**

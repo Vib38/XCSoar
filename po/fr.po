@@ -14224,7 +14224,7 @@ msgstr "haute définition, plus lourde"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "These files will be installed. You can change them later in Settings, Site Files."
-msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Réglages, Cartes et fichiers."
+msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Paramètres, Cartes et fichiers."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "None for this country"
@@ -14240,7 +14240,7 @@ msgstr "Terrains et points"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "The list of files could not be downloaded. Connect to the internet and choose your region in Settings, Site Files."
-msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Réglages, Cartes et fichiers."
+msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Paramètres, Cartes et fichiers."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "Your region"
@@ -14365,8 +14365,8 @@ msgstr "relief"
 msgid "Altitude (QNH)"
 msgstr "Altitude (QNH)"
 
-msgid "Add an instrument"
-msgstr "Ajouter un instrument"
+msgid "Add a peripheral"
+msgstr "Ajouter un périphérique"
 
 msgid "FLARM, vario or GPS"
 msgstr "FLARM, vario ou GPS"
@@ -14378,3 +14378,23 @@ msgstr "sol"
 msgctxt "Region"
 msgid "Alps"
 msgstr "Alpes"
+
+#: XCSoar Lite
+msgid "Points"
+msgstr "Points"
+
+#: XCSoar Lite
+msgid "Tasks"
+msgstr "Circuits"
+
+#: XCSoar Lite
+msgid "Peripherals"
+msgstr "Périphériques"
+
+#: XCSoar Lite
+msgid "Parameters"
+msgstr "Paramètres"
+
+#: XCSoar Lite
+msgid "Airspaces nearby"
+msgstr "Espaces aériens proches"

@@ -7,7 +7,9 @@
 #include "Look/Colors.hpp"
 #include "Screen/Layout.hpp"
 #include "Asset.hpp"
+#include "Language/Language.hpp"
 #include "Look/DialogLook.hpp"
+#include "Look/IconLook.hpp"
 #include "UIGlobals.hpp"
 
 #include <algorithm>
@@ -39,6 +41,34 @@ IsComplete(std::string_view label,
   }
 
   return false;
+}
+
+[[gnu::pure]]
+static const MaskedIcon *
+GetImage(LiteIcon icon) noexcept
+{
+  const auto &look = UIGlobals::GetIconLook();
+
+  switch (icon) {
+  case LiteIcon::APP_POINTS:
+    return &look.menu_points;
+  case LiteIcon::APP_TASKS:
+    return &look.menu_tasks;
+  case LiteIcon::APP_GLIDER:
+    return &look.menu_glider;
+  case LiteIcon::APP_DEVICES:
+    return &look.menu_devices;
+  case LiteIcon::APP_SETTINGS:
+    return &look.menu_settings;
+  case LiteIcon::APP_CLOSE:
+    return &look.menu_close;
+  case LiteIcon::APP_QUIT:
+    return &look.menu_quit;
+  case LiteIcon::APP_MENUS:
+    return &look.menu_menus;
+  default:
+    return nullptr;
+  }
 }
 
 unsigned
@@ -97,10 +127,9 @@ MenuTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
     return height >= 2 * f.GetLineSpacing() + 2 * f.GetHeight() + 2 * padding;
   };
 
-  /* labels of the same size look better: a tile that is too small for
-     a long label has small text, whatever its own label */
-  const bool large = two_lines_fit(font) ||
-    font.TextSize("Prepare the flight").width <= width;
+  /* labels of the same size look better: if the longest one of the
+     menu is too wide, all of them are small */
+  const bool large = font.TextSize(_("Peripherals")).width <= width;
 
   const struct {
     const Font &font;
@@ -131,14 +160,11 @@ MenuTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   }
 
   const unsigned line_height = text_font->GetLineSpacing();
-  /* room for the longest label even if this one is shorter: icons and
-     labels of all tiles are on the same lines */
-  const unsigned text_height = two_lines_fit(large ? font : small_font)
-    ? line_height * 7 / 4 : line_height;
+  const unsigned text_height = n_lines * line_height;
 
   const unsigned room = height > text_height + 3 * padding
     ? height - text_height - 3 * padding : 0;
-  const unsigned icon_size = std::min({room, text_font->GetHeight() * 9 / 4,
+  const unsigned icon_size = std::min({room, font.GetHeight() * 3,
                                        width});
   const bool show_icon = icon_size >= text_font->GetHeight() * 3 / 4;
 
@@ -147,9 +173,11 @@ MenuTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   int y = tile.top + (int(height) - int(content)) / 2;
 
   if (show_icon) {
-    DrawLiteIcon(canvas, icon,
-                 {tile.GetCenter().x, y + int(icon_size) / 2},
-                 icon_size, tint);
+    const PixelPoint center{tile.GetCenter().x, y + int(icon_size) / 2};
+    if (const auto *image = GetImage(icon); image != nullptr)
+      image->Draw(canvas, center, icon_size);
+    else
+      DrawLiteIcon(canvas, icon, center, icon_size, tint);
     y += int(icon_size + padding);
   }
 

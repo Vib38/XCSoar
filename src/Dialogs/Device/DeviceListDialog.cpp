@@ -660,7 +660,7 @@ DeviceListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
   if (!IsExpert() && config.port_type == DeviceConfig::PortType::DISABLED) {
     canvas.Select(*look.list.font);
     canvas.DrawText(rc.GetTopLeft() + PixelSize{margin, margin},
-                    _("Add an instrument"));
+                    _("Add a peripheral"));
     canvas.Select(look.small_font);
     canvas.DrawText(rc.GetTopLeft() +
                     PixelSize{margin, 2 * margin + font_height},
@@ -1026,7 +1026,7 @@ ShowDeviceList(MultipleDevices *devices)
   TWidgetDialog<DeviceListWidget>
     dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
            UIGlobals::GetDialogLook(),
-           IsExpert() ? _("Devices") : _("Instruments"));
+           IsExpert() ? _("Devices") : _("Peripherals"));
   dialog.SetWidget(*device_blackboard, devices,
                    UIGlobals::GetDialogLook());
   dialog.GetWidget().CreateButtons(dialog);

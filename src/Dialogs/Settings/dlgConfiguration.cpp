@@ -593,7 +593,7 @@ OnPageFlipped(WidgetDialog &dialog, TabMenuDisplay &menu)
   char buffer[128];
   const char *caption = menu.GetCaption(buffer, ARRAY_SIZE(buffer));
   if (caption == nullptr)
-    caption = IsExpert() ? _("Configuration") : _("Settings");
+    caption = IsExpert() ? _("Configuration") : _("Parameters");
   dialog.SetCaption(caption);
 
   pager->SetCloseButtonCaption(pager->GetCurrentIndex() == 0
@@ -646,7 +646,7 @@ ShowConfiguration()
   rebuild_menu = false;
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
-                      look, IsExpert() ? _("Configuration") : _("Settings"));
+                      look, IsExpert() ? _("Configuration") : _("Parameters"));
   config_dialog = &dialog;
 
   pager = new ArrowPagerWidget(look.button,

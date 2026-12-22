@@ -22,17 +22,14 @@ GetItemIcon(const char *label) noexcept
     std::string_view label;
     LiteIcon icon;
   } icons[] = {
-    { "Close"sv, LiteIcon::CROSS },
-    { "Prepare\nthe flight"sv, LiteIcon::CHECK },
-    { "Settings"sv, LiteIcon::GEAR },
-    { "Quit"sv, LiteIcon::POWER },
-    { "All\nmenus"sv, LiteIcon::GRID },
-    { "Where\nto land"sv, LiteIcon::RUNWAY },
-    { "Go to"sv, LiteIcon::DIRECT_TO },
-    { "My task"sv, LiteIcon::ROUTE },
-    { "Airspaces"sv, LiteIcon::ZONE },
-    { "My glider"sv, LiteIcon::SAILPLANE },
-    { "Instruments"sv, LiteIcon::DIAL },
+    { "Points"sv, LiteIcon::APP_POINTS },
+    { "Tasks"sv, LiteIcon::APP_TASKS },
+    { "My glider"sv, LiteIcon::APP_GLIDER },
+    { "Peripherals"sv, LiteIcon::APP_DEVICES },
+    { "Parameters"sv, LiteIcon::APP_SETTINGS },
+    { "Close"sv, LiteIcon::APP_CLOSE },
+    { "Quit"sv, LiteIcon::APP_QUIT },
+    { "All\nmenus"sv, LiteIcon::APP_MENUS },
   };
 
   if (label == nullptr)
@@ -68,7 +65,7 @@ Set(MenuBar &bar, const Menu &menu, const Menu *overlay, bool full) noexcept
 {
   /* only the Lite menu has icons; the menus of XCSoar share some of
      its labels */
-  const bool icons = GetItemIcon(menu[10].label) == LiteIcon::RUNWAY;
+  const bool icons = GetItemIcon(menu[13].label) == LiteIcon::APP_POINTS;
 
   for (unsigned i = 0; i < menu.MAX_ITEMS; ++i) {
     const MenuItem &item = overlay != nullptr && (*overlay)[i].IsDefined()

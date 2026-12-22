@@ -3,6 +3,8 @@
 
 #include "WaypointDialogs.hpp"
 #include "Dialogs/WidgetDialog.hpp"
+#include "Dialogs/Task/TaskDialogs.hpp"
+#include "InfoBoxes/Content/Alternate.hpp"
 #include "Widget/ListWidget.hpp"
 #include "Widget/TwoWidgets.hpp"
 #include "Widget/RowFormWidget.hpp"
@@ -788,6 +790,15 @@ FinishLiteDialog(WidgetDialog &dialog,
     dialog.AddButton(_("Select"), [list](){ list->OnWaypointListEnter(); });
 
   dialog.AddButton(_("Details"), [list](){ list->ShowDetails(); });
+
+  if (can_goto)
+    /* the landable fields within reach, the best first */
+    dialog.AddButton(_("Where to land"), [&dialog](){
+      dlgAlternatesListShowModal(data_components->waypoints.get(),
+                                 AlternateInfoBoxSlot::FIRST);
+      dialog.SetModalResult(mrOK);
+    });
+
   dialog.AddButton(_("Close"), mrCancel);
   dialog.EnableCursorSelection();
 }
@@ -940,7 +951,7 @@ ShowWaypointListPersistentDialog(const GeoPoint &_location,
   dialog_state.name.clear();
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
-                      look, IsExpert() ? _("Select Waypoint") : _("GoTo"));
+                      look, IsExpert() ? _("Select Waypoint") : _("Points"));
 
   if (!IsExpert()) {
     dialog_state = {};

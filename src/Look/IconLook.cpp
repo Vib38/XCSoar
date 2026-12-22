@@ -18,4 +18,13 @@ IconLook::Initialise()
   hBmpTabSystem.LoadResource(IDB_DEVICE_ALL);
   hBmpTabRules.LoadResource(IDB_RULES_ALL);
   hBmpTabTimes.LoadResource(IDB_CLOCK_ALL);
+
+  menu_points.LoadResource(IDB_LITE_POINTS_ALL);
+  menu_tasks.LoadResource(IDB_LITE_TASKS_ALL);
+  menu_glider.LoadResource(IDB_LITE_GLIDER_ALL);
+  menu_devices.LoadResource(IDB_LITE_DEVICES_ALL);
+  menu_settings.LoadResource(IDB_LITE_SETTINGS_ALL);
+  menu_close.LoadResource(IDB_LITE_CLOSE_ALL);
+  menu_quit.LoadResource(IDB_LITE_QUIT_ALL);
+  menu_menus.LoadResource(IDB_LITE_MENUS_ALL);
 }

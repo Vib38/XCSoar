@@ -5,6 +5,7 @@
 #include "Dialogs/Error.hpp"
 #include "Dialogs/Message.hpp"
 #include "Dialogs/WidgetDialog.hpp"
+#include "Dialogs/Dialogs.h"
 #include "Widget/ListWidget.hpp"
 #include "Form/Button.hpp"
 #include "Renderer/TwoTextRowsRenderer.hpp"
@@ -413,6 +414,9 @@ dlgPlanesShowModal() noexcept
            _("Planes"));
   dialog.SetWidget();
   dialog.GetWidget().CreateButtons(dialog);
+  if (!CommonInterface::GetUISettings().dialog.expert)
+    /* crew, bugs, QNH */
+    dialog.AddButton(_("Flight Setup"), [](){ dlgBasicSettingsShowModal(); });
   dialog.AddButton(_("Close"), mrOK);
   /* Like Alternates: list cursor picks the plane; Left/Right arm an
      action (New/Edit/…); Enter runs it. */

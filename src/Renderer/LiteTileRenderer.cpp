@@ -436,6 +436,17 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Circle(12, 12, 2.2f);
     break;
 
+  case LiteIcon::APP_POINTS:
+  case LiteIcon::APP_TASKS:
+  case LiteIcon::APP_GLIDER:
+  case LiteIcon::APP_DEVICES:
+  case LiteIcon::APP_SETTINGS:
+  case LiteIcon::APP_CLOSE:
+  case LiteIcon::APP_QUIT:
+  case LiteIcon::APP_MENUS:
+    /* not a line drawing */
+    break;
+
   case LiteIcon::UPLOAD:
     g.Line(12, 15, 12, 4);
     g.Polyline({{7, 9}, {12, 4}, {17, 9}});
