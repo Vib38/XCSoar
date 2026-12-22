@@ -285,13 +285,11 @@ SafetyFactorsConfigPanel::Prepare(ContainerWindow &parent,
   safety_mc->SetUnits(Units::GetVerticalSpeedName());
   safety_mc->SetFormat(GetUserVerticalSpeedFormat(false, false));
   Add(_("Safety MC"), safety_mc_help, safety_mc);
-  SetExpertRow(SafetyMC);
 
   /* no help text: this row always carries a value, and
      WndProperty::BeginEditing() then shows the value instead of the
      help; the explanation is on the safety MC row above */
   AddReadOnly(_("Safety MC GR"));
-  SetExpertRow(SafetyMCGlideRatio);
   UpdateSafetyMCGlideRatio();
 
   AddFloat(_("STF risk factor"),
