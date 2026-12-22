@@ -3,6 +3,10 @@
 
 #include "SiteConfigPanel.hpp"
 #include "ConfigPanel.hpp"
+#include "Dialogs/RegionDialog.hpp"
+#include "Form/DataField/File.hpp"
+#include "Form/DataField/MultiFile.hpp"
+#include "Dialogs/Error.hpp"
 #include "Language/Language.hpp"
 #include "LocalPath.hpp"
 #include "Profile/Keys.hpp"
@@ -16,6 +20,9 @@
 
 enum ControlIndex {
   DataPath,
+#ifdef HAVE_DOWNLOAD_MANAGER
+  ChooseRegion,
+#endif
   MapFile,
   WaypointFileList,
   WatchedWaypointFileList,
@@ -42,7 +49,40 @@ public:
 public:
   void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override;
   bool Save(bool &changed) noexcept override;
+
+private:
+#ifdef HAVE_DOWNLOAD_MANAGER
+  void OnChooseRegion() noexcept;
+#endif
 };
+
+#ifdef HAVE_DOWNLOAD_MANAGER
+
+/**
+ * Install the files of a country.  The map replaces the current one;
+ * waypoints and airspaces are added to those already in use, for a
+ * flight across the border.
+ */
+void
+SiteConfigPanel::OnChooseRegion() noexcept
+try {
+  bool later;
+  const auto files = ShowRegionDialog(later);
+
+  if (files.map != nullptr)
+    static_cast<FileDataField &>(GetDataField(MapFile)).ForceModify(files.map);
+  for (const auto &path : files.waypoints)
+    static_cast<MultiFileDataField &>(GetDataField(WaypointFileList)).ForceModify(path);
+  for (const auto &path : files.airspaces)
+    static_cast<MultiFileDataField &>(GetDataField(AirspaceFileList)).ForceModify(path);
+
+  for (const unsigned i : {MapFile, WaypointFileList, AirspaceFileList})
+    GetControl(i).RefreshDisplay();
+} catch (...) {
+  ShowError(std::current_exception(), _("Site Files"));
+}
+
+#endif
 
 void
 SiteConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unused]] const PixelRect &rc) noexcept
@@ -50,6 +90,11 @@ SiteConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unuse
   WndProperty *wp = Add(_("XCSoar data path"), _("Click to view full path"), false);
   wp->SetText(GetPrimaryDataPath().c_str());
   wp->SetReadOnly(true);
+  SetExpertRow(DataPath);
+
+#ifdef HAVE_DOWNLOAD_MANAGER
+  AddButton(_("Choose my region"), [this](){ OnChooseRegion(); });
+#endif
 
   AddFile(_("Map database"),
           _("The name of the file (.xcm) containing terrain, topography, and optionally "
@@ -110,6 +155,7 @@ SiteConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unuse
           ProfileKeys::RaspFile,
           GetFileTypePatterns(FileType::RASP),
           FileType::RASP);
+  SetExpertRow(RaspFile);
 
   AddFile(_("Checklist"),
           _("The checklist file containing pre-flight and other checklists."),

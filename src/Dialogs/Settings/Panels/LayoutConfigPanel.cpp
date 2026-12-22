@@ -119,9 +119,11 @@ LayoutConfigPanel::Prepare(ContainerWindow &parent,
             "full-size type."),
           viewing_distance_list,
           unsigned(ui_settings.viewing_distance));
+  SetExpertRow(ViewingDistance);
 
   AddEnum(_("Tab dialog style"), nullptr,
           tabdialog_style_list, (unsigned)ui_settings.dialog.tab_style);
+  SetExpertRow(TabDialogStyle);
 
   AddSpacer();
 
@@ -162,7 +164,9 @@ LayoutConfigPanel::Prepare(ContainerWindow &parent,
   SetExpertRow(ShowZoomButton);
   AddBoolean(_("Show Menu button"), _("Show the Menu button"),
              ui_settings.show_menu_button);
-  SetExpertRow(ShowMenuButton);
+  if (ui_settings.show_menu_button)
+    /* a pilot without the button must be able to find it again */
+    SetExpertRow(ShowMenuButton);
 
 }
 

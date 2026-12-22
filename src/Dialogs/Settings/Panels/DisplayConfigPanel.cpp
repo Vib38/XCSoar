@@ -310,6 +310,7 @@ DisplayConfigPanel::Prepare(ContainerWindow &parent,
                "edges the InfoBoxes, gauges, map overlays and the menu "
                "may reach."),
              ui_settings.display.full_screen, this);
+  SetExpertRow(FullScreen);
 
   const auto edges = FormatInfoBoxAreaStretch(ui_settings.display
                                           .infobox_area_stretch);

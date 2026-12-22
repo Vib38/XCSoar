@@ -1326,6 +1326,14 @@ event=Mode default
 label=My glider
 location=9
 
+mode=Menu
+type=key
+data=5
+event=Device list
+event=Mode default
+label=FLARM\nvario, GPS
+location=10
+
 mode=Menu.Expert
 type=key
 data=APP4

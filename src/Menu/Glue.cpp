@@ -32,6 +32,7 @@ GetItemIcon(const char *label) noexcept
     { "My task"sv, LiteIcon::TASK },
     { "Airspaces"sv, LiteIcon::EYE },
     { "My glider"sv, LiteIcon::GLIDER },
+    { "FLARM\nvario, GPS"sv, LiteIcon::PLUG },
   };
 
   if (label == nullptr)

@@ -288,16 +288,25 @@ EnqueueConfiguredRaspDownload(const FileRepository &repository) noexcept
 
 #ifdef HAVE_DOWNLOAD_MANAGER
 
+bool
+DownloadMainRepositoryModal()
+{
+  const auto path = RepositoryDownloadRelativePath("repository");
+  if (DownloadFileModal(_("Updating repository"), REPOSITORY_URI,
+                        path.c_str()) == nullptr)
+    return false;
+
+  repository_downloaded = true;
+  return true;
+}
+
 void
 DownloadRepositoriesModal(bool main_repo, bool user_repo)
 {
   if (main_repo) {
     try {
-      const auto path = RepositoryDownloadRelativePath("repository");
-      if (DownloadFileModal(_("Updating repository"), REPOSITORY_URI,
-                            path.c_str()) == nullptr)
+      if (!DownloadMainRepositoryModal())
         return; /* cancelled */
-      repository_downloaded = true;
     } catch (...) {
       ShowError(std::current_exception(), _("Updating repository"));
     }

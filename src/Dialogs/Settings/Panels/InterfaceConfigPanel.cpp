@@ -168,15 +168,17 @@ InterfaceConfigPanel::Prepare(ContainerWindow &parent,
   AddBoolean(C_("Setting", "Show Quick Guide"),
              _("If enabled, the Quick Guide is shown when XCSoar starts."),
              !hide_quick_guide);
+  SetExpertRow(ShowQuickGuideOnStartup);
 
   const char *last_seen_news =
     Profile::Get(ProfileKeys::LastSeenNewsVersion);
-  const bool news_seen = last_seen_news != nullptr &&
+  const bool news_seen = last_seen_news == nullptr ||
     StringIsEqual(last_seen_news, XCSoar_Version);
   AddBoolean(C_("Setting", "Show release notes"),
              _("If enabled, the What's New page is shown on the next "
                "startup."),
              !news_seen);
+  SetExpertRow(ShowReleaseNotesOnStartup);
 
   bool hide_radar_warning = false;
   Profile::Get(ProfileKeys::HideRadarStaleWarning, hide_radar_warning);
@@ -185,6 +187,7 @@ InterfaceConfigPanel::Prepare(ContainerWindow &parent,
                "overlay could not be refreshed and was removed from "
                "the map."),
              !hide_radar_warning);
+  SetExpertRow(WarnRadarExpired);
 
   const char *disclaimer_acknowledged_version =
     Profile::Get(ProfileKeys::DisclaimerAcknowledgedVersion);
@@ -295,7 +298,7 @@ InterfaceConfigPanel::Save(bool &_changed) noexcept
   const bool show_release_notes = GetValueBoolean(ShowReleaseNotesOnStartup);
   const char *last_seen_news =
     Profile::Get(ProfileKeys::LastSeenNewsVersion);
-  const bool news_seen = last_seen_news != nullptr &&
+  const bool news_seen = last_seen_news == nullptr ||
     StringIsEqual(last_seen_news, XCSoar_Version);
   if (show_release_notes != !news_seen) {
     if (show_release_notes)

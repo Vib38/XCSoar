@@ -32,6 +32,7 @@
 #include "Dialogs/StartupDialog.hpp"
 #include "Dialogs/dlgSimulatorPrompt.hpp"
 #include "Dialogs/dlgQuickGuide.hpp"
+#include "Dialogs/RegionDialog.hpp"
 #include "Language/LanguageGlue.hpp"
 #include "Language/Language.hpp"
 #include "Protection.hpp"
@@ -236,6 +237,10 @@ AfterStartup()
 
 
   InfoBoxManager::SetDirty();
+
+  if (!CommonInterface::GetComputerSettings().airspace.enable_warnings)
+    /* the pilot must not learn this in a controlled zone */
+    Message::AddMessage(_("Airspace warnings are off"));
 
   ForceCalculation();
 
@@ -729,6 +734,16 @@ Startup(UI::Display &display)
     startup_cancelled_by_user = true;
     return false;
   }
+
+#ifdef HAVE_DOWNLOAD_MANAGER
+  /* before the waypoints and airspaces are read */
+  try {
+    if (ShowFirstRegionDialog())
+      main_window->LoadTerrain();
+  } catch (...) {
+    LogError(std::current_exception());
+  }
+#endif
 
   Session::Load();
 

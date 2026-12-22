@@ -5289,7 +5289,7 @@ msgid "Welcome"
 msgstr "Bienvenue"
 
 msgid "I have read and understand the above disclaimer"
-msgstr "J'ai lu et compris l'avertissement ci-dessus"
+msgstr "J'ai lu et compris"
 
 msgid "Safety Disclaimer"
 msgstr "Avertissement de sécurité"
@@ -14217,3 +14217,59 @@ msgstr "Dist."
 #: Data/Input/default.xci
 msgid "Go to"
 msgstr "Aller à"
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "high resolution, larger"
+msgstr "haute définition, plus lourde"
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "These files will be installed. You can change them later in Settings, Site Files."
+msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Réglages, Fichiers du site."
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "None for this country"
+msgstr "Aucun pour ce pays"
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "Terrain, roads, rivers and towns."
+msgstr "Relief, routes, rivières et villes."
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "Fields and waypoints"
+msgstr "Terrains et points"
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "The list of files could not be downloaded. Connect to the internet and choose your region in Settings, Site Files."
+msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Réglages, Fichiers du site."
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "Your region"
+msgstr "Votre région"
+
+#: src/Dialogs/RegionDialog.cpp
+msgid "Where do you fly?"
+msgstr "Où volez-vous ?"
+
+#: src/Dialogs/RegionDialog.cpp
+msgctxt "Region"
+msgid "US"
+msgstr "FR"
+
+#: src/Dialogs/Settings/Panels/SiteConfigPanel.cpp
+msgid "Choose my region"
+msgstr "Choisir ma région"
+
+#: src/Startup.cpp
+msgid "Airspace warnings are off"
+msgstr "Alertes d'espace aérien désactivées"
+
+msgid "Install"
+msgstr "Installer"
+
+#: Data/Input/default.xci
+msgid "FLARM\nvario, GPS"
+msgstr "FLARM\nvario, GPS"
+
+#: src/Dialogs/Settings/dlgConfiguration.cpp
+msgid "Setup"
+msgstr "Général"

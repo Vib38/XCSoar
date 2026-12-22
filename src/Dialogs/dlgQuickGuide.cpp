@@ -336,7 +336,10 @@ IsNewsSeen() noexcept
 {
   const char *last_seen =
     Profile::Get(ProfileKeys::LastSeenNewsVersion);
-  return last_seen != nullptr &&
+
+  /* XCSoar Lite: the release notes don't delay the first launch; they
+     appear when the pilot asks for them in the settings */
+  return last_seen == nullptr ||
          StringIsEqual(last_seen, XCSoar_Version);
 }
 
@@ -483,7 +486,8 @@ dlgQuickGuideShowModal(bool force_info)
     !simulator && !IsWarrantyAcknowledged();
   const bool news_needed = !IsNewsSeen();
   const bool cloud_needed =
-    !simulator && IsCloudConsentNeeded();
+    /* off until the pilot turns it on; never asked at startup */
+    force_info && !simulator && IsCloudConsentNeeded();
 #ifdef ANDROID
   const bool permissions_needed =
     !simulator && (!AreLocationPermissionsGranted() ||
@@ -569,11 +573,12 @@ dlgQuickGuideShowModal(bool force_info)
       look, GetDisclaimerText(),
       _("I have read and understand the above disclaimer"),
       false,
-      [&state, pager_ptr](bool checked) {
+      [&state, pager_ptr, info_pages_needed](bool checked) {
         state.warranty_accepted = checked;
         pager_ptr->UpdateNextButtonState();
         pager_ptr->SetCloseButtonCaption(checked
-                                         ? _("Close")
+                                         ? (info_pages_needed
+                                            ? _("Close") : _("Continue"))
                                          : _("Quit"));
       });
     pager->Add(std::move(page));

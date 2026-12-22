@@ -140,6 +140,7 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
   AddEnum(_("Ground track"),
           _("Display the ground track as a grey line on the map."),
           ground_track_mode_list, (unsigned)settings_map.display_ground_track);
+  SetExpertRow(DISPLAY_TRACK_BEARING);
 
   AddBoolean(C_("Setting", "Turn back marker"),
              _("Show a green triangle on the map along the current track "
@@ -149,12 +150,14 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
                "The triangle is only shown during cruise when the target "
                "is reachable."),
              task_behaviour.turn_back_marker_enabled);
+  SetExpertRow(TURN_BACK_MARKER);
 
   AddBoolean(_("FLARM Traffic"), _("This enables the display of FLARM traffic on the map window."),
              settings_map.show_flarm_on_map);
 
   AddBoolean(_("Fade traffic"), _("Keep showing traffic for a while after it has disappeared."),
              settings_map.fade_traffic);
+  SetExpertRow(FADE_TRAFFIC);
 
   AddEnum(_("Trail length"),
           _("Determines whether and how long a snail trail is drawn behind the glider."),
@@ -199,10 +202,12 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
           _("Show traffic from SkyLines and XCSoar Cloud on the map."),
           online_traffic_map_mode_list,
           (unsigned)settings_map.online_traffic_map_mode);
+  SetExpertRow(SKYLINES_TRAFFIC_MAP_MODE);
 
   AddBoolean(C_("Setting", "Distance rings"),
              _("Display distance rings around the aircraft on the map."),
              settings_map.distance_rings_enabled);
+  SetExpertRow(DISTANCE_RINGS_ENABLED);
 
   AddBoolean(_("Heading tape"),
              _("Display graduations along the top edge of the map in "

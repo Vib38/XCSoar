@@ -191,13 +191,17 @@ AirspaceConfigPanel::Prepare(ContainerWindow &parent,
   AddBoolean(_("Warnings dialog"),
              _("Enable/disable displaying airspaces warnings dialog."),
              ui_settings.enable_airspace_warning_dialog, this);
-  SetExpertRow(WarningDialog);
+  if (ui_settings.enable_airspace_warning_dialog)
+    /* a changed safety setting is never hidden */
+    SetExpertRow(WarningDialog);
 
   AddDuration(_("Warning time"),
               _("This is the time before an airspace incursion is estimated at which the system will warn the pilot."),
               seconds{10}, seconds{1000}, seconds{5},
               computer.warnings.warning_time);
-  SetExpertRow(WarningTime);
+  if (computer.warnings.warning_time == seconds{30})
+    /* a changed safety setting is never hidden */
+    SetExpertRow(WarningTime);
 
   AddBoolean(_("Repetitive sound"),
              _("Enable/disable repetitive warning sound when airspaces warnings dialog is displayed."),

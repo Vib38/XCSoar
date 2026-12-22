@@ -41,6 +41,7 @@ static constexpr struct {
   { "FinalGlideTerrain", "0" },
   { "FlarmRadarAutoZoom", "0" },
   { "FullScreen", "1" },
+  { "HideQuickGuideDialogOnStartup", "1" },
   { "InfoBoxGeometry", "22" },
   { "InfoBoxPanel0Box0", "2" },
   { "InfoBoxPanel0Box1", "21" },

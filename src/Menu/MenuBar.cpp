@@ -48,8 +48,15 @@ GetButtonPosition(unsigned i, PixelRect rc)
     if (portrait)
       width = std::max(1u, screen_width / 3);
 
-    rc.left = rc.right - width;
-    rc.top += (i - 5) * height;
+    if (i < 10) {
+      rc.left = rc.right - width;
+      rc.top += (i - 5) * height;
+    } else {
+      /* XCSoar Lite: a second column, filled from the bottom, beside
+         the first one */
+      rc.left = rc.right - 2 * width;
+      rc.top += (4 - (i - 10) % 5) * height;
+    }
   }
 
   rc.right = rc.left + width;

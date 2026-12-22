@@ -245,6 +245,7 @@ SafetyFactorsConfigPanel::Prepare(ContainerWindow &parent,
           _("Determines sorting of alternates in the alternates dialog "
             "and in abort mode."),
           abort_task_mode_list, (unsigned)task_behaviour.abort_task_mode);
+  SetExpertRow(AlternateMode);
 
   AddFloat(_("Polar degradation"), /* xgettext:no-c-format */
            _("A permanent polar degradation. "
@@ -254,12 +255,16 @@ SafetyFactorsConfigPanel::Prepare(ContainerWindow &parent,
            0, 50, 1, false,
            (1 - settings_computer.polar.degradation_factor) * 100,
            this);
-  SetExpertRow(PolarDegradation);
+  if (settings_computer.polar.degradation_factor >= 1)
+    /* a changed safety setting is never hidden */
+    SetExpertRow(PolarDegradation);
 
   AddBoolean(_("Auto bugs"), /* xgettext:no-c-format */
            _("If enabled, adds 1% to the bugs setting after each full hour while flying."),
              settings_computer.polar.auto_bugs);
-  SetExpertRow(AutoBugs);
+  if (!settings_computer.polar.auto_bugs)
+    /* a changed safety setting is never hidden */
+    SetExpertRow(AutoBugs);
 
   AddFloat(_("Startup Task MC"),
            _("The MacCready used at startup for speed-to-fly and task "
@@ -271,6 +276,7 @@ SafetyFactorsConfigPanel::Prepare(ContainerWindow &parent,
            0, Units::ToUserVSpeed(TaskBehaviour::TASK_MC_MAX),
            GetUserVerticalSpeedStep(),
            false, UnitGroup::VERTICAL_SPEED, task_behaviour.task_mc);
+  SetExpertRow(TaskMC);
   DataFieldFloat &task_mc = (DataFieldFloat &)GetDataField(TaskMC);
   task_mc.SetFormat(GetUserVerticalSpeedFormat(false, false));
 
@@ -307,6 +313,7 @@ SafetyFactorsConfigPanel::Prepare(ContainerWindow &parent,
                "The triangle is only shown during cruise when the target "
                "is reachable."),
              task_behaviour.turn_back_marker_enabled);
+  SetExpertRow(TurnBackMarker);
 }
 
 bool

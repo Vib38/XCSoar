@@ -372,6 +372,9 @@ constexpr std::string_view GDL90HorizontalRange = "GDL90HorizontalRange";
 constexpr std::string_view GDL90VerticalRange = "GDL90VerticalRange";
 constexpr std::string_view GDL90UseSystemUtcDate = "GDL90UseSystemUtcDate";
 
+/** XCSoar Lite: the pilot was asked for the region to download. */
+constexpr std::string_view RegionAsked = "RegionAsked";
+
 constexpr std::string_view HideQuickGuideDialogOnStartup =
   "HideQuickGuideDialogOnStartup";
 constexpr std::string_view HideRadarStaleWarning =

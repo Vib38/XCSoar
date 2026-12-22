@@ -135,7 +135,6 @@ WaypointDisplayConfigPanel::Prepare(ContainerWindow &parent,
 
   AddEnum(_("Arrival height"), _("Determines how arrival height is displayed in waypoint labels"),
           wp_arrival_list, (unsigned)settings.arrival_height_display);
-  SetExpertRow(WaypointArrivalHeightDisplay);
 
   static constexpr StaticEnumChoice wp_label_list[] = {
     { LabelShape::ROUNDED_BLACK, N_("Rounded rectangle") },
@@ -153,6 +152,7 @@ WaypointDisplayConfigPanel::Prepare(ContainerWindow &parent,
              _("Size of waypoint symbols on the map as a percentage of the "
                "built-in artwork (list dialogs keep a fixed row icon size)."),
              "%u %%", "%u", 50, 200, 10, settings.map_waypoint_icon_scale);
+  SetExpertRow(MapWaypointIconScale);
 
   static constexpr StaticEnumChoice wp_style_list[] = {
     { WaypointRendererSettings::LandableStyle::LITE,
@@ -179,6 +179,7 @@ WaypointDisplayConfigPanel::Prepare(ContainerWindow &parent,
               "contrast (monochrome) style, or orange. The rendering differs for landable "
               "field and airport. All styles mark the waypoints within reach green."),
           wp_style_list, (unsigned)settings.landable_style);
+  SetExpertRow(AppIndLandable);
 
   AddBoolean(_("Detailed landables"),
              _("[Off] Display fixed icons for landables.\n"

@@ -80,6 +80,7 @@ WeGlideConfigPanel::Prepare(ContainerWindow &parent,
       "WeGlide");
   AddBoolean(_("Automatic Upload"), automatic_upload_help.c_str(),
              weglide.automatic_upload, this);
+  SetExpertRow(WeGlideAutomaticUpload);
 
   AddInteger(_("Pilot"),
              _("Take this from your WeGlide Profile. Or set to 0 if not used."),

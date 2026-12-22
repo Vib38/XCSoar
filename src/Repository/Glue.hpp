@@ -124,6 +124,15 @@ bool
 EnqueueConfiguredRaspDownload(const FileRepository &repository) noexcept;
 
 /**
+ * Download the main repository file and show the progress.  Throws on
+ * error.
+ *
+ * @return false if the pilot cancelled
+ */
+bool
+DownloadMainRepositoryModal();
+
+/**
  * Download the main repository and all user-defined repositories
  * modally, showing a #ProgressDialog for each one.  Errors are
  * reported to the user.  Call this after the user changes the

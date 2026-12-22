@@ -67,13 +67,14 @@ InfoBoxesConfigPanel::Prepare(ContainerWindow &parent,
     const InfoBoxSettings::Panel &data = settings.panels[i];
 
     AddButton(gettext(data.name), [this, i](){ OnAction(i); });
-    if (i>2)
+    if (i > 1)
       SetExpertRow(i);
   }
 
   AddBoolean(_("Use final glide mode"),
              _("Controls whether the \"final glide\" InfoBox mode should be used on \"auto\" pages."),
              settings.use_final_glide);
+  SetExpertRow(InfoBoxSettings::MAX_PANELS);
 }
 
 bool

@@ -23,6 +23,7 @@
 #include "Panels/TimeConfigPanel.hpp"
 #include "Panels/LoggerConfigPanel.hpp"
 #include "Panels/AirspaceConfigPanel.hpp"
+#include "Dialogs/InternalLink.hpp"
 #include "Panels/SiteConfigPanel.hpp"
 #include "Panels/MapDisplayConfigPanel.hpp"
 #include "Panels/WaypointDisplayConfigPanel.hpp"
@@ -103,8 +104,35 @@ static unsigned current_page;
 /** Menu page to show when Configuration opens. */
 static std::unique_ptr<Widget> (*initial_page)() = nullptr;
 
+/**
+ * The Expert box was toggled: the menu now has other pages, and must
+ * be built again as soon as it is visible.
+ */
+static bool rebuild_menu;
+
 // TODO: eliminate global variables
 static ArrowPagerWidget *pager;
+
+/** Closes the dialog, to open it again with the new menu. */
+static WidgetDialog *config_dialog;
+
+/**
+ * XCSoar Lite: a page that only the Expert box reveals.
+ */
+static bool
+IsExpert() noexcept
+{
+  return CommonInterface::GetUISettings().dialog.expert;
+}
+
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(KOBO) && \
+  defined(USE_POLL_EVENT)
+static bool
+HasExpertSystemTools() noexcept
+{
+  return IsExpert() && HasSystemTools();
+}
+#endif
 
 static constexpr TabMenuPage files_pages[] = {
   { N_("Site Files"), CreateSiteConfigPanel },
@@ -118,64 +146,64 @@ static constexpr TabMenuPage map_pages[] = {
   { NC_("Setting", "NOTAM"), CreateNOTAMConfigPanel },
 #endif
   { N_("Orientation"), CreateMapDisplayConfigPanel },
-  { N_("Overlays"), CreateMapOverlaysConfigPanel },
+  { N_("Overlays"), CreateMapOverlaysConfigPanel, IsExpert },
   { N_("Terrain"), CreateTerrainDisplayConfigPanel },
   { N_("Waypoints"), CreateWaypointDisplayConfigPanel },
   { nullptr, nullptr }
 };
 
 static constexpr TabMenuPage computer_pages[] = {
-  { N_("Glide Computer"), CreateGlideComputerConfigPanel },
+  { N_("Glide Computer"), CreateGlideComputerConfigPanel, IsExpert },
   { N_("Route"), CreateRouteConfigPanel },
   { N_("Safety Factors"), CreateSafetyFactorsConfigPanel },
-  { N_("Wind"), CreateWindConfigPanel },
+  { N_("Wind"), CreateWindConfigPanel, IsExpert },
   { nullptr, nullptr }
 };
 
 static constexpr TabMenuPage gauge_pages[] = {
-  { N_("Thermal Assistant"), CreateGaugesConfigPanel },
+  { N_("Thermal Assistant"), CreateGaugesConfigPanel, IsExpert },
   { N_("Traffic"), CreateTrafficConfigPanel },
   { nullptr, nullptr }
 };
 
 static constexpr TabMenuPage task_pages[] = {
-  { N_("Scoring"), CreateScoringConfigPanel },
-  { N_("Task Rules"), CreateTaskRulesConfigPanel },
-  { N_("Turnpoint Types"), CreateTaskDefaultsConfigPanel },
+  { N_("Scoring"), CreateScoringConfigPanel, IsExpert },
+  { N_("Task Rules"), CreateTaskRulesConfigPanel, IsExpert },
+  { N_("Turnpoint Types"), CreateTaskDefaultsConfigPanel, IsExpert },
   { nullptr, nullptr }
 };
 
 static constexpr TabMenuPage look_pages[] = {
   { N_("InfoBox Sets"), CreateInfoBoxesConfigPanel },
   { N_("Layout"), CreateLayoutConfigPanel },
-  { N_("Pages"), CreatePagesConfigPanel },
-  { N_("Vario"), CreateVarioConfigPanel },
+  { N_("Pages"), CreatePagesConfigPanel, IsExpert },
+  { N_("Vario"), CreateVarioConfigPanel, IsExpert },
   { nullptr, nullptr }
 };
 
 static constexpr TabMenuPage weather_pages[] = {
 #ifdef HAVE_PCMET
-  { "Flugwetter (pc_met)", CreatePCMetConfigPanel },
+  { "Flugwetter (pc_met)", CreatePCMetConfigPanel, IsExpert },
 #endif
-  { "RASP", CreateRaspConfigPanel },
+  { "RASP", CreateRaspConfigPanel, IsExpert },
 #ifdef HAVE_HTTP
-  { "SkySight", CreateSkySightConfigPanel },
-  { N_("Thermal Information Map"), CreateWeatherConfigPanel },
-  { "XC Therm", CreateXCThermConfigPanel },
+  { "SkySight", CreateSkySightConfigPanel, IsExpert },
+  { N_("Thermal Information Map"), CreateWeatherConfigPanel, IsExpert },
+  { "XC Therm", CreateXCThermConfigPanel, IsExpert },
 #endif
   { nullptr, nullptr }
 };
 
 static constexpr TabMenuPage online_pages[] = {
 #ifdef HAVE_LIVETRACK24
-  { "LiveTrack24", CreateLiveTrack24ConfigPanel },
+  { "LiveTrack24", CreateLiveTrack24ConfigPanel, IsExpert },
 #endif
 #ifdef HAVE_SKYLINES_TRACKING
-  { "SkyLines", CreateSkyLinesConfigPanel },
+  { "SkyLines", CreateSkyLinesConfigPanel, IsExpert },
 #endif
   { "WeGlide", CreateWeGlideConfigPanel },
 #ifdef HAVE_HTTP
-  { "SoaringScoring", CreateSoaringScoringConfigPanel },
+  { "SoaringScoring", CreateSoaringScoringConfigPanel, IsExpert },
 #endif
 #ifdef HAVE_TRACKING
   { "XCSoar Cloud", CreateCloudConfigPanel },
@@ -194,15 +222,15 @@ static constexpr TabMenuPage setup_pages[] = {
   // Important: all pages after Units in this list must not have data fields that are
   // unit-dependent because they will be saved after their units may have changed.
   // ToDo: implement API that controls order in which pages are saved
-  { N_("Network"), CreateNetworkConfigPanel },
+  { N_("Network"), CreateNetworkConfigPanel, IsExpert },
   { N_("Screen"), CreateDisplayConfigPanel },
 #if defined(__linux__) && !defined(__ANDROID__) && !defined(KOBO)
-  { N_("System Services"), CreateSystemdConfigPanel },
+  { N_("System Services"), CreateSystemdConfigPanel, IsExpert },
 #ifdef USE_POLL_EVENT
-  { N_("System Tools"), CreateSystemToolsPanel, HasSystemTools },
+  { N_("System Tools"), CreateSystemToolsPanel, HasExpertSystemTools },
 #endif
 #endif
-  { NC_("Setting", "Time"), CreateTimeConfigPanel },
+  { NC_("Setting", "Time"), CreateTimeConfigPanel, IsExpert },
   { nullptr, nullptr }
 };
 
@@ -218,7 +246,11 @@ static constexpr TabMenuGroup main_menu_captions[] = {
   { NC_("Menu", "Setup"), setup_pages },
 };
 
-static unsigned
+/**
+ * @return the index of the page in the menu, or -1 if the menu
+ * doesn't show it (because it is reserved for experts)
+ */
+static int
 FindConfigPage(std::unique_ptr<Widget> (*load)()) noexcept
 {
   unsigned index = 0;
@@ -232,8 +264,19 @@ FindConfigPage(std::unique_ptr<Widget> (*load)()) noexcept
     }
   }
 
-  assert(false);
-  return 0;
+  return -1;
+}
+
+[[gnu::pure]]
+static const char *
+FindConfigPageTitle(std::unique_ptr<Widget> (*load)()) noexcept
+{
+  for (const auto &group : main_menu_captions)
+    for (auto page = group.pages; page->Load != nullptr; ++page)
+      if (page->Load == load)
+        return gettext(page->menu_caption);
+
+  return _("Configuration");
 }
 
 static void
@@ -470,8 +513,13 @@ OnUserLevel(bool expert) noexcept
   /* Keep Profile I/O out of this checkbox callback (pager is mid-
      relayout). Persist UserLevel when the dialog closes instead. */
 
-  /* force layout update */
-  pager->PagerWidget::Move(pager->GetPosition());
+  rebuild_menu = true;
+
+  if (pager->GetCurrentIndex() == 0)
+    config_dialog->SetModalResult(mrOK);
+  else
+    /* a settings page: update its rows now, and the menu later */
+    pager->PagerWidget::Move(pager->GetPosition());
 }
 
 /**
@@ -501,6 +549,9 @@ OnPageFlipped(WidgetDialog &dialog, TabMenuDisplay &menu)
   pager->SetCloseButtonCaption(pager->GetCurrentIndex() == 0
                                ? _("Close")
                                : _("Back"));
+
+  if (rebuild_menu && pager->GetCurrentIndex() == 0)
+    dialog.SetModalResult(mrOK);
 }
 
 void
@@ -509,9 +560,16 @@ dlgConfigurationShowPage(std::unique_ptr<Widget> (*page)())
   assert(page != nullptr);
 
   /* Already inside Configuration: this is one of its pages. */
+  const int index = FindConfigPage(page);
   if (pager != nullptr) {
-    pager->SetCurrent(TabMenuDisplay::PagerIndex(FindConfigPage(page)),
-                      false);
+    if (index >= 0)
+      pager->SetCurrent(TabMenuDisplay::PagerIndex(index), false);
+    return;
+  }
+
+  if (index < 0) {
+    /* the menu hides this page, but the pilot asked for it */
+    ShowConfigPanel(FindConfigPageTitle(page), page);
     return;
   }
 
@@ -522,7 +580,8 @@ dlgConfigurationShowPage(std::unique_ptr<Widget> (*page)())
   SystemConfiguration();
 }
 
-void dlgConfigurationShowModal()
+static void
+ShowConfiguration()
 {
   const DialogLook &look = UIGlobals::GetDialogLook();
 
@@ -531,10 +590,14 @@ void dlgConfigurationShowModal()
      panel crashes in BorrowExtraButton(). */
   AtScopeExit() {
     pager = nullptr;
+    config_dialog = nullptr;
   };
+
+  rebuild_menu = false;
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
                       look, _("Configuration"));
+  config_dialog = &dialog;
 
   pager = new ArrowPagerWidget(look.button,
                                [&dialog](){ OnCloseClicked(dialog); },
@@ -556,7 +619,8 @@ void dlgConfigurationShowModal()
   menu.SetCursor(current_page);
 
   if (initial_page != nullptr) {
-    const unsigned index = FindConfigPage(initial_page);
+    const int index = FindConfigPage(initial_page);
+    assert(index >= 0);
     pager->SetCurrent(TabMenuDisplay::PagerIndex(index), false);
   }
 
@@ -583,7 +647,7 @@ void dlgConfigurationShowModal()
   const int result = dialog.ShowModal();
 
   /* save page number for next time this dialog is opened */
-  current_page = menu.GetCursor();
+  current_page = rebuild_menu ? 0 : menu.GetCursor();
 
   /* Persist Expert only on OK. Missing UserLevel means beginner —
      write "1" when enabling Expert; remove the key when returning to
@@ -606,4 +670,15 @@ void dlgConfigurationShowModal()
 
   if (dialog.GetChanged() || expert_changed)
     Profile::Save();
+}
+
+void
+dlgConfigurationShowModal()
+{
+  do {
+    ShowConfiguration();
+
+    /* the page that was asked for has been shown */
+    initial_page = nullptr;
+  } while (rebuild_menu);
 }

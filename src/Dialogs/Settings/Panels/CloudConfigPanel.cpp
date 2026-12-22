@@ -102,17 +102,20 @@ CloudConfigPanel::Prepare(ContainerWindow &parent,
              _("Receive traffic from the XCSoar Cloud server and OGN. "
                "Requires flying with a real GPS fix."),
              settings.show_traffic, this);
+  SetExpertRow(SHOW_TRAFFIC);
 
 #ifdef HAVE_NET_STATE_ROAMING
   AddBoolean(_("Roaming"),
              _("Allow XCSoar Cloud communication when on a roaming "
                "mobile data connection."),
              settings.roaming, this);
+  SetExpertRow(ROAMING);
 #endif
 
   AddBoolean(_("Show thermals"),
              _("Obtain and show thermal locations reported by others."),
              settings.show_thermals);
+  SetExpertRow(SHOW_THERMALS);
 
   AddText(_("Server"),
           _("Hostname or IP address of the XCSoar Cloud server."),

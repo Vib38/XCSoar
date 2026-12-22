@@ -116,6 +116,7 @@ TrafficConfigPanel::Prepare(ContainerWindow &parent,
   AddBoolean(_("No position target"),
              _("This parameter enables or disables the No Position Target Distance Ring in Flarm Radar"),
              ui_settings.traffic.no_position_target_distance_ring);
+  SetExpertRow(NoPositionTargetDistanceRing);
 
   AddBoolean(_("Spoken alerts"),
              _("Speak the collision alarms of FLARM, with the urgency, the "

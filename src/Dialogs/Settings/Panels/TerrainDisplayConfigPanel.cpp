@@ -273,6 +273,7 @@ TerrainDisplayConfigPanel::Prepare(ContainerWindow &parent,
   AddEnum(_("Terrain colors"),
           _("Defines the color ramp used in terrain rendering."),
           terrain_ramp_list, terrain.ramp);
+  SetExpertRow(TerrainColors);
   GetDataField(TerrainColors).SetListener(this);
 
   static constexpr StaticEnumChoice slope_shading_list[] = {
