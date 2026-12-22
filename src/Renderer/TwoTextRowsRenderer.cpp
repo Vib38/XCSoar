@@ -49,7 +49,9 @@ TwoTextRowsRenderer::DrawFirstRow(Canvas &canvas, const PixelRect &rc,
   PrepareRow(rc);
 
   canvas.Select(*first_font);
-  first_row_right_edge = rc.left + x + (int)canvas.CalcTextWidth(text);
+  /* the text is clipped at the right edge of the rectangle */
+  first_row_right_edge =
+    std::min(rc.left + x + (int)canvas.CalcTextWidth(text), rc.right);
   canvas.DrawClippedText({rc.left + x, rc.top + first_y}, rc, text);
 }
 
@@ -60,7 +62,8 @@ TwoTextRowsRenderer::DrawSecondRow(Canvas &canvas, const PixelRect &rc,
   PrepareRow(rc);
 
   canvas.Select(*second_font);
-  second_row_right_edge = rc.left + x + (int)canvas.CalcTextWidth(text);
+  second_row_right_edge =
+    std::min(rc.left + x + (int)canvas.CalcTextWidth(text), rc.right);
   canvas.DrawClippedText({rc.left + x, rc.top + second_y}, rc, text);
 }
 

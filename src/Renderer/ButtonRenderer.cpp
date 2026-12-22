@@ -47,10 +47,12 @@ ButtonFrameRenderer::DrawButton(Canvas &canvas, PixelRect rc,
 #ifndef ENABLE_OPENGL
     canvas.DrawFilledRectangle(rc, look.flat_background_color);
 #endif
-    const unsigned radius = Layout::VptScale(6);
     const unsigned outline = std::max(Layout::ScaleFinePenWidth(1), 1u);
     PixelRect card = rc;
     card.Grow(-int(GetMargin()));
+    const unsigned radius = std::min({Layout::Scale(10u),
+                                      card.GetWidth() / 3,
+                                      card.GetHeight() / 3});
     FillLiteRoundRect(canvas, card, radius, _look.border_color);
     card.Grow(-int(outline));
     FillLiteRoundRect(canvas, card, radius - std::min(radius, outline),

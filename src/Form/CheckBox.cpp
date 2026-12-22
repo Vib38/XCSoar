@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "Form/CheckBox.hpp"
+#include "Look/Colors.hpp"
 #include "Look/DialogLook.hpp"
 #include "Renderer/LiteTileRenderer.hpp"
 #include "ui/window/Window.hpp"
@@ -37,9 +38,9 @@ DrawCheckBox(Canvas &canvas, const DialogLook &look,
   const bool flat = look.button.flat;
   const Brush white_brush(COLOR_WHITE);
   if (flat) {
-    const unsigned radius = box_size / 5;
+    const unsigned radius = box_size / 4;
     const Color accent = enabled
-      ? look.list.focused.background_color
+      ? COLOR_XCSOAR
       : COLOR_GRAY;
     const unsigned outline = focused || pressed
       ? std::max(Layout::Scale(2u), 2u)
@@ -49,7 +50,9 @@ DrawCheckBox(Canvas &canvas, const DialogLook &look,
     FillLiteRoundRect(canvas, rc, radius,
                       checked || focused || pressed
                       ? accent
-                      : look.button.standard.border_color);
+                      : (look.dark_mode
+                         ? look.button.standard.border_color
+                         : Color(0x94, 0xa3, 0xb8)));
     if (!checked) {
       rc.Grow(-int(outline));
       FillLiteRoundRect(canvas, rc, radius - std::min(radius, outline),
@@ -273,11 +276,17 @@ CheckBoxControl::OnPaint(Canvas &canvas) noexcept
   const unsigned width = canvas.GetWidth();
   const unsigned limit = width < height ? width : height;
   /* Unsigned wrap here scales the check mark to the whole screen. */
-  const unsigned size = limit > 2 * padding ? limit - 2 * padding : 0;
+  const unsigned max_size = limit > 2 * padding ? limit - 2 * padding : 0;
+
+  /* flat: no larger than the text asks for, in the middle of the touch
+     area */
+  const unsigned size = look->button.flat
+    ? std::min(max_size, cb_look.font->GetHeight() * 5 / 4)
+    : max_size;
 
   PixelRect box_rc;
-  box_rc.left = (int)padding;
-  box_rc.top = (int)padding;
+  box_rc.left = int(padding) + int(max_size - size) / 2;
+  box_rc.top = int(height - size) / 2;
   box_rc.right = box_rc.left + (int)size;
   box_rc.bottom = box_rc.top + (int)size;
   DrawCheckBox(canvas, *look, box_rc, checked, focused, pressed, IsEnabled());

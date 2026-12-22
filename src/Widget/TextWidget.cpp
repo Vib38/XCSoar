@@ -30,6 +30,15 @@ TextWidget::SetBackgroundColor(Color _color) noexcept
   w.Invalidate();
 }
 
+void
+TextWidget::SetProminent() noexcept
+{
+  WndFrame &w = (WndFrame &)GetWindow();
+  w.SetFont(UIGlobals::GetDialogLook().bold_font);
+  w.SetAlignCenter();
+  w.SetVAlignCenter();
+}
+
 PixelSize
 TextWidget::GetMinimumSize() const noexcept
 {

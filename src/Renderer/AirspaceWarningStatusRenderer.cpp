@@ -2,6 +2,8 @@
 // Copyright The XCSoar Project
 
 #include "AirspaceWarningStatusRenderer.hpp"
+#include "LiteTileRenderer.hpp"
+#include "Asset.hpp"
 #include "Engine/Airspace/AirspaceWarning.hpp"
 #include "Look/Colors.hpp"
 #include "Language/Language.hpp"
@@ -48,7 +50,9 @@ AirspaceWarningStatusWidth(const Font &font) noexcept
   });
 
   /* caption + padding on both sides + gap to the row edge */
-  return int(widest) + 3 * int(Layout::GetTextPadding());
+  /* the round ends of the pill need room of their own */
+  return int(widest) + 3 * int(Layout::GetTextPadding()) +
+    int(font.GetHeight()) / 2;
 }
 
 void
@@ -110,7 +114,23 @@ DrawAirspaceWarningStatus(Canvas &canvas, const Font &font,
   badge_rc.bottom -= padding;
   badge_rc.right -= padding;
 
-  canvas.DrawFilledRectangle(badge_rc, state_color);
-  canvas.SetTextColor(COLOR_BLACK);
+  if (HasColors() && !IsDithered()) {
+    /* a pill in the middle of the row; "inside" in the dark red of the
+       alert on the map */
+    const unsigned height = std::min(badge_rc.GetHeight(),
+                                     font.GetHeight() * 7 / 4);
+    badge_rc.top = badge_rc.GetCenter().y - int(height) / 2;
+    badge_rc.bottom = badge_rc.top + int(height);
+
+    const bool inside = status.active &&
+      status.kind == AirspaceWarningStatusBadge::Kind::Inside;
+    FillLiteRoundRect(canvas, badge_rc, height / 2,
+                      inside ? Color(0xb9, 0x1c, 0x1c) : state_color);
+    canvas.SetTextColor(inside ? COLOR_WHITE : COLOR_TEXT);
+  } else {
+    canvas.DrawFilledRectangle(badge_rc, state_color);
+    canvas.SetTextColor(COLOR_BLACK);
+  }
+
   canvas.DrawText(badge_rc.CenteredTopLeft(state_text_size), state_text);
 }

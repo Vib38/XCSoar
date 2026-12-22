@@ -221,7 +221,7 @@ AirspaceWarningListWidget::Prepare(ContainerWindow &parent,
   const auto &look = UIGlobals::GetDialogLook();
 
   CreateList(parent, look, rc,
-             row_renderer.CalculateLayout(*look.list.font, *look.list.font));
+             row_renderer.CalculateLayout(look.bold_font, look.small_font));
 }
 
 bool
@@ -436,10 +436,12 @@ AirspaceWarningListWidget::OnPaintItem(Canvas &canvas,
     layout_rc.left += line_height + padding;
   }
 
-  const Font &list_font = *UIGlobals::GetDialogLook().list.font;
-  const int status_width = AirspaceWarningStatusWidth(list_font);
+  const Font &badge_font = UIGlobals::GetDialogLook().small_font_bold;
+  const int status_width = AirspaceWarningStatusWidth(badge_font);
   // "1888" is used in order to have enough space for 4-digit heights with "AGL"
-  const int altitude_width = canvas.CalcTextWidth("1888 m AGL");
+  canvas.Select(UIGlobals::GetDialogLook().small_font);
+  const int altitude_width = canvas.CalcTextWidth("1888 m AGL") +
+    2 * padding;
 
   // Dynamic columns scaling - "name" column is flexible, altitude and state
   // columns are fixed-width.
@@ -496,7 +498,7 @@ AirspaceWarningListWidget::OnPaintItem(Canvas &canvas,
     row_renderer.DrawSecondRow(canvas, text_rc, buffer);
   }
 
-  DrawAirspaceWarningStatus(canvas, list_font, status_rc,
+  DrawAirspaceWarningStatus(canvas, badge_font, status_rc,
                             AirspaceWarningStatusFrom(warning));
 }
 

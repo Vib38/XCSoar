@@ -29,13 +29,32 @@
 class LiteMenuBackdrop final : public PaintWindow {
   WndForm &dialog;
 
+  /** the upper edge of the sheet below the tiles */
+  int sheet_top = 0;
+
 public:
+  void SetSheetTop(int top) noexcept {
+    sheet_top = top;
+    Invalidate();
+  }
+
   explicit LiteMenuBackdrop(WndForm &_dialog) noexcept
     :dialog(_dialog) {}
 
 protected:
-  void OnPaint(Canvas &) noexcept override {
-    /* the form's translucent background shows through */
+  void OnPaint(Canvas &canvas) noexcept override {
+    /* the form's translucent background shows through above the sheet
+       that carries the tiles */
+    if (!HasColors() || IsDithered())
+      return;
+
+    PixelRect sheet = GetClientRect();
+    sheet.top = sheet_top;
+    const int radius = Layout::Scale(18);
+    PixelRect rounded = sheet;
+    /* the lower corners are below the screen */
+    rounded.bottom += 2 * radius;
+    FillLiteRoundRect(canvas, rounded, radius, COLOR_DIALOG_BACKGROUND);
   }
 
   bool OnMouseUp(PixelPoint) noexcept override {
@@ -138,10 +157,10 @@ LiteMenu::LiteMenu(UI::SingleWindow &parent) noexcept
               false, tile.action);
 
   AddButton(C_("Lite menu", "Lock"), LiteIcon::LOCK, look.text_color,
-            LiteTileRenderer::Style::LIGHT, true,
+            LiteTileRenderer::Style::SOFT, true,
             []{ InputEvents::eventLockScreen(""); });
-  AddButton(_("Close"), LiteIcon::NONE, COLOR_WHITE,
-            LiteTileRenderer::Style::DARK, true, nullptr);
+  AddButton(_("Close"), LiteIcon::CROSS, look.text_color,
+            LiteTileRenderer::Style::SOFT, true, nullptr);
 
   /* created last: the bottom-most child, below the tiles */
   WindowStyle backdrop_style;
@@ -255,6 +274,7 @@ LiteMenu::LayoutTiles() noexcept
 
   bottom = buttons_top;
   const int grid_top = bottom - int(rows * tile_height);
+  backdrop.SetSheetTop(grid_top - margin);
   for (unsigned i = 0; i < N_TILES; ++i) {
     const unsigned column = i % columns, row = i / columns;
     buttons[i].Move({

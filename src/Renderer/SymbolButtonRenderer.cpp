@@ -3,8 +3,11 @@
 
 #include "SymbolButtonRenderer.hpp"
 #include "SymbolRenderer.hpp"
+#include "LiteTileRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Look/ButtonLook.hpp"
+
+#include <algorithm>
 
 bool
 SymbolButtonRenderer::IsSymbolCaption(const char *caption) noexcept
@@ -32,12 +35,47 @@ MenuMaxDrawSize(const ButtonLook &look) noexcept
   return std::max(1u, font_size / 2);
 }
 
+/**
+ * The line icon of XCSoar Lite for a symbol caption, or
+ * LiteIcon::NONE.
+ */
+static constexpr LiteIcon
+ToLiteIcon(char ch) noexcept
+{
+  switch (ch) {
+  case '<': return LiteIcon::BACK;
+  case '>': return LiteIcon::CHEVRON;
+  case '^': return LiteIcon::CHEVRON_UP;
+  case 'v': return LiteIcon::CHEVRON_DOWN;
+  case '+': return LiteIcon::PLUS;
+  case '-': return LiteIcon::MINUS;
+  case 'h': return LiteIcon::MENU;
+  default: return LiteIcon::NONE;
+  }
+}
+
 inline void
 SymbolButtonRenderer::DrawSymbol(Canvas &canvas, PixelRect rc,
                                  ButtonState state) const noexcept
 {
   const ButtonLook &look = GetLook();
   const unsigned max_draw_size = menu_scale ? MenuMaxDrawSize(look) : 0;
+
+  if (const auto icon = ToLiteIcon(caption[0u]);
+      look.flat && look.font != nullptr && icon != LiteIcon::NONE) {
+    Color color = look.standard.foreground_color;
+    if (state == ButtonState::DISABLED)
+      color = look.disabled.color;
+    else if (state == ButtonState::FOCUSED || state == ButtonState::PRESSED)
+      color = look.focused.foreground_color;
+    else if (state == ButtonState::SELECTED)
+      color = look.selected.foreground_color;
+
+    const unsigned size = std::min({look.font->GetHeight() * 4 / 3,
+                                    rc.GetWidth(), rc.GetHeight()});
+    DrawLiteIcon(canvas, icon, rc.GetCenter(), size, color);
+    return;
+  }
 
   canvas.SelectNullPen();
 

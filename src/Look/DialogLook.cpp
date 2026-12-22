@@ -81,10 +81,11 @@ DialogLook::Initialise(bool _dark_mode)
   } else {
     caption.text_color = COLOR_BLACK;
     if (HasColors() && !IsDithered()) {
-      /* the dark slate of the "Menu" button, with bold text */
+      /* a light header like on the pages of the menu */
       caption.font = &bold_font;
-      caption.background_color = COLOR_TEXT;
-      caption.inactive_background_color = COLOR_TEXT_SECONDARY;
+      caption.text_color = COLOR_TEXT;
+      caption.background_color = COLOR_WHITE;
+      caption.inactive_background_color = COLOR_WHITE;
     } else {
       caption.background_color = IsDithered()
         ? COLOR_BLACK
@@ -114,6 +115,17 @@ DialogLook::Initialise(bool _dark_mode)
     list.focused.text_color = COLOR_WHITE;
     list.pressed.background_color = COLOR_YELLOW;
     list.pressed.text_color = COLOR_BLACK;
+
+    if (HasColors() && !IsDithered()) {
+      /* the chosen row is tinted, not filled: its text stays dark */
+      text_color = list.text_color = COLOR_TEXT;
+      list.selected.background_color = Color(0xf1, 0xf5, 0xf9);
+      list.selected.text_color = COLOR_TEXT;
+      list.focused.background_color = COLOR_XCSOAR_LIGHT;
+      list.focused.text_color = COLOR_TEXT;
+      list.pressed.background_color = COLOR_SEPARATOR;
+      list.pressed.text_color = COLOR_TEXT;
+    }
   }
 
   button.Initialise(bold_font, dark_mode);
@@ -127,9 +139,10 @@ DialogLook::Initialise(bool _dark_mode)
       button.selected.background_color = focused.background_color;
       button.selected.foreground_color = focused.text_color;
     } else {
-      const auto &h = list.focused;
-      button.selected.background_color = h.background_color;
-      button.selected.foreground_color = h.text_color;
+      button.selected.background_color = button.flat
+        ? COLOR_XCSOAR : list.focused.background_color;
+      button.selected.foreground_color = button.flat
+        ? COLOR_WHITE : list.focused.text_color;
     }
     button.selected.foreground_brush.Create(button.selected.foreground_color);
     if (dark_mode) {
@@ -141,9 +154,8 @@ DialogLook::Initialise(bool _dark_mode)
     } else if (!HasColors()) {
       button.selected.CreateBorder(LightColor(COLOR_DARK_GRAY), COLOR_BLACK);
     } else {
-      button.selected.CreateBorder(
-        LightColor(button.selected.background_color),
-        DarkColor(button.selected.background_color));
+      button.selected.CreateBorder(button.selected.background_color,
+                                   button.selected.background_color);
     }
   }
 

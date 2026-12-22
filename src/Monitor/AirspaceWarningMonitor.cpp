@@ -144,7 +144,7 @@ class AirspaceWarningWidget final
     }
 
     AnyCanvas canvas;
-    canvas.Select(UIGlobals::GetDialogLook().text_font);
+    canvas.Select(UIGlobals::GetDialogLook().bold_font);
 
     StaticString<256> one_line;
     one_line.Format("%s  %s", name_text.c_str(), details_text.c_str());
@@ -170,12 +170,11 @@ class AirspaceWarningWidget final
          contrast than a dithered fill */
       return;
 
-    /* Black on both fills: 5.7:1 on Inside red and 19.4:1 on Near
-       yellow, whereas white would only reach 3.7:1 on the red. */
-    SetMessageColors(state == AirspaceWarning::WARNING_INSIDE
-                     ? COLOR_AIRSPACE_WARNING_INSIDE
-                     : COLOR_AIRSPACE_WARNING_NEAR,
-                     COLOR_BLACK);
+    /* white on the dark red is 6.5:1, slate on the amber 11:1 */
+    if (state == AirspaceWarning::WARNING_INSIDE)
+      SetMessageColors(Color(0xb9, 0x1c, 0x1c), COLOR_WHITE);
+    else
+      SetMessageColors(Color(0xfa, 0xcc, 0x15), COLOR_TEXT);
   }
 
 public:

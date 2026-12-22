@@ -166,7 +166,7 @@ ListControl::DrawItems(Canvas &canvas,
      rounded highlight */
   const bool flat = look.button.flat;
   const int inset = int(Layout::VptScale(2));
-  const unsigned radius = Layout::VptScale(6);
+  const unsigned radius = Layout::Scale(8u);
 
   for (unsigned i = start; i < last_item; i++) {
     const bool selected = i == cursor;
@@ -192,8 +192,17 @@ ListControl::DrawItems(Canvas &canvas,
 
     canvas.SetTextColor(look.list.GetTextColor(selected, focused, pressed));
 
+    /* flat: keep the text away from the edge and from the round
+       corners of the highlight */
+    PixelRect item_rc = rc;
+    if (flat) {
+      const int item_inset = Layout::Scale(6);
+      item_rc.left += item_inset;
+      item_rc.right -= item_inset;
+    }
+
     if (item_renderer != nullptr)
-      item_renderer->OnPaintItem(canvas, rc, i);
+      item_renderer->OnPaintItem(canvas, item_rc, i);
 
     if (focused && selected && !flat)
       canvas.DrawFocusRectangle(rc);

@@ -103,7 +103,8 @@ TabMenuDisplay::UpdateLayout() noexcept
     n_vertical_items = std::max(n_vertical_items,
                                 GetMainMenuButton(i).NumSubMenus());
 
-  const unsigned offset = Layout::Scale(2);
+  /* flat tabs have no frames; both columns start at the same height */
+  const unsigned offset = look.button.flat ? 0 : Layout::Scale(2);
   const unsigned vertical_spacing =
     (n_vertical_items + 1) * border_width + 2 * offset;
   const unsigned available_height = window_size.height > vertical_spacing

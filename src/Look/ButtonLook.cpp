@@ -73,6 +73,17 @@ ButtonLook::Initialise(const Font &_font, bool dark_mode)
     }
 
     disabled.color = COLOR_GRAY;
+
+    if (flat) {
+      /* XCSoar Lite: slate text, a quiet outline and the teal accent */
+      standard.foreground_color = COLOR_TEXT;
+      standard.foreground_brush.Create(standard.foreground_color);
+      standard.CreateBorder(COLOR_SEPARATOR, COLOR_SEPARATOR);
+      focused.background_color = COLOR_XCSOAR;
+      focused.CreateBorder(COLOR_XCSOAR, COLOR_XCSOAR);
+      disabled.color = Color(0x94, 0xa3, 0xb8);
+    }
+
     disabled.brush.Create(disabled.color);
   }
 }

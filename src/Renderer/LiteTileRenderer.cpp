@@ -589,8 +589,14 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   }
 
   const unsigned padding = Layout::GetTextPadding();
+  /* like the rows of the pages: the icon of a left-aligned tile sits
+     in a rounded square of its own pale tint */
+  const bool badge = icon != LiteIcon::NONE && !center && !disabled &&
+    HasColors() && !IsDithered();
   const unsigned icon_size = icon != LiteIcon::NONE
-    ? GetIconSize(font)
+    ? (badge
+       ? std::min(font.GetHeight() * 9 / 4, tile.GetHeight() * 2 / 3)
+       : GetIconSize(font))
     : 0;
   const unsigned icon_gap = icon_size > 0 ? 2 * padding : 0;
 
@@ -625,8 +631,23 @@ LiteTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   const int cy = tile.GetCenter().y;
 
   if (icon_size > 0) {
-    DrawLiteIcon(canvas, icon, PixelPoint(x + int(icon_size) / 2, cy),
-                 icon_size, icon_tint);
+    const PixelPoint icon_center(x + int(icon_size) / 2, cy);
+    if (badge) {
+      const int half = int(icon_size) / 2;
+      /* one part of the icon's colour in eight, on the tile */
+      const auto Mix = [&](uint8_t a, uint8_t b) {
+        return uint8_t((unsigned(a) + 7u * b) / 8u);
+      };
+      FillLiteRoundRect(canvas,
+                        {icon_center.x - half, icon_center.y - half,
+                         icon_center.x + half, icon_center.y + half},
+                        icon_size / 3,
+                        Color(Mix(icon_tint.Red(), background.Red()),
+                              Mix(icon_tint.Green(), background.Green()),
+                              Mix(icon_tint.Blue(), background.Blue())));
+      DrawLiteIcon(canvas, icon, icon_center, icon_size * 3 / 5, icon_tint);
+    } else
+      DrawLiteIcon(canvas, icon, icon_center, icon_size, icon_tint);
     x += int(icon_size + icon_gap);
   }
 

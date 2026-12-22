@@ -9,6 +9,7 @@
 #include "Screen/Layout.hpp"
 #include "ui/event/KeyCode.hpp"
 #include "util/ScopeExit.hxx"
+#include "Look/Colors.hpp"
 #include "Look/DialogLook.hpp"
 #include "Renderer/BoxShadowRenderer.hpp"
 #include "ui/event/Globals.hpp"
@@ -112,7 +113,7 @@ WndForm::UpdateLayout()
 
   /* flat dialogs give their title some room above and below */
   const unsigned title_padding = look.button.flat
-    ? Layout::VptScale(6)
+    ? Layout::VptScale(9)
     : 0;
   title_rect.bottom = rc.top +
     (caption.empty()
@@ -427,13 +428,17 @@ WndForm::OnPaint(Canvas &canvas) noexcept
   if (!IsMaximised()) {
     if (IsDithered())
       canvas.DrawOutlineRectangle(rcClient, COLOR_BLACK);
+    else if (look.button.flat && !look.dark_mode)
+      canvas.DrawOutlineRectangle(rcClient, COLOR_BUTTON_BORDER);
     else
       canvas.DrawRaisedEdge(rcClient);
   }
 
   if (!caption.empty()) {
     // Set the colors
-    canvas.SetTextColor(COLOR_WHITE);
+    canvas.SetTextColor(look.button.flat
+                        ? look.caption.text_color
+                        : COLOR_WHITE);
 
     // Set the titlebar font and font-size
     canvas.Select(*look.caption.font);
@@ -455,12 +460,20 @@ WndForm::OnPaint(Canvas &canvas) noexcept
                                 ? look.caption.background_color
                                 : look.caption.inactive_background_color);
       const int padding = look.button.flat
-        ? int(Layout::VptScale(6))
+        ? int(Layout::VptScale(9))
         : 0;
       canvas.DrawOpaqueText(title_rect.GetTopLeft()
                             .At(int(Layout::GetTextPadding()) + padding,
                                 padding),
                             title_rect, caption.c_str());
+
+      if (look.button.flat && !look.dark_mode) {
+        /* a hairline below the light header */
+        PixelRect line = title_rect;
+        line.top = line.bottom - int(std::max(Layout::ScaleFinePenWidth(1),
+                                              1u));
+        canvas.DrawFilledRectangle(line, COLOR_SEPARATOR);
+      }
 #ifdef EYE_CANDY
     }
 #endif

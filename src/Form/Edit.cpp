@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "Form/Edit.hpp"
+#include "Look/Colors.hpp"
 #include "Look/DialogLook.hpp"
 #include "Renderer/LiteTileRenderer.hpp"
 #include "DataField/Base.hpp"
@@ -116,10 +117,19 @@ WndProperty::~WndProperty() noexcept
   delete data_field;
 }
 
+/** The space left of the caption; flat forms do not stick to the edge */
+static unsigned
+GetCaptionPadding(const DialogLook &look) noexcept
+{
+  return Layout::GetTextPadding() +
+    (look.button.flat ? Layout::Scale(6u) : 0u);
+}
+
 unsigned
 WndProperty::GetRecommendedCaptionWidth() const noexcept
 {
-  return look.text_font.TextSize(caption).width + Layout::GetTextPadding() * 2;
+  return look.text_font.TextSize(caption).width +
+    GetCaptionPadding(look) + Layout::GetTextPadding();
 }
 
 void
@@ -337,7 +347,10 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
   if (!caption.empty()) {
     canvas.SetTextColor(focused && !pressed
                           ? look.focused.text_color
-                          : look.text_color);
+                          : (look.button.flat && !look.dark_mode &&
+                             IsReadOnly()
+                             ? COLOR_TEXT_SECONDARY
+                             : look.text_color));
     canvas.SetBackgroundTransparent();
     canvas.Select(look.text_font);
 
@@ -350,7 +363,7 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
       org.y = edit_rc.top - tsize.height;
       clip_width = canvas.GetWidth();
     } else {
-      org.x = Layout::GetTextPadding();
+      org.x = GetCaptionPadding(look);
       org.y = (canvas.GetHeight() - tsize.height) / 2;
       clip_width = caption_width;
     }
@@ -387,7 +400,20 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
   if (value_warning)
     text_color = look.dark_mode ? COLOR_INVERSE_RED : COLOR_RED;
 
-  if (!visible_edit_rc.IsEmpty() && look.button.flat) {
+  /* a value that cannot be changed is not a field: plain text on a
+     line of its own */
+  const bool plain = look.button.flat && !look.dark_mode && IsReadOnly() &&
+    IsEnabled() && !pressed && !focused;
+
+  if (plain) {
+    const int thickness = std::max(Layout::ScaleFinePenWidth(1), 1u);
+    const int inset = int(GetCaptionPadding(look));
+    canvas.DrawFilledRectangle({inset,
+                                canvas_height - thickness,
+                                canvas_width - inset,
+                                canvas_height},
+                               COLOR_SEPARATOR);
+  } else if (!visible_edit_rc.IsEmpty() && look.button.flat) {
     /* a rounded field with a thin outline, like the flat buttons */
 #ifndef ENABLE_OPENGL
     canvas.DrawFilledRectangle(visible_edit_rc,
@@ -397,7 +423,8 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
                                ? look.focused.background_color
                                : look.background_color);
 #endif
-    const unsigned radius = Layout::VptScale(6);
+    const unsigned radius = std::min(Layout::Scale(8u),
+                                     visible_edit_rc.GetHeight() / 3);
     const unsigned outline = std::max(Layout::ScaleFinePenWidth(1), 1u);
     PixelRect field = visible_edit_rc;
     field.Grow(-int(Layout::VptScale(1)));
@@ -420,18 +447,34 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
     canvas.SetBackgroundTransparent();
     canvas.Select(look.text_font);
 
-    const int x = visible_edit_rc.left + Layout::GetTextPadding() * 2;
+    const int value_padding = look.button.flat && !plain
+      ? int(std::max(Layout::GetTextPadding() * 2, Layout::Scale(8u)))
+      : int(Layout::GetTextPadding() * 2);
+    const int x = visible_edit_rc.left + value_padding;
     const int control_height = visible_edit_rc.GetHeight();
-    const int text_height = canvas.GetFontHeight();
-    const int y = visible_edit_rc.top + (control_height - text_height) / 2;
 
     // determine available pixel width for text inside edit rect
     const int avail = std::max(0,
                   static_cast<int>(visible_edit_rc.GetWidth()) -
-                  static_cast<int>(Layout::GetTextPadding()) * 4);
+                  value_padding * 2);
 
     // measure full text width
     PixelSize tsize = canvas.CalcTextSize(value.c_str());
+
+    if (plain) {
+      /* bold, where that fits */
+      canvas.Select(look.bold_font);
+      const PixelSize bold_size = canvas.CalcTextSize(value.c_str());
+      if (int(bold_size.width) <= avail)
+        tsize = bold_size;
+      else if (int(tsize.width) > avail) {
+        /* rather smaller than cut off, e.g. a location */
+        canvas.Select(look.small_font);
+        tsize = canvas.CalcTextSize(value.c_str());
+      } else
+        canvas.Select(look.text_font);
+    }
+
     const int text_width = tsize.width;
 
     int shift = 0;
@@ -442,6 +485,8 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
         shift = std::max(0, text_width - avail);
     }
 
+    const int y = visible_edit_rc.top +
+      (control_height - int(canvas.GetFontHeight())) / 2;
     canvas.TextAutoClipped({x - shift, y}, value.c_str());
   }
 }

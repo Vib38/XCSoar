@@ -26,6 +26,7 @@ QuestionWidget::ApplyMessageColors() noexcept
   auto &tw = (TextWidget &)bpw.GetWidget();
   tw.SetBackgroundColor(message_colors->background);
   tw.SetColor(message_colors->text);
+  tw.SetProminent();
 }
 
 void

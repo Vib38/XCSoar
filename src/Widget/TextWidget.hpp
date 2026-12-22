@@ -24,6 +24,9 @@ public:
   void SetColor(Color _color) noexcept;
   void SetBackgroundColor(Color _color) noexcept;
 
+  /** Bold text in the middle of the height: a message that matters */
+  void SetProminent() noexcept;
+
   /* virtual methods from class Widget */
   PixelSize GetMinimumSize() const noexcept override;
   PixelSize GetMaximumSize() const noexcept override;
