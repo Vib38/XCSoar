@@ -161,6 +161,12 @@ protected:
   std::optional<MapOrientation> shown_orientation;
 
   /**
+   * Was the heading tape on course on the last frame?  Drawing
+   * updates it, for the hysteresis of the green mark.
+   */
+  mutable bool heading_tape_on_course = false;
+
+  /**
    * Width at the right edge of the map covered by the overlay buttons
    * (menu, quick menu, zoom).  HUD items in the top right corner are
    * moved left by this amount so the buttons do not hide them.
@@ -176,6 +182,14 @@ protected:
    */
   unsigned hud_margin_left = 0, hud_margin_top = 0;
   unsigned hud_margin_right = 0, hud_margin_bottom = 0;
+
+  /**
+   * Distance from the top of the window to the top of the safe area
+   * (status bar, display cutout).  Unlike #hud_margin_top, it does
+   * not depend on the InfoBox area stretch setting.  The heading tape
+   * hangs from it, so that a camera cutout cannot hide it.
+   */
+  unsigned safe_area_top = 0;
 
 #ifndef ENABLE_OPENGL
   /**
@@ -241,6 +255,11 @@ public:
    */
   virtual void SetHudMargins(unsigned left, unsigned top,
                              unsigned right, unsigned bottom) noexcept;
+
+  /**
+   * @see #safe_area_top
+   */
+  void SetSafeAreaTop(unsigned top) noexcept;
 
   /**
    * The part of the given rectangle in which the HUD elements
@@ -349,10 +368,11 @@ protected:
   void PublishFrameProjection() noexcept;
 #endif
 
-  void DrawBestCruiseTrack(Canvas &canvas, PixelPoint aircraft_pos) const noexcept;
   void DrawTrackBearing(Canvas &canvas,
                         PixelPoint aircraft_pos, bool circling) const noexcept;
   void DrawCompass(Canvas &canvas, const PixelRect &rc) const noexcept;
+  void DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
+                       PixelPoint aircraft_pos) const noexcept;
   void DrawWind(Canvas &canvas, const PixelPoint &Orig,
                            const PixelRect &rc) const noexcept;
   void DrawWaypoints(Canvas &canvas) noexcept;

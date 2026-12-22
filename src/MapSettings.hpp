@@ -168,6 +168,12 @@ struct MapSettings {
   /** Display distance rings around the aircraft */
   bool distance_rings_enabled;
 
+  /**
+   * Display a heading tape at the top of the map in cruise, with a
+   * mark for the heading to hold and the turn to it.
+   */
+  bool heading_tape_enabled;
+
   /** Show FinalGlideBar mc0 arrow */
   bool final_glide_bar_mc0_enabled;
 

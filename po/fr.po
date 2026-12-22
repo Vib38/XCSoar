@@ -14155,3 +14155,11 @@ msgstr "Activité aérienne de loisir"
 #: src/Formatter/AirspaceFormatter.cpp
 msgid "Aerial Sporting Recreational"
 msgstr "Activité aérienne de loisir"
+
+#: src/Dialogs/Settings/Panels/SymbolsConfigPanel.cpp
+msgid "Heading tape"
+msgstr "Ruban de cap"
+
+#: src/Dialogs/Settings/Panels/SymbolsConfigPanel.cpp
+msgid "Display graduations along the top edge of the map in cruise. The centre mark is the ground track, the violet mark the direction of the active waypoint, as in the Bearing Difference InfoBox. Steer to bring the violet mark to the centre: it turns green when on course."
+msgstr "Affiche des graduations le long du bord haut de la carte en transition. Le repère central est la route suivie, le trait violet la direction du point actif, comme l'InfoBox Différence de cap. Amenez le trait violet au centre : il passe au vert quand le cap est bon."

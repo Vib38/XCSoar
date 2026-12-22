@@ -25,6 +25,7 @@ enum ControlIndex {
   WIND_ARROW_STYLE,
   SKYLINES_TRAFFIC_MAP_MODE,
   DISTANCE_RINGS_ENABLED,
+  HEADING_TAPE_ENABLED,
 };
 
 class SymbolsConfigPanel final
@@ -203,6 +204,14 @@ SymbolsConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
              _("Display distance rings around the aircraft on the map."),
              settings_map.distance_rings_enabled);
 
+  AddBoolean(_("Heading tape"),
+             _("Display graduations along the top edge of the map in "
+               "cruise. The centre mark is the ground track, the violet "
+               "mark the direction of the active waypoint, as in the "
+               "Bearing Difference InfoBox. Steer to bring the violet "
+               "mark to the centre: it turns green when on course."),
+             settings_map.heading_tape_enabled);
+
   ShowTrailControls(settings_map.trail.length != TrailSettings::Length::OFF);
 }
 
@@ -248,6 +257,9 @@ SymbolsConfigPanel::Save(bool &_changed) noexcept
 
   changed |= SaveValue(DISTANCE_RINGS_ENABLED, ProfileKeys::DistanceRingsEnabled,
                        settings_map.distance_rings_enabled);
+
+  changed |= SaveValue(HEADING_TAPE_ENABLED, ProfileKeys::HeadingTapeEnabled,
+                       settings_map.heading_tape_enabled);
 
   _changed |= changed;
 

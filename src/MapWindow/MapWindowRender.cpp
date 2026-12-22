@@ -312,9 +312,6 @@ MapWindow::Render(Canvas &canvas, const PixelRect &rc) noexcept
   // Draw the Turn Back Marker (TBM) on the track line
   DrawTurnBackMarker(canvas);
 
-  draw_sw.Mark("RenderMisc2");
-  DrawBestCruiseTrack(canvas, aircraft_pos);
-
   /* the HUD elements stay clear of the areas covered by system UI
      (display cutout, status bar, home indicator) */
   const PixelRect hud_rc = GetHudRect(rc);
@@ -325,6 +322,8 @@ MapWindow::Render(Canvas &canvas, const PixelRect &rc) noexcept
 
   // Render compass
   DrawCompass(canvas, hud_rc);
+
+  DrawHeadingTape(canvas, hud_rc, aircraft_pos);
 
   //////////////////////////////////////////////// traffic
   // Draw traffic

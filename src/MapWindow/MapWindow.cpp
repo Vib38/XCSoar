@@ -95,6 +95,16 @@ MapWindow::SetHudMargins(unsigned left, unsigned top,
 }
 
 void
+MapWindow::SetSafeAreaTop(unsigned top) noexcept
+{
+  if (top == safe_area_top)
+    return;
+
+  safe_area_top = top;
+  Invalidate();
+}
+
+void
 MapWindow::FlushCaches() noexcept
 {
   background.Flush();

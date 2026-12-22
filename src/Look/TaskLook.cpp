@@ -11,10 +11,9 @@ void
 TaskLook::Initialise()
 {
   /* violet for the task, like its icon in the menu; the line to the
-     next point has the same colour, the best cruise arrow is teal */
+     next point and its mark on the heading tape have the same colour */
   const Color task_color = Color(0x6d, 0x28, 0xd9);
   const Color bearing_color = task_color;
-  const Color cruise_color = Color(0x0e, 0x7c, 0x86);
   const Color isoline_color = bearing_color;
 
   oz_current_pen.Create(Pen::SOLID, Layout::ScalePenWidth(2), task_color);
@@ -31,11 +30,7 @@ TaskLook::Initialise()
 
   bearing_pen.Create(Layout::ScalePenWidth(1),
                   HasColors() ? bearing_color : COLOR_BLACK);
-  best_cruise_track_brush.Create(cruise_color);
-  best_cruise_track_pen.Create(Layout::ScalePenWidth(1),
-                               HasColors()
-                               ? COLOR_WHITE
-                               : COLOR_BLACK);
+  bearing_brush.Create(HasColors() ? bearing_color : COLOR_BLACK);
 
   highlight_pen.Create(Layout::ScalePenWidth(4), COLOR_BLACK);
 

@@ -45,6 +45,7 @@ MapSettings::SetDefaults() noexcept
   /* XCSoar Lite does not show the thermal band on the map */
   show_thermal_profile = false;
   distance_rings_enabled = false;
+  heading_tape_enabled = true;
   final_glide_bar_mc0_enabled = true;
   final_glide_bar_display_mode = FinalGlideBarDisplayMode::ON;
   vario_bar_enabled = false;

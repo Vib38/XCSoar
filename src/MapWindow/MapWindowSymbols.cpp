@@ -4,11 +4,13 @@
 #include "MapWindow.hpp"
 #include "MapHudLayout.hpp"
 #include "Look/MapLook.hpp"
-#include "Renderer/BestCruiseArrowRenderer.hpp"
 #include "Renderer/CompassRenderer.hpp"
+#include "Renderer/HeadingTapeRenderer.hpp"
 #include "Renderer/TrackLineRenderer.hpp"
 #include "Renderer/TurnBackMarkerRenderer.hpp"
 #include "Renderer/WindArrowRenderer.hpp"
+
+#include <algorithm>
 
 void
 MapWindow::DrawWind(Canvas &canvas, const PixelPoint &Start,
@@ -40,13 +42,29 @@ MapWindow::DrawCompass(Canvas &canvas, const PixelRect &rc) const noexcept
 }
 
 void
-MapWindow::DrawBestCruiseTrack(Canvas &canvas,
-                               const PixelPoint aircraft_pos) const noexcept
+MapWindow::DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
+                           const PixelPoint aircraft_pos) const noexcept
 {
-  if (Basic().location_available)
-    BestCruiseArrowRenderer::Draw(canvas, look.task,
-                                  render_projection.GetScreenAngle(),
-                                  aircraft_pos, Calculated());
+  /* cruise navigation only */
+  if (!GetMapSettings().heading_tape_enabled || IsPanning() ||
+      Calculated().circling)
+    return;
+
+  const auto layout = MapHudLayout::Build(rc, top_right_margin, 0,
+                                          CompassRenderer::GetSlotHeight(),
+                                          0);
+
+  /* keep the tape clear of the north arrow; it hangs from the top
+     edge of the HUD, without the padding, and never above the safe
+     area, where a camera cutout could hide it */
+  PixelRect tape_rc = layout.top_right;
+  tape_rc.top = std::max(rc.top, int(safe_area_top));
+  if (compass_visible)
+    tape_rc.right -= 2 * int(CompassRenderer::GetCenterInset());
+
+  HeadingTapeRenderer::Draw(canvas, look, tape_rc, aircraft_pos.x,
+                            Basic(), Calculated(),
+                            heading_tape_on_course);
 }
 
 void

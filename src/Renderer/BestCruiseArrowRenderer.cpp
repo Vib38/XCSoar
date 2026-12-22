@@ -2,17 +2,9 @@
 // Copyright The XCSoar Project
 
 #include "BestCruiseArrowRenderer.hpp"
-#include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
-#include "Look/TaskLook.hpp"
-#include "Math/Angle.hpp"
-#include "Math/Screen.hpp"
-#include "NMEA/Derived.hpp"
+#include "ui/dim/BulkPoint.hpp"
 #include "util/Macros.hpp"
-
-#ifdef ENABLE_OPENGL
-#include "ui/canvas/opengl/Scope.hpp"
-#endif
 
 static constexpr struct {
   int x, y;
@@ -49,42 +41,4 @@ BestCruiseArrowRenderer::YOffsetForRadius(unsigned radius_from_center,
                                           int scale) noexcept
 {
   return -center_y - int(radius_from_center * 100 / scale);
-}
-
-void
-BestCruiseArrowRenderer::Draw(Canvas &canvas, const TaskLook &look,
-                              const Angle screen_angle,
-                              const Angle best_cruise_angle,
-                              const PixelPoint pos)
-{
-  canvas.Select(look.best_cruise_track_pen);
-  canvas.Select(look.best_cruise_track_brush);
-
-  BulkPixelPoint arrow[arrow_size];
-  Build(arrow);
-
-  const unsigned scale = GetScale();
-  PolygonRotateShift(arrow, pos, best_cruise_angle - screen_angle, scale);
-#ifdef ENABLE_OPENGL
-  const ScopeAlphaBlend alpha_blend;
-#endif
-  canvas.DrawPolygon(arrow, arrow_size);
-}
-
-void
-BestCruiseArrowRenderer::Draw(Canvas &canvas, const TaskLook &look,
-                              const Angle screen_angle, const PixelPoint pos,
-                              const DerivedInfo &calculated)
-{
-  if (calculated.turn_mode == CirclingMode::CLIMB ||
-      !calculated.task_stats.task_valid)
-    return;
-
-  const GlideResult &solution =
-      calculated.task_stats.current_leg.solution_remaining;
-
-  if (!solution.IsOk() || solution.vector.distance < 0.01)
-    return;
-
-  Draw(canvas, look, screen_angle, solution.cruise_track_bearing, pos);
 }
