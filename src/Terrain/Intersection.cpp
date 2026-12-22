@@ -243,15 +243,12 @@ RasterTileCache::GroundIntersection(const SignedRasterLocation origin,
 
   // max number of steps to walk
   const int max_steps = (dx+dy);
-  // calculate number of fine steps to produce a step on the overview field
 
-  // step size at selected refinement level
-  const int refine_step = max_steps >> 5;
-
-  // number of steps for update to the fine map
-  const int step_fine = std::max(1, refine_step);
+  // number of steps for update to the fine map; check each pixel, because
+  // larger steps would jump over ridges
+  static constexpr int step_fine = 1;
   // number of steps for update to the overview map
-  const int step_coarse = std::max(1 << RasterTraits::OVERVIEW_BITS, step_fine);
+  static constexpr int step_coarse = 1 << RasterTraits::OVERVIEW_BITS;
 
   // counter for steps to reach next position to be checked on the field.
   unsigned step_counter = 0;
@@ -265,7 +262,6 @@ RasterTileCache::GroundIntersection(const SignedRasterLocation origin,
 #endif
 
   RasterLocation last_clear_location = location;
-  int last_clear_h = h_origin;
 
   while (true) {
 
@@ -287,20 +283,16 @@ RasterTileCache::GroundIntersection(const SignedRasterLocation origin,
       // current aircraft height
       const int h_int = h_origin - dh;
 
-      if (h_int < std::max(h_terrain, height_floor)) {
-        if (refine_step<3) // can't refine any further
-          return RasterLocation(last_clear_location.x, last_clear_location.y);
-
-        // refine solution
-        return GroundIntersection(last_clear_location, location,
-                                  last_clear_h, slope_fact, height_floor);
-      }
+      if (h_int < std::max(h_terrain, height_floor))
+        return RasterLocation(last_clear_location.x, last_clear_location.y);
 
       if (h_int <= 0)
         break; // reached max range
 
-      last_clear_location = location;
-      last_clear_h = h_int;
+      /* stay a bit away from the obstacle, so turning reach finds a
+         way around it */
+      if (total_steps % 2 == 0)
+        last_clear_location = location;
     }
 
     if (total_steps > max_steps)

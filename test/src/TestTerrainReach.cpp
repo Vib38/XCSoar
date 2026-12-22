@@ -16,6 +16,7 @@ extern "C" {
 }
 
 #include <cstdlib>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 
@@ -242,6 +243,66 @@ TestRidgeReach(const RasterMap &map)
   ok1(turning_arrival->IsReachableTerrain());
 }
 
+/**
+ * A map with 512x512 pixels of about 90 m, similar to a real terrain
+ * file.  Terrain is 300 m, with north-south walls from the northern
+ * edge to #wall_end.
+ */
+static constexpr unsigned BIG = 512;
+
+struct Wall {
+  unsigned x, width;
+  int height;
+};
+
+static void
+LoadWalls(RasterMap &map, std::initializer_list<Wall> walls,
+          unsigned wall_end = BIG)
+{
+  jas_matrix_t *m = jas_matrix_create(BIG, BIG);
+  for (unsigned y = 0; y < BIG; ++y) {
+    for (unsigned x = 0; x < BIG; ++x)
+      jas_matrix_set(m, y, x, 300);
+    if (y < wall_end)
+      for (const auto &w : walls)
+        for (unsigned x = w.x; x < w.x + w.width; ++x)
+          jas_matrix_set(m, y, x, w.height);
+  }
+
+  auto &cache = map.GetTileCache();
+  cache.SetSize({BIG, BIG}, {BIG, BIG}, {1, 1});
+  cache.SetLatLonBounds(-0.207, 0.207, -0.207, 0.207);
+  cache.PutOverviewTile(0, {0, 0}, {BIG, BIG}, *m);
+  cache.PollTiles(SignedRasterLocation(BIG / 2, BIG / 2), 1000);
+  cache.PutTileData(0, *m);
+  map.UpdateProjection();
+  jas_matrix_destroy(m);
+}
+
+/**
+ * A wall well above the glide path must block a straight glide,
+ * wherever it is and even if it is only one pixel wide.
+ */
+static void
+TestReachNarrowWall(unsigned width)
+{
+  const auto config = ReachConfig(RoutePlannerConfig::ReachMode::STRAIGHT);
+  unsigned missed = 0;
+  for (unsigned x = 120; x < 320; x += 5) {
+    RasterMap map;
+    LoadWalls(map, {{x, width, 3000}});
+    TerrainRoute route;
+    route.SetTerrain(&map);
+    const auto fan = Solve(route, config, AGeoPoint(At(map, 60, 256), 2500),
+                           0, false);
+    const auto arrival = Arrival(route, fan, At(map, x + 40, 256), 600);
+    if (arrival && arrival->IsReachableTerrain())
+      ++missed;
+  }
+
+  ok1(missed == 0);
+}
+
 /** Same argument order as RouteComputer::TerrainWarning(). */
 static bool
 SolveRoute(TerrainRoute &route, const RasterMap &map,
@@ -282,7 +343,7 @@ TestRouteGapWithoutClimb()
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;
@@ -300,6 +361,8 @@ main()
   TestRidgeReach(ridge_map);
 
   TestRouteGapWithoutClimb();
+  TestReachNarrowWall(1);
+  TestReachNarrowWall(8);
 
   return exit_status();
 }
