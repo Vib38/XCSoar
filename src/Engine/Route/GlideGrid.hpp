@@ -47,9 +47,7 @@ public:
   };
 
 private:
-  struct Offset {
-    int x, y;
-  };
+  using Offset = IntPoint2D;
 
   /**
    * The directions to go from a node.  With 16 of them, a path is at
@@ -115,13 +113,23 @@ public:
     return previous[node];
   }
 
+  /** The terrain pixel of the first node. */
+  SignedRasterLocation GetFirstPixel() const noexcept {
+    return GetPixel(0);
+  }
+
+  /** Terrain pixels between two nodes. */
+  IntPoint2D GetStep() const noexcept {
+    return step;
+  }
+
+  IntPoint2D GetSize() const noexcept {
+    return size;
+  }
+
   /** @return the location and the altitude of the aircraft there */
   [[gnu::pure]]
   AGeoPoint GetPoint(Node node) const noexcept;
-
-  /** @return false if this location is outside of the grid */
-  [[gnu::pure]]
-  bool FindNode(const GeoPoint &location, Node &node) const noexcept;
 
   using NodeList = TrivialArray<Node, 16>;
 

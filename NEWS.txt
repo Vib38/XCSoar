@@ -59,6 +59,8 @@ Version 7.47 - not yet released
   - find the shortest glide path around terrain which keeps the terrain
     safety height, with the glide ratio of the current MacCready
     setting; climbs are only planned if there is no such path
+  - turning reach finds more ways around terrain, and no longer shows
+    landables as reachable which are not
   - fix no way around terrain being found with Route climb off or
     MacCready zero
   - fix terrain reach, landable arrival heights and the terrain warning

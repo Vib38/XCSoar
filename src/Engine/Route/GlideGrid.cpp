@@ -165,16 +165,6 @@ GlideGrid::GetPoint(const Node node) const noexcept
                    start.altitude - loss[node]);
 }
 
-bool
-GlideGrid::FindNode(const GeoPoint &location, Node &node) const noexcept
-{
-  const auto delta =
-    map.GetProjection().ProjectCoarse(location) - start_pixel;
-  const Offset offset{int(std::lround(double(delta.x) / step.x)),
-                      int(std::lround(double(delta.y) / step.y))};
-  return GetNeighbour(GetStart(), offset, node);
-}
-
 inline bool
 GlideGrid::GetNeighbour(const Node node, const Offset offset,
                         Node &neighbour) const noexcept

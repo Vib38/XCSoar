@@ -475,10 +475,46 @@ TestGlidePathClearance()
   ok1(clearance >= config.safety_height_terrain - 1);
 }
 
+/**
+ * Turning reach knows the arrival height behind a wall, after a glide
+ * through a gap in the south.
+ */
+static void
+TestTurningReachGap()
+{
+  static constexpr unsigned WALL_X = 250, WALL_WIDTH = 10, GAP_Y = 330;
+
+  RasterMap map;
+  LoadWalls(map, {{WALL_X, WALL_WIDTH, 1500}}, GAP_Y);
+
+  const AGeoPoint origin(At(map, 150, 256), 1500);
+  const GeoPoint behind = At(map, 350, 256);
+
+  TerrainRoute route;
+  route.SetTerrain(&map);
+  const auto config = ReachConfig(RoutePlannerConfig::ReachMode::TURNING);
+  const auto fan = Solve(route, config, origin, 0, false);
+
+  const auto arrival = Arrival(route, fan, behind, 600);
+  ok1(arrival && arrival->IsReachableTerrain());
+  ok1(arrival->terrain < arrival->direct);
+
+  /* the route planner uses the same polar here, so it must arrive at
+     the same height */
+  ok1(SolveRoute(route, map, origin, AGeoPoint(behind, 600), false, 0));
+  ok1(std::abs(route.GetSolution().front().altitude -
+               arrival->terrain) < 20);
+
+  /* too high to arrive after the detour */
+  const auto too_high = Arrival(route, fan, behind, arrival->terrain + 1);
+  ok1(too_high &&
+      too_high->terrain_valid == ReachResult::Validity::UNREACHABLE);
+}
+
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 7 + 2);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 7 + 2 + 5);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;
@@ -501,6 +537,7 @@ main()
   TestRouteTwoWalls();
   TestGlidePath();
   TestGlidePathClearance();
+  TestTurningReachGap();
 
   return exit_status();
 }

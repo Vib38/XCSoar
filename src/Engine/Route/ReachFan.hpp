@@ -5,6 +5,7 @@
 
 #include "Geo/Flat/FlatProjection.hpp"
 #include "FlatTriangleFanTree.hpp"
+#include "GlideReach.hpp"
 
 #include <optional>
 
@@ -17,6 +18,10 @@ class ReachFan
 {
   FlatProjection projection;
   FlatTriangleFanTree root;
+
+  /** Only for turning reach. */
+  GlideReach glide_reach;
+
   int terrain_base = 0;
 
 public:
@@ -34,6 +39,15 @@ public:
 
   bool Solve(const AGeoPoint origin, const RoutePolars &rpolars,
              const RasterMap *terrain, const bool do_solve = true) noexcept;
+
+  /**
+   * Prepare FindPositiveArrival() for turning reach: find the
+   * shortest ways around terrain.  Call this after Solve().
+   */
+  void SolveTurning(const AGeoPoint &origin, const RoutePolars &rpolars,
+                    const RasterMap &terrain) noexcept {
+    glide_reach.Solve(terrain, rpolars, origin);
+  }
 
   /**
    * Find arrival height at destination.

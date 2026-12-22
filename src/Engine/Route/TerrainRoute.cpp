@@ -46,7 +46,10 @@ TerrainRoute::SolveReach(const AGeoPoint &origin,
   rpolars.SetConfig(config, origin.altitude, h_ceiling);
 
   ReachFan reach;
-  reach.Solve(origin, rpolars, terrain, do_solve);
+  if (reach.Solve(origin, rpolars, terrain, do_solve) && do_solve &&
+      terrain != nullptr && !working && config.IsTurningReachEnabled())
+    reach.SolveTurning(origin, rpolars, *terrain);
+
   return reach;
 }
 
