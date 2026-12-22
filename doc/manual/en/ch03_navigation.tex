@@ -656,10 +656,11 @@ the climbs are assumed to occur at the start of the route.
 equivalent to many small climbs distributed along the path.
 \item In routes with climbs, individual turns between path segments
   greater than 90 degrees are not permitted.
-\item The final glide bar and most InfoBoxes show a glide in a straight
-  line to the destination, not the route.  Only the comments of the
-  InfoBoxes ``Next altitude difference'' and ``Next altitude arrival''
-  show the arrival altitude of a route without climbs.
+\item The final glide bar and the comments of the InfoBoxes ``Next
+  altitude difference'' and ``Next altitude arrival'' show the arrival
+  altitude of a route without climbs.  All other values are those of a
+  glide in a straight line to the destination.  If the route needs a
+  climb, the final glide bar shows the straight line, too, with a cross.
 \item Failures of the solver result in the route reverting to direct flight
 from the aircraft location to the destination.
 \end{itemize}

@@ -46,6 +46,24 @@ RouteComputer::ProcessRoute(const MoreData &basic, DerivedInfo &calculated,
   TerrainWarning(basic, calculated, config);
 }
 
+/**
+ * How much lower does the aircraft arrive after a glide along the
+ * planned route than after a glide in a straight line?
+ */
+[[gnu::pure]]
+static double
+CalcDetourHeight(const DerivedInfo &calculated, const GlideResult &straight,
+                 double altitude) noexcept
+{
+  const auto &route = calculated.planned_route;
+  if (!calculated.planned_route_is_glide || route.size() <= 2 ||
+      !straight.IsOk())
+    return 0;
+
+  return std::max(straight.GetArrivalAltitude(altitude) -
+                  route.front().altitude, 0.);
+}
+
 inline void
 RouteComputer::TerrainWarning(const MoreData &basic,
                               DerivedInfo &calculated,
@@ -57,6 +75,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
   if (!sol.IsDefined()) {
     calculated.terrain_warning_location.SetInvalid();
     calculated.planned_route_is_glide = false;
+    calculated.planned_route_detour_height = 0;
     return;
   }
 
@@ -93,6 +112,8 @@ RouteComputer::TerrainWarning(const MoreData &basic,
         protected_route_planner.SolveRoute(dest, start, config, h_ceiling);
         calculated.planned_route = route_planner.GetSolution();
         calculated.planned_route_is_glide = route_planner.IsGlideSolution();
+        calculated.planned_route_detour_height =
+          CalcDetourHeight(calculated, sol, start.altitude);
 
         calculated.terrain_warning_location =
           route_planner.Intersection(start, dest);
@@ -105,6 +126,7 @@ RouteComputer::TerrainWarning(const MoreData &basic,
   }
   calculated.terrain_warning_location.SetInvalid();
   calculated.planned_route_is_glide = false;
+  calculated.planned_route_detour_height = 0;
 }
 
 inline void

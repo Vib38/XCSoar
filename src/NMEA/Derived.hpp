@@ -246,6 +246,13 @@ struct DerivedInfo:
   bool planned_route_is_glide;
 
   /**
+   * The height [m] lost by gliding along #planned_route instead of
+   * straight to the destination.  Zero if there is no detour or if
+   * #planned_route_is_glide is false.
+   */
+  double planned_route_detour_height;
+
+  /**
    * Thermal value of next leg that is equivalent (gives the same average
    * speed) to the current MacCready setting. A negative value should be
    * treated as invalid.

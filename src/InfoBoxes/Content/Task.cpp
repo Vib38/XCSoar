@@ -305,19 +305,6 @@ SetValueFromAltDiff(InfoBoxData &data, const TaskStats &task_stats,
   data.SetValueFromArrival(altitude_difference);
 }
 
-/**
- * Does the route planner lead around terrain, without climbing?  Then
- * the aircraft arrives lower than after a glide in a straight line.
- */
-[[gnu::pure]]
-static bool
-HasGlideDetour() noexcept
-{
-  const auto &calculated = CommonInterface::Calculated();
-  return calculated.planned_route_is_glide &&
-    calculated.planned_route.size() > 2;
-}
-
 void
 UpdateInfoBoxNextAltitudeDiff(InfoBoxData &data) noexcept
 {
@@ -330,12 +317,14 @@ UpdateInfoBoxNextAltitudeDiff(InfoBoxData &data) noexcept
   data.SetCommentInvalid();
   SetValueFromAltDiff(data, task_stats, next_solution);
 
-  if (HasGlideDetour() && task_stats.task_valid &&
-      next_solution.IsAchievable()) {
+  if (calculated.planned_route_detour_height > 0 &&
+      task_stats.task_valid && next_solution.IsAchievable()) {
+    const auto &settings = CommonInterface::GetComputerSettings();
     char buffer[32];
-    FormatRelativeUserAltitude(calculated.planned_route.front().altitude -
-                               next_solution.min_arrival_altitude,
-                               buffer, false);
+    FormatRelativeUserAltitude(
+      next_solution.SelectAltitudeDifference(settings.task.glide) -
+      calculated.planned_route_detour_height,
+      buffer, false);
     data.FmtComment("{} {}", _("Route"), buffer);
   }
 }
@@ -379,12 +368,13 @@ UpdateInfoBoxNextAltitudeArrival(InfoBoxData &data) noexcept
     return;
   }
 
-  data.SetValueFromAltitude(next_solution.GetArrivalAltitude(basic.nav_altitude));
+  const auto altitude = next_solution.GetArrivalAltitude(basic.nav_altitude);
+  data.SetValueFromAltitude(altitude);
 
-  if (HasGlideDetour()) {
+  if (calculated.planned_route_detour_height > 0) {
     char buffer[32];
-    FormatUserAltitude(calculated.planned_route.front().altitude, buffer,
-                       false);
+    FormatUserAltitude(altitude - calculated.planned_route_detour_height,
+                       buffer, false);
     data.FmtComment("{} {}", _("Route"), buffer);
   } else
     data.SetCommentInvalid();

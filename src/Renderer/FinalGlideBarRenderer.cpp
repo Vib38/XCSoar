@@ -61,8 +61,16 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   int dy_glidebar = 0;
   int dy_glidebar0 = 0;
 
-  FormatUserAltitude(solution.SelectAltitudeDifference(glide_settings),
-                            Value, false);
+  /* a route around terrain is longer than the straight line; at MC 0,
+     the detour costs less height, so this is on the safe side there */
+  const double arrival_difference =
+    solution.SelectAltitudeDifference(glide_settings) -
+    calculated.planned_route_detour_height;
+  const double arrival_difference0 =
+    solution_mc0.SelectAltitudeDifference(glide_settings) -
+    calculated.planned_route_detour_height;
+
+  FormatUserAltitude(arrival_difference, Value, false);
   canvas.Select(*look.font);
   const PixelSize text_size = canvas.CalcTextSize(Value);
 
@@ -70,10 +78,8 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   int clipping_arrow0_offset = Layout::Scale(4);
 
   // 468 meters is it's size. Will be divided by 9 to fit screen resolution.
-  int altitude_difference = (int)
-    solution.SelectAltitudeDifference(glide_settings);
-  int altitude_difference0 = (int)
-    solution_mc0.SelectAltitudeDifference(glide_settings);
+  int altitude_difference = (int)arrival_difference;
+  int altitude_difference0 = (int)arrival_difference0;
   // TODO feature: should be an angle if in final glide mode
 
   // cut altitude_difference at +- 468 meters (55 units)
@@ -200,12 +206,14 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   }
 
   // draw cross (x) on final glide bar if unreachable at current Mc
-  // or above final glide but impeded by obstacle
+  // or above final glide but impeded by obstacle, unless the route
+  // leads around it without climbing
   int cross_sign = 0;
 
   if (!total.IsAchievable())
     cross_sign = 1;
   if (calculated.terrain_warning_location.IsValid() &&
+      !calculated.planned_route_is_glide &&
       altitude_difference > 0 )
     cross_sign = -1;
 
