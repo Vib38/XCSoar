@@ -60,6 +60,7 @@ Version 7.47 - not yet released
     MacCready zero
   - fix terrain reach, landable arrival heights and the terrain warning
     missing narrow ridges
+  - fix routes leading through a mountain behind a lower ridge
 * task
   - sign in to SoaringScoring from Services and load the contest task
     from its task manager page, shown while signed in. Upload Flight

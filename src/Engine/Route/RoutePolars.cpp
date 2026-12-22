@@ -101,7 +101,7 @@ RoutePolars::CheckClearance(const RouteLink &e, const RasterMap &map,
   const auto intersection =
     map.FirstIntersection(start, e.first.altitude, dest,
                           e.second.altitude, CalcVHeight(e),
-                          climb_ceiling, GetSafetyHeight());
+                          climb_ceiling, GetSafetyHeight(), CanClimb());
   if (!intersection)
     return std::nullopt;
 

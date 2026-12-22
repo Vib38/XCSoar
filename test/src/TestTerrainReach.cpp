@@ -122,12 +122,12 @@ TestRidgeIntersection(const RasterMap &map)
 
   /* Shallow slope from 800 m meets the 2000 m ridge. */
   const auto hit = map.FirstIntersection(origin, 800, behind, 0,
-                                         800, 800, 150);
+                                         800, 800, 150, true);
   ok1(static_cast<bool>(hit));
 
   /* The same line from 4000 m stays above the ridge. */
   const auto clear = map.FirstIntersection(origin, 4000, behind, 0,
-                                           4000, 4000, 150);
+                                           4000, 4000, 150, true);
   ok1(!static_cast<bool>(clear));
 }
 
@@ -320,6 +320,24 @@ SolveRoute(TerrainRoute &route, const RasterMap &map,
   return route.Solve(dest, aircraft, config, INT_MAX);
 }
 
+/**
+ * A 4000 m wall is between an aircraft at 2200 m and its goal.  A low
+ * wall near the goal must not make the direct line acceptable.
+ */
+static void
+TestRouteTwoWalls()
+{
+  RasterMap map;
+  LoadWalls(map, {{200, 40, 4000}, {400, 10, 1200}});
+
+  TerrainRoute route;
+  const bool solved = SolveRoute(route, map,
+                                 AGeoPoint(At(map, 100, 256), 2200),
+                                 AGeoPoint(At(map, 450, 256), 600),
+                                 true, 3);
+  ok1(!(solved && route.GetSolution().size() == 2));
+}
+
 /** Without climb, the planner must find a wide gap in a wall. */
 static void
 TestRouteGapWithoutClimb()
@@ -343,7 +361,7 @@ TestRouteGapWithoutClimb()
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;
@@ -363,6 +381,7 @@ main()
   TestRouteGapWithoutClimb();
   TestReachNarrowWall(1);
   TestReachNarrowWall(8);
+  TestRouteTwoWalls();
 
   return exit_status();
 }

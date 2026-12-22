@@ -116,11 +116,23 @@ public:
     }
   };
 
+  /**
+   * Find the first terrain obstacle which prevents a flight.  This
+   * works backwards, from the origin (where you want to fly to) to
+   * the destination (where you are now).
+   *
+   * @param h_virt the height lost in a glide between the two
+   * @param allow_climb may the aircraft keep its altitude by
+   * climbing on the way?  If not, it is in a pure glide.
+   * @return where the obstacle is cleared, and the altitude needed
+   * there
+   */
   [[gnu::pure]]
   Intersection FirstIntersection(const GeoPoint &origin, int h_origin,
                                  const GeoPoint &destination,
                                  int h_destination,
-                                 int h_virt, int h_ceiling, int h_safety) const noexcept;
+                                 int h_virt, int h_ceiling, int h_safety,
+                                 bool allow_climb) const noexcept;
 
   /**
    * Find location where aircraft hits the ground or height_floor
