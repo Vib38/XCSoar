@@ -98,6 +98,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <span>
 
 static unsigned current_page;
 
@@ -234,6 +235,46 @@ static constexpr TabMenuPage setup_pages[] = {
   { nullptr, nullptr }
 };
 
+/**
+ * XCSoar Lite: all pages for pilots who are no experts, on one
+ * screen.
+ *
+ * The rule on the order of pages above applies here, too: those with
+ * unit-dependent fields come before Units.
+ */
+static constexpr TabMenuPage lite_pages[] = {
+  { N_("Maps and files"), CreateSiteConfigPanel, nullptr, LiteIcon::FOLDER },
+  { N_("Safety"), CreateSafetyFactorsConfigPanel, nullptr, LiteIcon::LANDABLE },
+  { N_("Airspaces"), CreateAirspaceConfigPanel, nullptr, LiteIcon::ZONE },
+  { N_("Terrain"), CreateTerrainDisplayConfigPanel, nullptr, LiteIcon::CHART },
+  { N_("Fields and points"), CreateWaypointDisplayConfigPanel, nullptr, LiteIcon::RUNWAY },
+  { N_("Map orientation"), CreateMapDisplayConfigPanel, nullptr, LiteIcon::GO },
+  { N_("On the map"), CreateSymbolsConfigPanel, nullptr, LiteIcon::EYE },
+  { N_("FLARM radar"), CreateTrafficConfigPanel, nullptr, LiteIcon::TRAFFIC },
+#ifdef HAVE_HTTP
+  { NC_("Setting", "NOTAM"), CreateNOTAMConfigPanel, nullptr, LiteIcon::INFO },
+#endif
+  { N_("Terrain reach"), CreateRouteConfigPanel, nullptr, LiteIcon::ROUTE },
+  { N_("InfoBoxes"), CreateInfoBoxesConfigPanel, nullptr, LiteIcon::GRID },
+  { N_("Text size"), CreateLayoutConfigPanel, nullptr, LiteIcon::MENU },
+#ifdef HAVE_PCM_PLAYER
+  { N_("Sound"), CreateAudioConfigPanel, nullptr, LiteIcon::BELL },
+#endif
+  { N_("Pilot"), CreateLoggerConfigPanel, nullptr, LiteIcon::SAILPLANE },
+  { "WeGlide", CreateWeGlideConfigPanel, nullptr, LiteIcon::UPLOAD },
+#ifdef HAVE_TRACKING
+  { "XCSoar Cloud", CreateCloudConfigPanel, nullptr, LiteIcon::CLOUD },
+#endif
+  { N_("Language"), CreateInterfaceConfigPanel, nullptr, LiteIcon::CHECK },
+  { N_("Units"), CreateUnitsConfigPanel, nullptr, LiteIcon::RULER },
+  { N_("Screen"), CreateDisplayConfigPanel, nullptr, LiteIcon::SCREEN },
+  { nullptr, nullptr }
+};
+
+static constexpr TabMenuGroup lite_menu[] = {
+  { N_("Settings"), lite_pages },
+};
+
 static constexpr TabMenuGroup main_menu_captions[] = {
   { N_("Site Files"), files_pages },
   { N_("Map Display"), map_pages },
@@ -246,6 +287,15 @@ static constexpr TabMenuGroup main_menu_captions[] = {
   { NC_("Menu", "Setup"), setup_pages },
 };
 
+[[gnu::pure]]
+static std::span<const TabMenuGroup>
+GetMenu() noexcept
+{
+  if (IsExpert())
+    return main_menu_captions;
+  return lite_menu;
+}
+
 /**
  * @return the index of the page in the menu, or -1 if the menu
  * doesn't show it (because it is reserved for experts)
@@ -254,7 +304,7 @@ static int
 FindConfigPage(std::unique_ptr<Widget> (*load)()) noexcept
 {
   unsigned index = 0;
-  for (const auto &group : main_menu_captions) {
+  for (const auto &group : GetMenu()) {
     for (auto page = group.pages; page->Load != nullptr; ++page) {
       if (page->IsAvailable != nullptr && !page->IsAvailable())
         continue;
@@ -543,7 +593,7 @@ OnPageFlipped(WidgetDialog &dialog, TabMenuDisplay &menu)
   char buffer[128];
   const char *caption = menu.GetCaption(buffer, ARRAY_SIZE(buffer));
   if (caption == nullptr)
-    caption = _("Configuration");
+    caption = IsExpert() ? _("Configuration") : _("Settings");
   dialog.SetCaption(caption);
 
   pager->SetCloseButtonCaption(pager->GetCurrentIndex() == 0
@@ -596,7 +646,7 @@ ShowConfiguration()
   rebuild_menu = false;
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
-                      look, _("Configuration"));
+                      look, IsExpert() ? _("Configuration") : _("Settings"));
   config_dialog = &dialog;
 
   pager = new ArrowPagerWidget(look.button,
@@ -613,7 +663,7 @@ ShowConfiguration()
     return std::move(_menu);
   }));
 
-  menu.InitMenu(main_menu_captions, ARRAY_SIZE(main_menu_captions));
+  menu.InitMenu(GetMenu().data(), GetMenu().size());
 
   /* restore last selected menu item */
   menu.SetCursor(current_page);

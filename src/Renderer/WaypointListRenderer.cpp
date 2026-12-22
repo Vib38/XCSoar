@@ -146,13 +146,13 @@ WaypointListRenderer::Draw(Canvas &canvas, PixelRect rc,
   char alt[20], radio[20];
   
   FormatRelativeUserAltitude(arrival_altitude, alt, true);
-  buffer.Format("%s: %s - %s: %s", _("Distance"),
+  buffer.Format("%s  ·  %s %s",
                 FormatUserDistanceSmart(distance).c_str(),
-                _("Arrival Alt"), alt);
+                C_("Landable", "arrival"), alt);
 
   if (waypoint.radio_frequency.IsDefined()) {
     waypoint.radio_frequency.Format(radio, ARRAY_SIZE(radio));
-    buffer.AppendFormat(" - %s MHz", radio);
+    buffer.AppendFormat("  ·  %s MHz", radio);
   }
 
   row_renderer.DrawSecondRow(canvas, rc, buffer);

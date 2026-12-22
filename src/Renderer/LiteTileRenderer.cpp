@@ -105,7 +105,7 @@ public:
 
   void Circle(float x, float y, float r) noexcept {
 #ifdef ENABLE_OPENGL
-    constexpr unsigned N = 24;
+    constexpr unsigned N = 48;
     for (unsigned i = 0; i < N; ++i) {
       const float a0 = 2 * float(std::numbers::pi) * i / N;
       const float a1 = 2 * float(std::numbers::pi) * (i + 1) / N;
@@ -117,6 +117,20 @@ public:
     canvas.DrawCircle(PixelPoint(int(c.x), int(c.y)),
                       std::max(unsigned(r * scale), 1u));
 #endif
+  }
+
+  /**
+   * An arc, clockwise on the screen from 3 o'clock [degrees].
+   */
+  void Arc(float x, float y, float r, float start, float end) noexcept {
+    constexpr unsigned N = 32;
+    for (unsigned i = 0; i < N; ++i) {
+      constexpr float RAD = float(std::numbers::pi) / 180;
+      const float a0 = (start + (end - start) * i / N) * RAD;
+      const float a1 = (start + (end - start) * (i + 1) / N) * RAD;
+      Line(x + r * std::cos(a0), y + r * std::sin(a0),
+           x + r * std::cos(a1), y + r * std::sin(a1));
+    }
   }
 
   void Rectangle(float x1, float y1, float x2, float y2) noexcept {
@@ -335,6 +349,53 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Polyline({{6, 8}, {18, 8}, {18, 12}, {16.2f, 16.2f}, {12, 18},
                 {7.8f, 16.2f}, {6, 12}, {6, 8}});
     g.Line(12, 18, 12, 22);
+    break;
+
+  case LiteIcon::RUNWAY:
+    g.Polyline({{9, 3}, {15, 3}, {21, 21}, {3, 21}, {9, 3}});
+    g.Line(12, 6.5f, 12, 8);
+    g.Line(12, 11.5f, 12, 13.5f);
+    g.Line(12, 17, 12, 19.5f);
+    break;
+
+  case LiteIcon::DIRECT_TO:
+    g.Line(2, 12, 11, 12);
+    g.Polyline({{7.5f, 8}, {11.5f, 12}, {7.5f, 16}});
+    g.Circle(18.5f, 12, 3.5f);
+    break;
+
+  case LiteIcon::ROUTE:
+    g.Circle(4.5f, 18.5f, 2.5f);
+    g.Circle(11, 5.5f, 2.5f);
+    g.Circle(19.5f, 15.5f, 2.5f);
+    g.Line(5.6f, 16.3f, 9.9f, 7.7f);
+    g.Line(12.6f, 7.4f, 17.9f, 13.6f);
+    break;
+
+  case LiteIcon::ZONE:
+    g.Polyline({{12, 2.5f}, {21.5f, 9}, {18, 20.5f}, {6, 20.5f},
+                {2.5f, 9}, {12, 2.5f}});
+    g.Line(12, 8, 12, 13);
+    g.Dot(12, 16.5f);
+    break;
+
+  case LiteIcon::SAILPLANE:
+    g.Polyline({{0.8f, 10.5f}, {12, 8.5f}, {23.2f, 10.5f}});
+    g.Line(12, 4.5f, 12, 20);
+    g.Line(8.8f, 20, 15.2f, 20);
+    break;
+
+  case LiteIcon::POWER:
+    g.Arc(12, 13, 8.5f, -55, 235);
+    g.Line(12, 2.5f, 12, 11.5f);
+    break;
+
+  case LiteIcon::DIAL:
+    g.Circle(12, 12, 9.5f);
+    g.Line(12, 12, 16.2f, 7.8f);
+    g.Line(4.8f, 12, 6.2f, 12);
+    g.Line(12, 4.8f, 12, 6.2f);
+    g.Line(17.8f, 12, 19.2f, 12);
     break;
 
   case LiteIcon::UPLOAD:

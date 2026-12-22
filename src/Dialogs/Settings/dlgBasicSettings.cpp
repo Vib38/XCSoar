@@ -141,7 +141,7 @@ void
 FlightSetupPanel::SetBallast()
 {
   const bool ballastable = polar_settings.glide_polar_task.IsBallastable();
-  SetRowVisible(Ballast, ballastable);
+  SetRowAvailable(Ballast, ballastable);
   if (ballastable) {
     WndProperty &control = GetControl(Ballast);
     auto *df = dynamic_cast<DataFieldFloat *>(control.GetDataField());
@@ -165,8 +165,11 @@ FlightSetupPanel::SetBallast()
   }
 
   const auto wl = polar_settings.glide_polar_task.GetWingLoading();
-  SetRowVisible(WingLoading, wl > 0);
-  if (wl > 0) {
+  /* without the empty mass of the glider, this would be the crew only */
+  const bool show_wl = wl > 0 &&
+    CommonInterface::GetComputerSettings().plane.empty_mass > 0;
+  SetRowAvailable(WingLoading, show_wl);
+  if (show_wl) {
     const auto &df = (const DataFieldFloat &)GetDataField(WingLoading);
     const Unit unit = Units::GetUserUnitByGroup(UnitGroup::WING_LOADING);
     if (fabs(df.GetValue() - Units::ToUserUnit(wl, unit)) >= 0.05)

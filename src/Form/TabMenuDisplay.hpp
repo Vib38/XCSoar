@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "Renderer/LiteTileRenderer.hpp"
 #include "ui/window/PaintWindow.hpp"
 #include "Renderer/TabRenderer.hpp"
 #include "util/StaticArray.hxx"
@@ -29,6 +30,7 @@ class TabMenuDisplay final : public PaintWindow
     //TODO MainMenuButton *group;
     unsigned main_menu_index;
     const char *caption;
+    LiteIcon icon;
 
     PixelRect rc;
 
@@ -120,6 +122,17 @@ class TabMenuDisplay final : public PaintWindow
 
   /* holds info and buttons for the main menu.  not on child menus */
   StaticArray<MainMenuButton, MAX_MAIN_MENU_ITEMS> main_menu_buttons;
+
+  /**
+   * XCSoar Lite: one group only.  Its pages fill the window as a grid
+   * of tiles and the group itself is not shown.
+   */
+  bool IsFlat() const noexcept {
+    return main_menu_buttons.size() == 1;
+  }
+
+  void UpdateFlatLayout() noexcept;
+  void PaintFlat(Canvas &canvas) const noexcept;
 
   bool dragging = false; // tracks that mouse is down and captured
   bool drag_off_button = false; // set by mouse_move

@@ -1748,7 +1748,7 @@ msgid "ADSB vertical range"
 msgstr "Portée verticale ADSB"
 
 msgid "Ack Day"
-msgstr "Plus d'alerte aujourd'hui"
+msgstr "Couper pour aujourd'hui"
 
 msgid "Settings"
 msgstr "Réglages"
@@ -2767,7 +2767,7 @@ msgstr "Sélection Waypoint"
 
 #, no-c-format
 msgid "All on"
-msgstr "Tous ON"
+msgstr "Tous affichés"
 
 #, no-c-format
 msgid "All airspaces are displayed."
@@ -3770,7 +3770,7 @@ msgid "Show fullscreen (no InfoBoxes)"
 msgstr "plein écran (sans boites d'informations)"
 
 msgid "InfoBoxes"
-msgstr "Boîtes d'informations"
+msgstr "InfoBoxes"
 
 msgid "Specifies which InfoBoxes should be displayed on this page."
 msgstr "Définit quelles InfoBoxes doivent être affichées dans cette page."
@@ -12770,7 +12770,7 @@ msgstr ""
 "s qui concernent tous les pays restent listés."
 
 msgid "Search"
-msgstr "Recherche"
+msgstr "Rechercher"
 
 msgid "Show only the files whose name or description contains this text."
 msgstr ""
@@ -14078,7 +14078,7 @@ msgstr "Rappeler dans %s"
 
 #: src/Monitor/AirspaceWarningMonitor.cpp
 msgid "No more alerts today"
-msgstr "Plus d'alerte aujourd'hui"
+msgstr "Couper pour aujourd'hui"
 
 #: src/Formatter/AirspaceFormatter.cpp
 msgid "Restricted"
@@ -14224,7 +14224,7 @@ msgstr "haute définition, plus lourde"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "These files will be installed. You can change them later in Settings, Site Files."
-msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Réglages, Fichiers du site."
+msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Réglages, Cartes et fichiers."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "None for this country"
@@ -14240,7 +14240,7 @@ msgstr "Terrains et points"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "The list of files could not be downloaded. Connect to the internet and choose your region in Settings, Site Files."
-msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Réglages, Fichiers du site."
+msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Réglages, Cartes et fichiers."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "Your region"
@@ -14266,10 +14266,98 @@ msgstr "Alertes d'espace aérien désactivées"
 msgid "Install"
 msgstr "Installer"
 
-#: Data/Input/default.xci
-msgid "FLARM\nvario, GPS"
-msgstr "FLARM\nvario, GPS"
-
 #: src/Dialogs/Settings/dlgConfiguration.cpp
 msgid "Setup"
 msgstr "Général"
+
+#: XCSoar Lite
+msgid "Maps and files"
+msgstr "Cartes et fichiers"
+
+#: XCSoar Lite
+msgid "Safety"
+msgstr "Sécurité"
+
+#: XCSoar Lite
+msgid "Fields and points"
+msgstr "Terrains et points"
+
+#: XCSoar Lite
+msgid "Map orientation"
+msgstr "Orientation"
+
+#: XCSoar Lite
+msgid "On the map"
+msgstr "Sur la carte"
+
+#: XCSoar Lite
+msgid "FLARM radar"
+msgstr "Radar FLARM"
+
+#: XCSoar Lite
+msgid "Terrain reach"
+msgstr "Zone atteignable"
+
+#: XCSoar Lite
+msgid "Sound"
+msgstr "Son"
+
+#: XCSoar Lite
+msgid "Whole country"
+msgstr "Pays entier"
+
+#: XCSoar Lite
+msgid "Passes"
+msgstr "Cols"
+
+#: XCSoar Lite
+msgid "Peaks"
+msgstr "Sommets"
+
+#: XCSoar Lite
+msgid "Where to land"
+msgstr "Où me poser"
+
+#: XCSoar Lite
+msgid "Where to land (safety MC)"
+msgstr "Où me poser (MC de sécurité)"
+
+#: XCSoar Lite
+msgid "Instruments"
+msgstr "Instruments"
+
+#: XCSoar Lite
+msgid "No Gliders"
+msgstr "Interdit aux planeurs"
+
+#: XCSoar Lite
+msgid "Wave"
+msgstr "Onde"
+
+#: XCSoar Lite
+msgid "Task Area"
+msgstr "Zone de circuit"
+
+#: XCSoar Lite
+msgid "Temporary Reserved Airspace"
+msgstr "Réservée temporaire (TRA)"
+
+#: XCSoar Lite
+msgid "Temporary Segregated Area"
+msgstr "Ségréguée temporaire (TSA)"
+
+#: XCSoar Lite
+msgid "Military Aerodrome Traffic Zone"
+msgstr "Aérodrome militaire (MATZ)"
+
+#: XCSoar Lite
+msgid "Aerodrome Traffic Zone"
+msgstr "Zone d'aérodrome (ATZ)"
+
+msgctxt "Landable"
+msgid "arrival"
+msgstr "arrivée"
+
+msgctxt "InfoBox"
+msgid "terrain"
+msgstr "relief"

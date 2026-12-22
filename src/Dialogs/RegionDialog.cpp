@@ -30,6 +30,7 @@
 #include "util/StringAPI.hxx"
 
 #include <algorithm>
+#include <cstring>
 #include <string>
 
 namespace {
@@ -98,6 +99,27 @@ MakeLabel(const AvailableFile &file)
   for (const char *kind : {"-WPT-", "-ASP-"})
     if (const auto i = s.find(kind); i != s.npos && i <= 3)
       s.erase(0, i + 5);
+
+  if (file.type == FileType::MAP) {
+    /* FRA_ALPS: the country is known */
+    if (!file.area.empty())
+      if (const auto i = s.find('_'); i != s.npos && i <= 3)
+        s.erase(0, i + 1);
+
+    if (s.starts_with("FULL"))
+      s.replace(0, 4, _("Whole country"));
+  }
+
+  /* names in English in the repository */
+  for (const auto &[from, to] : {
+      std::pair{"mountain-passes", N_("Passes")},
+      std::pair{"mountain-peaks", N_("Peaks")},
+    })
+    if (const auto i = s.find(from); i != s.npos) {
+      s.replace(i, std::strlen(from), gettext(to));
+      if (const auto j = s.find("-PlaneurNet"); j != s.npos)
+        s.erase(j);
+    }
 
   bool high_resolution = false;
   if (const auto i = s.find("_HighRes"); i != s.npos) {

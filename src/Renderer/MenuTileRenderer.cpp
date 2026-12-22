@@ -131,7 +131,10 @@ MenuTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
   }
 
   const unsigned line_height = text_font->GetLineSpacing();
-  const unsigned text_height = n_lines * line_height;
+  /* room for the longest label even if this one is shorter: icons and
+     labels of all tiles are on the same lines */
+  const unsigned text_height = two_lines_fit(large ? font : small_font)
+    ? line_height * 7 / 4 : line_height;
 
   const unsigned room = height > text_height + 3 * padding
     ? height - text_height - 3 * padding : 0;

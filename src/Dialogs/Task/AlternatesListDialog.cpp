@@ -150,9 +150,6 @@ private:
     if (!IsDefined())
       return;
 
-    if (set_active_freq_button == nullptr || set_standby_freq_button == nullptr)
-      return;
-
     if (auto_button != nullptr) {
       auto_button->SetEnabled(GetAlternateInfoBoxMode(GetConfiguredSlot()) ==
                               AlternateInfoBoxMode::MANUAL);
@@ -163,8 +160,10 @@ private:
         goto_button->SetEnabled(false);
       if (details_button != nullptr)
         details_button->SetEnabled(false);
-      set_active_freq_button->SetEnabled(false);
-      set_standby_freq_button->SetEnabled(false);
+      if (set_active_freq_button != nullptr)
+        set_active_freq_button->SetEnabled(false);
+      if (set_standby_freq_button != nullptr)
+        set_standby_freq_button->SetEnabled(false);
       if (manual_button != nullptr)
         manual_button->SetEnabled(false);
       return;
@@ -176,8 +175,10 @@ private:
       goto_button->SetEnabled(true);
     if (details_button != nullptr)
       details_button->SetEnabled(true);
-    set_active_freq_button->SetEnabled(has_freq);
-    set_standby_freq_button->SetEnabled(has_freq);
+    if (set_active_freq_button != nullptr)
+      set_active_freq_button->SetEnabled(has_freq);
+    if (set_standby_freq_button != nullptr)
+      set_standby_freq_button->SetEnabled(has_freq);
     if (manual_button != nullptr)
       manual_button->SetEnabled(true);
   }
@@ -208,7 +209,13 @@ AlternatesListWidget::CreateButtons(WidgetDialog &dialog,
     select_button = dialog.AddButton(_("Select"), mrOK);
   }
 
-  if (!select_mode && slot.has_value()) {
+  /* XCSoar Lite: a pilot who looks for a field needs the list, not the
+     buttons; but one who pinned an alternate must find the way back */
+  const bool expert = CommonInterface::GetUISettings().dialog.expert;
+
+  if (!select_mode && slot.has_value() &&
+      (expert ||
+       GetAlternateInfoBoxMode(*slot) == AlternateInfoBoxMode::MANUAL)) {
     /* Alternate Mode: Auto returns a MANUAL slot to the computed
        list. Pinning is Select as Alternate, which is always
        available and sets MANUAL. */
@@ -221,7 +228,8 @@ AlternatesListWidget::CreateButtons(WidgetDialog &dialog,
       UpdateButtons();
     });
 
-    manual_button = dialog.AddButton(C_("Button", "Select as Alternate"), [this](){
+    if (expert)
+     manual_button = dialog.AddButton(C_("Button", "Select as Alternate"), [this](){
       if (!HasValidSelection())
         return;
 
@@ -258,6 +266,7 @@ AlternatesListWidget::CreateButtons(WidgetDialog &dialog,
       });
   }
 
+  if (expert) {
   set_active_freq_button = dialog.AddButton(_("Set Active Frequency"), [this](){
     if (!HasValidSelection())
       return;
@@ -275,6 +284,8 @@ AlternatesListWidget::CreateButtons(WidgetDialog &dialog,
     ActionInterface::SetStandbyFrequency(waypoint.radio_frequency,
                                          waypoint.name.c_str());
   });
+
+  }
 
   cancel_button = dialog.AddButton(_("Close"), mrCancel);
   
@@ -322,7 +333,12 @@ dlgAlternatesListShowModal(Waypoints *waypoints,
   }
 
   const auto *title = _("Alternates");
-  if (slot.has_value()) {
+  if (!CommonInterface::GetUISettings().dialog.expert)
+    title = CommonInterface::GetComputerSettings().task.route_planner.reach_polar_mode == RoutePlannerConfig::Polar::SAFETY
+      /* explains why a field has more height in the arrival InfoBox */
+      ? _("Where to land (safety MC)")
+      : _("Where to land");
+  else if (slot.has_value()) {
     title = C_("Menu", "Alternates 1");
     if (*slot == AlternateInfoBoxSlot::SECOND)
       title = C_("Menu", "Alternates 2");

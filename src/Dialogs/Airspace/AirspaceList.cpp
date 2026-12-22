@@ -45,6 +45,13 @@ enum Controls {
 
 class AirspaceFilterWidget;
 
+[[gnu::pure]]
+static bool
+IsExpert() noexcept
+{
+  return CommonInterface::GetUISettings().dialog.expert;
+}
+
 class AirspaceListWidget final
   : public ListWidget, public DataFieldListener,
     NullBlackboardListener {
@@ -106,7 +113,7 @@ class AirspaceFilterWidget final : public RowFormWidget {
 
 public:
   AirspaceFilterWidget(const DialogLook &look)
-    :RowFormWidget(look, true) {}
+    :RowFormWidget(look, IsExpert()) {}
 
   void SetListener(DataFieldListener *_listener) {
     listener = _listener;
@@ -470,10 +477,14 @@ void
 AirspaceFilterWidget::Prepare([[maybe_unused]] ContainerWindow &parent,
                               [[maybe_unused]] const PixelRect &rc) noexcept
 {
-  Add(_("Name"), nullptr, CreateNameDataField(listener));
+  Add(IsExpert() ? _("Name") : _("Search"), nullptr,
+      CreateNameDataField(listener));
   Add(_("Distance"), nullptr, CreateDistanceDataField(listener));
+  SetExpertRow(DISTANCE);
   Add(_("Direction"), nullptr, CreateDirectionDataField(listener));
+  SetExpertRow(DIRECTION);
   AddEnum(_("Class/Type"), nullptr, type_filter_list, WILDCARD, listener);
+  SetExpertRow(CLASS_AND_TYPE);
 }
 
 void
@@ -491,7 +502,7 @@ ShowAirspaceListDialog(const Airspaces &_airspaces,
     dialog_state.distance = Units::ToSysDistance(NEARBY_DISTANCE);
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
-                      look, _("Select Airspace"));
+                      look, _("Airspaces"));
 
   auto filter_widget = std::make_unique<AirspaceFilterWidget>(look);
 
@@ -503,8 +514,13 @@ ShowAirspaceListDialog(const Airspaces &_airspaces,
   /* Details/Close are in the dialog #ButtonPanel so tab/Up/Down from
      the list (after the last item) go to the actions, like other list
      dialogs, instead of wrapping to the name filter. */
-  dialog.FinishPreliminary(
-    new TwoWidgets(std::move(filter_widget), std::move(list_widget), false));
+  /* XCSoar Lite: the search field above a list of full width; the
+     filters are beside the list in expert mode */
+  auto *const widget =
+    new TwoWidgets(std::move(filter_widget), std::move(list_widget),
+                   !IsExpert());
+  widget->ExpandSecond();
+  dialog.FinishPreliminary(widget);
   dialog.AddButton(_("Details"), [list](){
     list->ShowDetails();
   });

@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "Prefix.hpp"
+#include "Language/Language.hpp"
 #include "util/StringAPI.hxx"
 #include "util/StringCompare.hxx"
 
@@ -10,7 +11,7 @@ PrefixDataField::GetAsDisplayString() const noexcept
 {
   const char *s = DataFieldString::GetAsDisplayString();
   if (StringIsEmpty(s))
-    s = "*";
+    s = _("All");
   return s;
 }
 

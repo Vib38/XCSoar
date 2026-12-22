@@ -36,6 +36,9 @@
 #include "Formatter/AngleFormatter.hpp"
 #include "Formatter/UserUnits.hpp"
 #include "Interface.hpp"
+#include "Task/ProtectedTaskManager.hpp"
+#include "Protection.hpp"
+#include "BackendComponents.hpp"
 #include "Blackboard/BlackboardListener.hpp"
 #include "Language/Language.hpp"
 #include "Components.hpp"
@@ -161,6 +164,13 @@ struct WaypointListDialogState
 
 class WaypointFilterWidget;
 
+[[gnu::pure]]
+static bool
+IsExpert() noexcept
+{
+  return CommonInterface::GetUISettings().dialog.expert;
+}
+
 class WaypointListWidget
   : public ListWidget, public DataFieldListener,
     NullBlackboardListener {
@@ -212,6 +222,9 @@ public:
    * confirm the selection.
    */
   virtual void ShowDetails() noexcept;
+
+  /** Fly to the waypoint below the cursor and close the dialog. */
+  void Goto() noexcept;
 
   WaypointPtr GetCursorObject() const {
     unsigned i = GetList().GetCursorIndex();
@@ -288,7 +301,7 @@ class WaypointFilterWidget : public RowFormWidget {
 
 public:
   WaypointFilterWidget(const DialogLook &look, Angle _heading)
-    :RowFormWidget(look, true), last_heading(_heading) {}
+    :RowFormWidget(look, IsExpert()), last_heading(_heading) {}
 
   void SetListener(DataFieldListener *_listener) {
     listener = _listener;
@@ -388,6 +401,31 @@ FillList(WaypointList &list, const Waypoints &src,
   list.MakeUnique();
 }
 
+/**
+ * XCSoar Lite: the nearest waypoints first, those of the search only
+ * if there is one.
+ */
+static void
+FillNearestList(WaypointList &list, const Waypoints &src,
+                GeoPoint location, Angle heading,
+                WaypointListDialogState state,
+                OrderedTask *ordered_task, unsigned ordered_task_index)
+{
+  if (state.name.empty() && state.distance_index == 0)
+    /* 100 [user unit] */
+    state.distance_index = 4;
+
+  WaypointFilter filter;
+  state.ToFilter(filter, heading);
+
+  WaypointListBuilder builder(filter, location, list,
+                              ordered_task, ordered_task_index);
+  builder.Visit(src);
+
+  list.SortByDistance(location);
+  list.MakeUnique();
+}
+
 static void
 FillLastUsedList(WaypointList &list,
                  const WaypointIDList &last_used_ids,
@@ -437,6 +475,9 @@ WaypointListWidget::UpdateList()
   else if (prepopulate_with_task && ordered_task != nullptr &&
            !dialog_state.IsDefined())
     FillTaskWaypointsList(items, *ordered_task);
+  else if (!IsExpert() && location.IsValid())
+    FillNearestList(items, way_points, location, last_heading,
+                    dialog_state, ordered_task, ordered_task_index);
   else
     FillList(items, way_points, location, last_heading,
              dialog_state,
@@ -573,11 +614,15 @@ void
 WaypointFilterWidget::Prepare([[maybe_unused]] ContainerWindow &parent,
                               [[maybe_unused]] const PixelRect &rc) noexcept
 {
-  Add(_("Name"), nullptr, CreateNameDataField(*data_components->waypoints, listener));
+  Add(IsExpert() ? _("Name") : _("Search"), nullptr,
+      CreateNameDataField(*data_components->waypoints, listener));
   Add(_("Distance"), nullptr, CreateDistanceDataField(listener));
+  SetExpertRow(DISTANCE);
   Add(_("Direction"), nullptr, CreateDirectionDataField(listener, last_heading));
+  SetExpertRow(DIRECTION);
   Add(_("Type"), nullptr,
       CreateTypeDataField(listener, *data_components->waypoints));
+  SetExpertRow(TYPE);
 }
 
 void
@@ -703,6 +748,50 @@ WaypointListWidget::ShowDetails() noexcept
 }
 
 void
+WaypointListWidget::Goto() noexcept
+{
+  auto waypoint = GetCursorObject();
+  if (waypoint == nullptr || backend_components == nullptr ||
+      !backend_components->protected_task_manager)
+    return;
+
+  {
+    /* same as in the list of alternates */
+    ScopeSuspendAllThreads suspend;
+    way_points.EraseTempGoto();
+  }
+
+  backend_components->protected_task_manager->DoGoto(std::move(waypoint));
+  dialog.SetModalResult(mrOK);
+}
+
+/**
+ * XCSoar Lite: search field, list, buttons, from top to bottom.
+ */
+static void
+FinishLiteDialog(WidgetDialog &dialog,
+                 std::unique_ptr<WaypointFilterWidget> filter,
+                 std::unique_ptr<WaypointListWidget> _list,
+                 bool can_goto) noexcept
+{
+  auto *const list = _list.get();
+  filter->SetListener(list);
+
+  auto *const widget = new TwoWidgets(std::move(filter), std::move(_list),
+                                      true);
+  widget->ExpandSecond();
+  dialog.FinishPreliminary(widget);
+
+  if (can_goto)
+    dialog.AddButton(_("GoTo"), [list](){ list->Goto(); });
+  else
+    dialog.AddButton(_("Select"), [list](){ list->OnWaypointListEnter(); });
+
+  dialog.AddButton(_("Details"), [list](){ list->ShowDetails(); });
+  dialog.AddButton(_("Close"), mrCancel);
+}
+
+void
 WaypointListPersistentWidget::OnWaypointListEnter()
 {
   if (items.empty()) {
@@ -792,6 +881,20 @@ ShowWaypointListDialog(Waypoints &waypoints, const GeoPoint &_location,
                       ? _("Recently used waypoints")
                       : _("Select Waypoint"));
 
+  if (!IsExpert()) {
+    auto filter = std::make_unique<WaypointFilterWidget>(look, heading);
+    auto list =
+      std::make_unique<WaypointListWidget>(waypoints, dialog, *filter,
+                                           _location, heading,
+                                           _ordered_task, _ordered_task_index,
+                                           _prepopulate_with_task,
+                                           _action_row_label,
+                                           _action_selected);
+    const auto &list_ = *list;
+    FinishLiteDialog(dialog, std::move(filter), std::move(list), false);
+    return dialog.ShowModal() == mrOK ? list_.GetCursorObject() : nullptr;
+  }
+
   auto left_widget =
     std::make_unique<TwoWidgets>(std::make_unique<WaypointFilterWidget>(look, heading),
                                  std::make_unique<WaypointListButtons>(look, dialog),
@@ -836,7 +939,19 @@ ShowWaypointListPersistentDialog(const GeoPoint &_location,
   dialog_state.name.clear();
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
-                      look, _("Select Waypoint"));
+                      look, IsExpert() ? _("Select Waypoint") : _("GoTo"));
+
+  if (!IsExpert()) {
+    dialog_state = {};
+    auto filter = std::make_unique<WaypointFilterWidget>(look, heading);
+    auto list = std::make_unique<WaypointListPersistentWidget>(
+      *data_components->waypoints, dialog, *filter, _location, heading,
+      allow_navigation, allow_edit);
+    FinishLiteDialog(dialog, std::move(filter), std::move(list),
+                     allow_navigation);
+    dialog.ShowModal();
+    return;
+  }
 
   auto left_widget =
     std::make_unique<TwoWidgets>(std::make_unique<WaypointFilterWidget>(look, heading),

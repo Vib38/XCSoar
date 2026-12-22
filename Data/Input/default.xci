@@ -1254,13 +1254,17 @@ location=9
 # XCSoar Lite: every item does something at once, there are no
 # sub-menus.  In expert mode, "All menus" replaces "Quit" and opens the
 # menus of XCSoar, below as mode=AllMenus.
+#
+# Locations 10 to 18 are a grid of three by three, 19 is the corner far
+# from the thumb.  "Close" lies where the menu button was, so that a
+# double tap does no harm.
 
 mode=Menu
 type=key
 data=ESCAPE
 event=Mode default
 label=Close
-location=1
+location=18
 
 mode=Menu
 type=key
@@ -1268,7 +1272,7 @@ data=APP2
 event=Setup Basic
 event=Mode default
 label=Prepare\nthe flight
-location=2
+location=14
 
 mode=Menu
 type=key
@@ -1276,7 +1280,7 @@ data=APP3
 event=Setup System
 event=Mode default
 label=Settings
-location=3
+location=17
 
 mode=Menu
 type=key
@@ -1284,7 +1288,7 @@ data=APP4
 event=Exit system
 event=Mode default
 label=Quit
-location=4
+location=19
 
 mode=Menu
 type=key
@@ -1292,7 +1296,7 @@ data=6
 event=Setup Alternates
 event=Mode default
 label=Where\nto land$(CheckWaypointFile)
-location=5
+location=10
 
 mode=Menu
 type=key
@@ -1300,7 +1304,7 @@ data=7
 event=WaypointDetails select
 event=Mode default
 label=Go to$(CheckWaypointFile)
-location=6
+location=11
 
 mode=Menu
 type=key
@@ -1308,7 +1312,7 @@ data=8
 event=Calculator
 event=Mode default
 label=My task
-location=7
+location=12
 
 mode=Menu
 type=key
@@ -1316,7 +1320,7 @@ data=9
 event=AirSpace list
 event=Mode default
 label=Airspaces
-location=8
+location=13
 
 mode=Menu
 type=key
@@ -1324,22 +1328,22 @@ data=0
 event=Setup Plane
 event=Mode default
 label=My glider
-location=9
+location=15
 
 mode=Menu
 type=key
 data=5
 event=Device list
 event=Mode default
-label=FLARM\nvario, GPS
-location=10
+label=Instruments
+location=16
 
 mode=Menu.Expert
 type=key
 data=APP4
 event=Mode AllMenus
 label=All\nmenus
-location=4
+location=19
 
 # -------------
 # mode=AllMenus

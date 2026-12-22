@@ -65,6 +65,20 @@ enum class LiteIcon : uint8_t {
   CLOCK,
   /** a crossed-out bell: no more alerts */
   BELL_OFF,
+  /** a runway in perspective: where to land */
+  RUNWAY,
+  /** an arrow that ends at a target */
+  DIRECT_TO,
+  /** three points joined by legs: a task */
+  ROUTE,
+  /** the outline of an area with its inner border: an airspace */
+  ZONE,
+  /** a glider with long wings, seen from above */
+  SAILPLANE,
+  /** the power symbol: quit */
+  POWER,
+  /** a dial with its needle: the instruments */
+  DIAL,
 };
 
 /**

@@ -18,6 +18,9 @@
  * will be right of the first one.
  */
 class TwoWidgets : public NullWidget {
+  /** see ExpandSecond() */
+  bool expand_second = false;
+
   const bool vertical;
 
   const std::unique_ptr<Widget> first, second;
@@ -25,6 +28,14 @@ class TwoWidgets : public NullWidget {
   PixelRect rc;
 
 public:
+  /**
+   * Give the first widget only what it needs and all the rest to the
+   * second one, for example a search field above a list.
+   */
+  void ExpandSecond() noexcept {
+    expand_second = true;
+  }
+
   TwoWidgets(std::unique_ptr<Widget> &&_first, std::unique_ptr<Widget> &&_second, bool _vertical=true) noexcept
     :vertical(_vertical),
      first(std::move(_first)),

@@ -9,6 +9,7 @@
 #include "Form/Button.hpp"
 #include "ui/event/KeyCode.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "Look/Colors.hpp"
 #include "Look/DialogLook.hpp"
 #include "Language/Language.hpp"
 #include "util/StringFormat.hpp"
@@ -42,6 +43,7 @@ TabMenuDisplay::InitMenu(const TabMenuGroup groups[],
       auto &page_button = buttons.append();
       page_button.main_menu_index = main_menu_index;
       page_button.caption = gettext(p->menu_caption);
+      page_button.icon = p->icon;
 
       /* Wrap panel in VScrollWidget for automatic scrolling when needed */
       auto panel = p->Load();
@@ -65,6 +67,9 @@ TabMenuDisplay::GetCaption(char buffer[], size_t size) const noexcept
   const unsigned page = pager.GetCurrentIndex();
   if (page >= PAGE_OFFSET) {
     const unsigned i = page - PAGE_OFFSET;
+    if (IsFlat())
+      return buttons[i].caption;
+
     StringFormat(buffer, size, "%s > %s",
                  gettext(GetPageParentCaption(i)),
                  buttons[i].caption);
@@ -92,8 +97,73 @@ GetTabLineHeight() noexcept
 }
 
 void
+TabMenuDisplay::UpdateFlatLayout() noexcept
+{
+  const auto window_size = GetSize();
+  const unsigned gap = Layout::Scale(4u);
+  const unsigned n = std::max(GetNumPages(), 1u);
+  const unsigned columns = window_size.width > window_size.height ? 4 : 2;
+  const unsigned rows = (n + columns - 1) / columns;
+
+  const unsigned width = (window_size.width - gap) / columns;
+  const unsigned height =
+    std::min(Layout::GetMaximumControlHeight() * 5 / 4,
+             (window_size.height - gap) / rows);
+
+  main_menu_buttons[0].rc = {0, 0, 0, 0};
+
+  for (unsigned i = 0; i < buttons.size(); ++i) {
+    auto &b = buttons[i];
+    b.rc.left = gap + (i % columns) * width;
+    b.rc.right = b.rc.left + width - gap;
+    b.rc.top = gap + (i / columns) * height;
+    b.rc.bottom = b.rc.top + height - gap;
+  }
+}
+
+void
+TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
+{
+  canvas.SetBackgroundTransparent();
+  canvas.Select(*look.button.font);
+
+  const unsigned font_height = look.button.font->GetHeight();
+  const unsigned padding = 3 * Layout::GetTextPadding();
+  const unsigned icon_size = font_height * 3 / 2;
+
+  for (unsigned i = 0; i < buttons.size(); ++i) {
+    const auto &b = buttons[i];
+    const bool pressed = down_index.IsSub() && !drag_off_button &&
+      unsigned(GetPageNum(down_index)) == i;
+    const bool selected = pressed ||
+      (HasCursorKeys() && HasFocus() && i == cursor);
+
+    FillLiteRoundRect(canvas, b.rc, Layout::Scale(12u),
+                      selected ? COLOR_XCSOAR : COLOR_WHITE);
+
+    const int cy = b.rc.GetCenter().y;
+    int x = b.rc.left + int(padding);
+    if (b.icon != LiteIcon::NONE) {
+      DrawLiteIcon(canvas, b.icon, {x + int(icon_size) / 2, cy}, icon_size,
+                   selected ? COLOR_WHITE : COLOR_XCSOAR);
+      x += int(icon_size + padding);
+    }
+
+    canvas.SetTextColor(selected ? COLOR_WHITE : COLOR_BLACK);
+    canvas.DrawClippedText({x, cy - int(font_height) / 2},
+                           {x, b.rc.top, b.rc.right, b.rc.bottom},
+                           b.caption);
+  }
+}
+
+void
 TabMenuDisplay::UpdateLayout() noexcept
 {
+  if (IsFlat()) {
+    UpdateFlatLayout();
+    return;
+  }
+
   const auto window_size = GetSize();
   const unsigned border_width = GetTabLineHeight();
   const unsigned n_main_menu_items = std::max(GetNumMainMenuItems(), 1u);
@@ -458,6 +528,11 @@ TabMenuDisplay::PaintSubMenuItems(Canvas &canvas) const noexcept
 void
 TabMenuDisplay::OnPaint(Canvas &canvas) noexcept
 {
+  if (IsFlat()) {
+    PaintFlat(canvas);
+    return;
+  }
+
   PaintMainMenuItems(canvas);
   PaintSubMenuItems(canvas);
 }

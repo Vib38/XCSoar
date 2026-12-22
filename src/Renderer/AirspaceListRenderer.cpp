@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "AirspaceListRenderer.hpp"
+#include "Language/Language.hpp"
 #include "TwoTextRowsRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
@@ -16,6 +17,12 @@
 
 #include <cstring>
 #include <string>
+
+static const char *
+TranslateClass(const char *name) noexcept
+{
+  return name != nullptr ? gettext(name) : nullptr;
+}
 
 static std::string
 NormalizeSingleLine(const char *text)
@@ -78,7 +85,7 @@ AirspaceListRenderer::Draw(Canvas &canvas, const PixelRect rc,
                            const AirspaceLook &look,
                            const AirspaceRendererSettings &renderer_settings)
 {
-  const char *class_or_type = AirspaceFormatter::GetClassOrType(airspace);
+  const char *class_or_type = TranslateClass(AirspaceFormatter::GetClassOrType(airspace));
   const char *notam_type = AirspaceFormatter::GetType(airspace);
   const bool is_notam = airspace.GetType() == AirspaceClass::NOTAM;
   const auto normalized_name = NormalizeSingleLine(airspace.GetName());
@@ -101,7 +108,7 @@ AirspaceListRenderer::Draw(Canvas &canvas, const PixelRect rc,
                            const AirspaceLook &look,
                            const AirspaceRendererSettings &renderer_settings)
 {
-  const char *class_or_type = AirspaceFormatter::GetClassOrType(airspace);
+  const char *class_or_type = TranslateClass(AirspaceFormatter::GetClassOrType(airspace));
   const char *notam_type = AirspaceFormatter::GetType(airspace);
   const bool is_notam = airspace.GetType() == AirspaceClass::NOTAM;
   const auto normalized_name = NormalizeSingleLine(airspace.GetName());

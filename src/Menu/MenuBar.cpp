@@ -35,7 +35,19 @@ GetButtonPosition(unsigned i, PixelRect rc)
   unsigned width = std::max(1u, screen_width / (portrait ? 4u : 5u));
   unsigned height = MenuBar::GetButtonHeight(screen_height, portrait);
 
-  if (i == 0) {
+  if (i >= 10) {
+    /* XCSoar Lite: a grid of 3 x 3 at the thumb, and one corner far
+       from it */
+    const PixelRect all = rc;
+    width = std::max(1u, screen_width / (portrait ? 3u : 4u));
+    if (!portrait)
+      height = std::max(1u, screen_height / 4);
+
+    if (i < 19) {
+      rc.left = all.right - int((3 - (i - 10) % 3) * width);
+      rc.top = all.bottom - int((3 - (i - 10) / 3) * height);
+    }
+  } else if (i == 0) {
     rc.left = rc.right;
     rc.top = rc.bottom;
   } else if (i < 5) {
@@ -48,15 +60,8 @@ GetButtonPosition(unsigned i, PixelRect rc)
     if (portrait)
       width = std::max(1u, screen_width / 3);
 
-    if (i < 10) {
-      rc.left = rc.right - width;
-      rc.top += (i - 5) * height;
-    } else {
-      /* XCSoar Lite: a second column, filled from the bottom, beside
-         the first one */
-      rc.left = rc.right - 2 * width;
-      rc.top += (4 - (i - 10) % 5) * height;
-    }
+    rc.left = rc.right - width;
+    rc.top += (i - 5) * height;
   }
 
   rc.right = rc.left + width;
@@ -96,7 +101,7 @@ MenuBar::ShowButton(unsigned i, bool enabled, const char *text,
 
   if (icon != LiteIcon::NONE) {
     /* what a pilot looks for in flight stands out */
-    const Color color = i < 5 ? COLOR_TEXT_SECONDARY : COLOR_XCSOAR;
+    const Color color = i >= 17 ? COLOR_TEXT_SECONDARY : COLOR_XCSOAR;
     button.SetRenderer(std::make_unique<MenuTileRenderer>(*look.font, text,
                                                           icon, color));
   } else

@@ -66,6 +66,10 @@ TwoWidgets::CalculateSplit(const PixelRect &rc) const noexcept
   const PixelSize min_b = second->GetMinimumSize();
   const PixelSize max_b = second->GetMaximumSize();
 
+  if (expand_second && vertical && min_a.height > 0)
+    return rc.top + int(std::min(first->GetMaximumSize().height,
+                                 rc.GetHeight() / 2));
+
   return vertical
     ? ::CalculateSplit(rc.top, rc.bottom, min_a.height,
                        min_b.height, max_b.height)
