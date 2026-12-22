@@ -63,7 +63,7 @@ struct WaypointRendererSettings {
   int map_waypoint_icon_scale;
 
   void SetDefaults() noexcept {
-    display_text_type = DisplayTextType::NAME;
+    display_text_type = DisplayTextType::SHORT_NAME;
     arrival_height_display = ArrivalHeightDisplay::GLIDE;
     label_selection = LabelSelection::ALL;
     landable_render_mode = LabelShape::ROUNDED_BLACK;

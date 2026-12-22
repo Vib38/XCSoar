@@ -16,8 +16,7 @@ class WaypointLabelList : private NonCopyable {
 
 public:
   struct Label{
-    /** the name, the arrival height and the difficulty */
-    char Name[2 * NAME_SIZE + 1];
+    char Name[NAME_SIZE+1];
     PixelPoint Pos;
     TextInBoxMode Mode;
     int AltArivalAGL;
