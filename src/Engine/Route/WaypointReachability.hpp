@@ -45,6 +45,7 @@ struct WaypointReach {
   ReachResult result{
     .direct = 0,
     .terrain = 0,
+    .detour = 0,
     .terrain_valid = ReachResult::Validity::INVALID,
   };
 

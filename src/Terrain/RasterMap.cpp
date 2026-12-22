@@ -112,33 +112,56 @@ RasterMap::Intersection
 RasterMap::FirstIntersection(const GeoPoint &origin, const int h_origin,
                              const GeoPoint &destination, const int h_destination,
                              const int h_virt, const int h_ceiling,
-                             const int h_safety) const noexcept
+                             const int h_safety,
+                             const bool allow_climb) const noexcept
 {
-  const auto c_origin = projection.ProjectCoarseRound(origin);
+  /* altitudes are rounded several times on the way here */
+  static constexpr int TOLERANCE = 5;
+
+  auto c_origin = projection.ProjectCoarseRound(origin);
   const auto c_destination = projection.ProjectCoarseRound(destination);
-  const int c_diff = ManhattanDistance(c_origin, c_destination);
-  const bool can_climb = (h_destination< h_virt);
+  int c_diff = ManhattanDistance(c_origin, c_destination);
 
   if (c_diff==0) {
     return Intersection::Invalid(); // no distance
   }
 
   const int slope_fact = (((int)h_virt) << RASTER_SLOPE_FACT) / c_diff;
-  const int vh_origin = std::max(h_origin,
-                                 h_destination
-                                 - ((c_diff * slope_fact) >> RASTER_SLOPE_FACT));
+  int height = h_origin;
 
-  const auto intersection =
-    raster_tile_cache.FirstIntersection(c_origin, c_destination,
-                                        vh_origin, h_destination,
-                                        slope_fact, h_ceiling, h_safety,
-                                        can_climb);
-  if (!intersection ||
-      intersection->location == c_destination ||
-      intersection->height <= h_destination)
-    return Intersection::Invalid();
+  while (true) {
+    const int glide = (c_diff * slope_fact) >> RASTER_SLOPE_FACT;
+    height = std::max(height, h_destination - glide);
+    const bool can_climb = height + glide > h_destination;
 
-  return {projection.UnprojectCoarse(intersection->location), intersection->height};
+    const auto intersection =
+      raster_tile_cache.FirstIntersection(c_origin, c_destination,
+                                          height, h_destination,
+                                          slope_fact, h_ceiling, h_safety,
+                                          can_climb);
+    if (!intersection)
+      return Intersection::Invalid();
+
+    const SignedRasterLocation location = intersection->location;
+    const int progress = ManhattanDistance(c_origin, location);
+    const int remaining = c_diff - progress;
+    const int glide_remaining = allow_climb || remaining <= 0
+      ? 0
+      : (remaining * slope_fact) >> RASTER_SLOPE_FACT;
+
+    if (progress == 0 ||
+        intersection->height + glide_remaining > h_destination + TOLERANCE)
+      return {projection.UnprojectCoarse(location), intersection->height};
+
+    if (remaining <= 0)
+      return Intersection::Invalid();
+
+    /* the aircraft is high enough to pass this obstacle; now check
+       the rest */
+    c_origin = location;
+    c_diff = remaining;
+    height = intersection->height;
+  }
 }
 
 GeoPoint

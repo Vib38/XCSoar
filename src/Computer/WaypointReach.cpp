@@ -47,6 +47,32 @@ CalculateWaypointReachRoute(const Waypoint &waypoint,
   return reach;
 }
 
+void
+ApplyPlannedRoute(WaypointReach &reach, const Waypoint &waypoint,
+                  const DerivedInfo &calculated) noexcept
+{
+  if (!::IsReachable(reach.reachability) ||
+      !calculated.planned_route_is_glide ||
+      calculated.planned_route_detour_height <= 0 ||
+      !calculated.task_stats.task_valid)
+    return;
+
+  const auto &leg = calculated.task_stats.current_leg;
+  if (leg.location_remaining != waypoint.location)
+    return;
+
+  /* the reach polar may be a different one */
+  const int terrain = reach.result.direct -
+    int(calculated.planned_route_detour_height);
+  if (terrain < 0)
+    return;
+
+  reach.result.terrain = terrain;
+  reach.result.detour = int(calculated.planned_route_detour_distance);
+  reach.result.terrain_valid = ReachResult::Validity::VALID;
+  reach.reachability = WaypointReachability::TERRAIN;
+}
+
 WaypointReach
 CalculateWaypointReachDirect(const Waypoint &waypoint, const MoreData &basic,
                              const SpeedVector &wind,
@@ -117,10 +143,11 @@ CalculateWaypointReach(const Waypoint &waypoint,
     : calculated.glide_polar_safety;
 
   WaypointReach reach;
-  if (route_planner != nullptr && !route_planner->IsTerrainReachEmpty())
+  if (route_planner != nullptr && !route_planner->IsTerrainReachEmpty()) {
     reach = CalculateWaypointReachRoute(waypoint, *route_planner,
                                         task_behaviour);
-  else if (!basic.location_available || !basic.NavAltitudeAvailable())
+    ApplyPlannedRoute(reach, waypoint, calculated);
+  } else if (!basic.location_available || !basic.NavAltitudeAvailable())
     return {};
   else
     reach = CalculateWaypointReachDirect(waypoint, basic,

@@ -130,12 +130,14 @@ indicate climbing cruise (height gain since leaving the last thermal). If the
 vertical speed is close to zero, the displayed value is `- - -'.}
 \ibi{Final GR}{Fin GR}{Required glide ratio over ground to finish the task, given 
 by the distance to go divided by the height required to arrive at the safety 
-arrival height. This is no adjusted total energy possible.} 
+arrival height. This is no adjusted total energy possible. If the route planner
+leads around terrain, the distance is that of the route. The value is red if
+height is missing for this route.}
 \ibi{Next GR}{WP GR}{Required glide ratio over ground to reach the next waypoint,
 given by the distance to next waypoint divided by the height required to arrive
 at the safety arrival height.  Negative values indicate a climb is necessary
 to reach the waypoint.  If the height required is close to zero, the displayed
-value is `- - -'.}
+value is `- - -'. Terrain is considered as in ``Final GR''.}
 \ibi{L/D vario}{L/D Vario}{Instantaneous lift/drag ratio, given by the indicated
 airspeed divided by the total energy vertical speed, when connected to an
 intelligent variometer.  Negative values indicate climbing cruise. If the total
@@ -279,12 +281,17 @@ progress than a slower speed flown straight at the waypoint. For AAT tasks, the
 target within the AAT sector is used.}
 \ibi{Next altitude difference}{WP AltD}{Arrival altitude at the next waypoint
 relative to the safety arrival height. For AAT tasks, the target within the AAT 
-sector is used.}
+sector is used. The value is that of a glide in a straight line. If the route
+planner leads around terrain without climbing, the comment shows the arrival
+altitude of that route. It is negative if height is missing to glide around
+terrain.}
 \ibi{Next MC0 altitude difference}{WP MC0 AltD}{Arrival altitude at the next 
 waypoint with MC 0 setting relative to the safety arrival height. For AAT tasks, 
 the target within the AAT sector is used.}   
 \ibi{Next altitude arrival}{WP AltA}{Absolute arrival altitude at the next waypoint 
-in final glide. For AAT tasks, the target within the AAT sector is used.}
+in final glide. For AAT tasks, the target within the AAT sector is used. The
+comment shows the arrival altitude of a route around terrain, like in
+``Next altitude difference''.}
 \ibi{Next altitude required}{WP AltR}{Altitude required to reach the next turn
 point. For AAT tasks, the target within the AAT sector is used.}
 \ibi{Final altitude difference}{Fin AltD}{Arrival altitude at the final task
@@ -426,10 +433,12 @@ landing location.}
 \ibi{Alternate 2}{Altn 2}{Name and bearing to the second-best alternate
 landing location.}
 \ibi{Alternate 1 GR}{Altn 1 GR}{Geometric gradient to the arrival height above
-the best alternate landing location. This is not adjusted for total energy.}
+the best alternate landing location. This is not adjusted for total energy. If
+turning reach is enabled and terrain is in the way, this is the gradient along
+the way around it. The value is red if no glide leads around the terrain.}
 \ibi{Alternate 2 GR}{Altn 2 GR}{Geometric gradient to the arrival height above
 the second-best alternate landing location. This is not adjusted for total
-energy.}
+energy. Terrain is considered as in ``Alternate 1 GR''.}
 \ibi{Alternate 1 altitude difference}{Altn 1 AltD}{Arrival altitude at the best
 alternate landing location relative to the safety arrival height.}
 \ibi{Alternate 2 altitude difference}{Altn 2 AltD}{Arrival altitude at the

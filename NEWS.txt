@@ -55,6 +55,27 @@ Version 7.47 - not yet released
     kilometre keep the newer one #3093
   - draw own-ship, Cloud, and SkyLines wave lines from one list
     #3094
+* route planner
+  - find the shortest glide path around terrain which keeps the terrain
+    safety height, with the glide ratio of the current MacCready
+    setting; climbs are only planned if there is no such path
+  - find more ways around terrain in turning reach, and stop showing
+    landables as reachable which are not
+  - show the arrival altitude after a route around terrain on the final
+    glide bar; if no glide clears terrain, show how much height is
+    missing, with a cross
+  - show the arrival altitude of a route around terrain in the "WP AltD"
+    and "WP AltA" InfoBox comments
+  - consider the way around terrain in the "Fin GR", "WP GR", "Altn 1 GR"
+    and "Altn 2 GR" InfoBoxes and the required glide ratio of landables
+    on the map; the InfoBoxes are red if terrain is in the way
+  - fix the route not being updated after changing MacCready or the route
+    settings while the aircraft does not move
+  - fix no way around terrain being found with Route climb off or
+    MacCready zero
+  - fix terrain reach, landable arrival heights and the terrain warning
+    missing narrow ridges
+  - fix routes leading through a mountain behind a lower ridge
 * task
   - sign in to SoaringScoring from Services and load the contest task
     from its task manager page, shown while signed in. Upload Flight
@@ -103,6 +124,7 @@ Version 7.47 - not yet released
   - state that waypoint details image= and file= names start at the
     data directory, as in waypoints/details/ETSI_1.png #3453
   - describe which airspace the list of map elements selects
+  - describe glide routes around terrain and their arrival altitude
 * data
   - add an option on Site files to download newer copies of files
     already on the device when XCSoar starts. The progress bar

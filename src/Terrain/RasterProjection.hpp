@@ -61,6 +61,18 @@ public:
     return UnprojectFine(coords << RasterTraits::SUBPIXEL_BITS);
   }
 
+  /**
+   * Like UnprojectCoarse(), but return the center of the pixel instead
+   * of its corner.  Due to rounding, projecting the corner again may
+   * give the neighbour.
+   */
+  constexpr GeoPoint
+  UnprojectCenter(SignedRasterLocation coords) const noexcept {
+    constexpr int HALF = 1 << (RasterTraits::SUBPIXEL_BITS - 1);
+    const auto corner = coords << RasterTraits::SUBPIXEL_BITS;
+    return UnprojectFine({corner.x + HALF, corner.y + HALF});
+  }
+
   constexpr SignedRasterLocation ProjectCoarseRound(GeoPoint location) const noexcept {
     return ProjectFine(location).RoundingRightShift(RasterTraits::SUBPIXEL_BITS);
   }

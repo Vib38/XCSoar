@@ -246,6 +246,27 @@ AirspaceRoute::CheckSecondary(const RouteLink &e) noexcept
 }
 
 bool
+AirspaceRoute::IsGlideAllowed(const Route &route) const noexcept
+{
+  if (!rpolars_route.IsAirspaceEnabled())
+    return true;
+
+  /* the glide path knows nothing about airspace; leave it to the
+     regular search to avoid both */
+  for (std::size_t i = 0; i + 1 < route.size(); ++i) {
+    const RouteLink link(RoutePoint(projection.ProjectInteger(route[i]),
+                                    route[i].altitude),
+                         RoutePoint(projection.ProjectInteger(route[i + 1]),
+                                    route[i + 1].altitude),
+                         projection);
+    if (FirstIntersecting(link).airspace != nullptr)
+      return false;
+  }
+
+  return true;
+}
+
+bool
 AirspaceRoute::IsClear(const RouteLink &e) const noexcept
 {
   m_inx.airspace = nullptr;

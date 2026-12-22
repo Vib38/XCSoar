@@ -26,7 +26,8 @@ RasterMap::FirstIntersection([[maybe_unused]] const GeoPoint &origin,
                              [[maybe_unused]] const int h_destination,
                              [[maybe_unused]] const int h_virt,
                              [[maybe_unused]] const int h_ceiling,
-                             [[maybe_unused]] const int h_safety) const noexcept
+                             [[maybe_unused]] const int h_safety,
+                             [[maybe_unused]] const bool allow_climb) const noexcept
 {
   return Intersection::Invalid();
 }

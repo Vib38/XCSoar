@@ -30,11 +30,18 @@ struct ReachResult {
   int terrain;
 
   /**
+   * The additional distance [m] of the way around terrain, compared to
+   * the straight line.
+   */
+  int detour;
+
+  /**
    * This attribute describes whether the #terrain attribute is valid.
    */
   Validity terrain_valid;
 
   constexpr void Clear() noexcept {
+    detour = 0;
     terrain_valid = Validity::INVALID;
   }
 

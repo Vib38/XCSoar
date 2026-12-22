@@ -2,6 +2,10 @@ ROUTE_SRC_DIR = $(SRC)/Engine/Route
 
 ROUTE_SOURCES = \
 	$(ROUTE_SRC_DIR)/Config.cpp \
+	$(ROUTE_SRC_DIR)/GlideGradient.cpp \
+	$(ROUTE_SRC_DIR)/GlideGrid.cpp \
+	$(ROUTE_SRC_DIR)/GlidePath.cpp \
+	$(ROUTE_SRC_DIR)/GlideReach.cpp \
 	$(ROUTE_SRC_DIR)/RoutePlanner.cpp \
 	$(ROUTE_SRC_DIR)/AirspaceRoute.cpp \
 	$(ROUTE_SRC_DIR)/TerrainRoute.cpp \

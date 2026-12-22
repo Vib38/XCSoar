@@ -2,9 +2,12 @@
 // Copyright The XCSoar Project
 
 #include "TerrainRoute.hpp"
+#include "GlidePath.hpp"
 #include "ReachResult.hpp"
 #include "ReachFan.hpp"
 #include "Terrain/RasterMap.hpp"
+
+#include <algorithm>
 
 void
 TerrainRoute::UpdatePolar(const GlideSettings &settings,
@@ -43,7 +46,10 @@ TerrainRoute::SolveReach(const AGeoPoint &origin,
   rpolars.SetConfig(config, origin.altitude, h_ceiling);
 
   ReachFan reach;
-  reach.Solve(origin, rpolars, terrain, do_solve);
+  if (reach.Solve(origin, rpolars, terrain, do_solve) && do_solve &&
+      terrain != nullptr && !working && config.IsTurningReachEnabled())
+    reach.SolveTurning(origin, rpolars, *terrain);
+
   return reach;
 }
 
@@ -67,6 +73,31 @@ TerrainRoute::Intersection(const AGeoPoint &origin,
 {
   const FlatProjection proj(origin);
   return rpolars_route.Intersection(origin, destination, terrain, proj);
+}
+
+bool
+TerrainRoute::SolveGlide(const AGeoPoint &origin,
+                         const AGeoPoint &destination,
+                         Route &route) const noexcept
+{
+  if (terrain == nullptr || !rpolars_route.IsTerrainEnabled())
+    return false;
+
+  if (!FindGlidePath(*terrain, rpolars_route, destination, origin, route)) {
+    if (!FindLowestGlidePath(*terrain, rpolars_route, destination, origin,
+                             route))
+      return false;
+
+    /* its grid is a different one, so it may find a gap which the other
+       search has missed; glide from the current altitude then */
+    const auto excess = destination.altitude - route.front().altitude;
+    if (excess > 0)
+      for (auto &i : route)
+        i.altitude += excess;
+  }
+
+  std::reverse(route.begin(), route.end());
+  return true;
 }
 
 bool

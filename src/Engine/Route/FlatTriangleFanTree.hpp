@@ -75,6 +75,14 @@ public:
   }
 
   /**
+   * Is the point inside of this fan, not considering its children?
+   */
+  [[gnu::pure]]
+  bool IsInsideFan(FlatGeoPoint p) const noexcept {
+    return fan.IsInside(p, IsRoot());
+  }
+
+  /**
    * Attempt to find a path to the specified #FlatGeoPoint higher than
    * the given #arrival_height.  If one is found, #arrival_height is
    * updated and the method returns true.
