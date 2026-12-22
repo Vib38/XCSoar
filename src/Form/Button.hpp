@@ -102,6 +102,8 @@ public:
    */
   void SetMenuCaption(const ButtonLook &look, const char *caption) noexcept;
 
+  void SetRenderer(std::unique_ptr<ButtonRenderer> _renderer) noexcept;
+
   void SetSelected(bool _selected);
 
   void SetCursorKeyGroup(ButtonPanel *p) noexcept { cursor_key_group = p; }

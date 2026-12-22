@@ -159,6 +159,8 @@ namespace InfoBoxFactory
     e_Ballast, /* Ballast; comment is wing loading, red over MTOW */
     e_WP_VMG, /* Speed VMG: the component of ground speed made good towards the next waypoint */
     e_CustomText, /* Shows the free text configured for this slot instead of a value */
+    e_Alternate_1_Distance, /* Distance to the best alternate landing location */
+    e_Alternate_2_Distance, /* Distance to the second-best alternate landing location */
     e_NUM_TYPES /* Last item */
   };
 

@@ -1751,7 +1751,7 @@ msgid "Ack Day"
 msgstr "Plus d'alerte aujourd'hui"
 
 msgid "Settings"
-msgstr "Paramètres"
+msgstr "Réglages"
 
 msgid "Map elements at this location"
 msgstr "Éléments de la carte à cet endroit"
@@ -8164,11 +8164,11 @@ msgstr ""
 
 #, c++-format
 msgid "Altn {} {}"
-msgstr "Altn {} {}"
+msgstr "Dégt {} {}"
 
 #, c++-format
 msgid "Altn {} {} {}"
-msgstr "Altn {} {} {}"
+msgstr "Dégt {} {} {}"
 
 #, c-format
 msgid "%d secs"
@@ -14163,3 +14163,57 @@ msgstr "Ruban de cap"
 #: src/Dialogs/Settings/Panels/SymbolsConfigPanel.cpp
 msgid "Display graduations along the top edge of the map in cruise. The centre mark is the ground track, the magenta mark the direction of the active waypoint, as in the Bearing Difference InfoBox. Steer to bring the magenta mark to the centre: it turns green when on course."
 msgstr "Affiche des graduations le long du bord haut de la carte en transition. Le repère central est la route suivie, le trait magenta la direction du point actif, comme l'InfoBox Différence de cap. Amenez le trait magenta au centre : il passe au vert quand le cap est bon."
+
+#: Data/Input/default.xci
+msgid ""
+"Prepare\n"
+"the flight"
+msgstr ""
+"Préparer\n"
+"le vol"
+
+#: Data/Input/default.xci
+msgid ""
+"Where\n"
+"to land"
+msgstr ""
+"Où me\n"
+"poser"
+
+msgid "My task"
+msgstr "Mon circuit"
+
+msgid "My glider"
+msgstr "Mon planeur"
+
+#: Data/Input/default.xci
+msgid ""
+"All\n"
+"menus"
+msgstr ""
+"Tous les\n"
+"menus"
+
+msgid "Alternate 1 distance"
+msgstr "Distance dégagement 1"
+
+msgid "Alternate 2 distance"
+msgstr "Distance dégagement 2"
+
+msgid "Altn 1 Dist"
+msgstr "Dist. Dgmt1"
+
+msgid "Altn 2 Dist"
+msgstr "Dist. Dgmt2"
+
+#, c++-format
+msgid "Altn {}"
+msgstr "Dégt {}"
+
+msgctxt "Abbreviation"
+msgid "Dist"
+msgstr "Dist."
+
+#: Data/Input/default.xci
+msgid "Go to"
+msgstr "Aller à"

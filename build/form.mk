@@ -14,6 +14,7 @@ FORM_SOURCES = \
 	$(SRC)/Renderer/BitmapButtonRenderer.cpp \
 	$(SRC)/Renderer/ColorButtonRenderer.cpp \
 	$(SRC)/Renderer/LiteTileRenderer.cpp \
+	$(SRC)/Renderer/MenuTileRenderer.cpp \
 	$(SRC)/Renderer/GestureRenderer.cpp \
 	$(FORM_SRC_DIR)/Control.cpp \
 	$(FORM_SRC_DIR)/Panel.cpp \

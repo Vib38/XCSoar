@@ -6,6 +6,9 @@
 #include "ui/window/SingleWindow.hpp"
 #include "Input/InputEvents.hpp"
 #include "Screen/Layout.hpp"
+#include "Look/ButtonLook.hpp"
+#include "Look/Colors.hpp"
+#include "Renderer/MenuTileRenderer.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -78,13 +81,19 @@ MenuBar::MenuBar(ContainerWindow &parent, const PixelRect &rc,
 
 void
 MenuBar::ShowButton(unsigned i, bool enabled, const char *text,
-                    unsigned event)
+                    unsigned event, LiteIcon icon)
 {
   assert(i < MAX_BUTTONS);
 
   Button &button = buttons[i];
 
-  button.SetMenuCaption(look, text);
+  if (icon != LiteIcon::NONE) {
+    /* what a pilot looks for in flight stands out */
+    const Color color = i < 5 ? COLOR_TEXT_SECONDARY : COLOR_XCSOAR;
+    button.SetRenderer(std::make_unique<MenuTileRenderer>(*look.font, text,
+                                                          icon, color));
+  } else
+    button.SetMenuCaption(look, text);
   button.SetEnabled(enabled && event > 0);
   button.SetEvent(event);
   button.ShowOnTop();

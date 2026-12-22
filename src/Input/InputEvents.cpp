@@ -256,6 +256,16 @@ InputEvents::UpdateOverlayMode() noexcept
       overlay_mode = MODE_DEFAULT;
   } else
     overlay_mode = MODE_DEFAULT;
+
+  if (overlay_mode == MODE_DEFAULT &&
+      CommonInterface::GetUISettings().dialog.expert) {
+    /* the items that only an expert sees */
+    StaticString<InputConfig::MAX_MODE_STRING + 32> name;
+    name.Format("%s.Expert", input_config.modes[current_mode].c_str());
+
+    if (const int m = input_config.LookupMode(name.c_str()); m >= 0)
+      overlay_mode = (Mode)m;
+  }
 }
 
 // -----------------------------------------------------------------------

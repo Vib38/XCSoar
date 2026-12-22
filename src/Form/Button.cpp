@@ -131,6 +131,13 @@ Button::SetMenuCaption(const ButtonLook &look, const char *caption) noexcept
 }
 
 void
+Button::SetRenderer(std::unique_ptr<ButtonRenderer> _renderer) noexcept
+{
+  renderer = std::move(_renderer);
+  Invalidate();
+}
+
+void
 Button::SetSelected(bool _selected)
 {
   if (_selected == selected)

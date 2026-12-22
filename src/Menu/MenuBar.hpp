@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Form/Button.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
 
 /*
     Menubar button height as a fraction of the screen height
@@ -45,8 +46,12 @@ public:
           const ButtonLook &look);
 
 public:
+  /**
+   * @param icon draw the button as a tile with this icon above the
+   * label
+   */
   void ShowButton(unsigned i, bool enabled, const char *text,
-                  unsigned event);
+                  unsigned event, LiteIcon icon=LiteIcon::NONE);
   void HideButton(unsigned i);
 
   /** Keep visible menu buttons above page overlays and below dialogs. */

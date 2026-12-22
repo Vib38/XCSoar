@@ -18,6 +18,7 @@
 #include "Language/Language.hpp"
 #include "BackendComponents.hpp"
 #include "DataComponents.hpp"
+#include "util/CharUtil.hxx"
 
 #include <array>
 #include <mutex>
@@ -108,6 +109,34 @@ GetAlternateInfoBoxValueColor(const ResolvedAlternateInfo& alternate) noexcept
   return 0;
 }
 
+/**
+ * The part of a field's name that fits below a number: without the
+ * number of a landing guide ("#42 ") and without the ICAO code, unless
+ * that is all there is.
+ */
+[[gnu::pure]]
+const char *
+GetShortFieldName(const Waypoint &waypoint) noexcept
+{
+  const char *name = waypoint.name.c_str();
+
+  if (*name == '#') {
+    const char *p = name + 1;
+    while (IsDigitASCII(*p))
+      ++p;
+    if (p > name + 1 && *p == ' ' && p[1] != '\0')
+      name = p + 1;
+  }
+
+  unsigned n = 0;
+  while (n < 5 && IsUpperAlphaASCII(name[n]))
+    ++n;
+  if (n == 4 && name[4] == ' ' && name[5] != '\0')
+    name += 5;
+
+  return name;
+}
+
 void
 MarkAlternateInfoBoxesDirty() noexcept
 {
@@ -194,14 +223,21 @@ void
 SetAlternateTitle(InfoBoxData &data, AlternateInfoBoxSlot slot,
                   const char *suffix) noexcept
 {
-  const char *mode_label =
-    GetAlternateModeShortLabel(GetAlternateInfoBoxMode(slot));
   const unsigned display_number = GetAlternateInfoBoxSlotDisplayNumber(slot);
+  const auto mode = GetAlternateInfoBoxMode(slot);
 
-  if (suffix == nullptr)
-    data.FmtTitle(_("Altn {} {}"), display_number, mode_label);
+  /* automatic is the normal case and needs no mention: the title has
+     little room */
+  if (mode == AlternateInfoBoxMode::MANUAL) {
+    const char *mode_label = GetAlternateModeShortLabel(mode);
+    if (suffix == nullptr)
+      data.FmtTitle(_("Altn {} {}"), display_number, mode_label);
+    else
+      data.FmtTitle(_("Altn {} {} {}"), display_number, suffix, mode_label);
+  } else if (suffix == nullptr)
+    data.FmtTitle(_("Altn {}"), display_number);
   else
-    data.FmtTitle(_("Altn {} {} {}"), display_number, suffix, mode_label);
+    data.FmtTitle(_("Altn {} {}"), display_number, suffix);
 }
 
 } // namespace
@@ -276,7 +312,7 @@ InfoBoxContentAlternateName::Update(InfoBoxData &data) noexcept
     return;
   }
 
-  data.SetComment(alternate.waypoint->name.c_str());
+  data.SetComment(GetShortFieldName(*alternate.waypoint));
 
   // Set Value
   Angle Value = alternate.solution.vector.bearing -
@@ -298,7 +334,7 @@ InfoBoxContentAlternateGR::Update(InfoBoxData &data) noexcept
     return;
   }
 
-  data.SetComment(alternate.waypoint->name.c_str());
+  data.SetComment(GetShortFieldName(*alternate.waypoint));
 
   double gradient =
     ::AngleToGradient(alternate.solution.DestinationAngleGround());
@@ -328,11 +364,27 @@ InfoBoxContentAlternateAltDiff::Update(InfoBoxData &data) noexcept
     return;
   }
 
-  data.SetComment(alternate.waypoint->name.c_str());
+  data.SetComment(GetShortFieldName(*alternate.waypoint));
 
   const auto &settings = CommonInterface::GetComputerSettings();
   auto altitude_difference =
     alternate.solution.SelectAltitudeDifference(settings.task.glide);
   data.SetValueFromArrival(altitude_difference);
+  data.SetValueColor(GetAlternateInfoBoxValueColor(alternate));
+}
+
+void
+InfoBoxContentAlternateDistance::Update(InfoBoxData &data) noexcept
+{
+  SetAlternateTitle(data, slot, C_("Abbreviation", "Dist"));
+
+  const auto alternate = ResolveAlternateInfo(slot);
+  if (!alternate.IsValid()) {
+    data.SetInvalid();
+    return;
+  }
+
+  data.SetComment(GetShortFieldName(*alternate.waypoint));
+  data.SetValueFromDistance(alternate.solution.vector.distance);
   data.SetValueColor(GetAlternateInfoBoxValueColor(alternate));
 }

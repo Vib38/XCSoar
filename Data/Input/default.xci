@@ -1251,35 +1251,121 @@ location=9
 # mode=Menu
 # -------------
 
+# XCSoar Lite: every item does something at once, there are no
+# sub-menus.  In expert mode, "All menus" replaces "Quit" and opens the
+# menus of XCSoar, below as mode=AllMenus.
+
 mode=Menu
+type=key
+data=ESCAPE
+event=Mode default
+label=Close
+location=1
+
+mode=Menu
+type=key
+data=APP2
+event=Setup Basic
+event=Mode default
+label=Prepare\nthe flight
+location=2
+
+mode=Menu
+type=key
+data=APP3
+event=Setup System
+event=Mode default
+label=Settings
+location=3
+
+mode=Menu
+type=key
+data=APP4
+event=Exit system
+event=Mode default
+label=Quit
+location=4
+
+mode=Menu
+type=key
+data=6
+event=Setup Alternates
+event=Mode default
+label=Where\nto land$(CheckWaypointFile)
+location=5
+
+mode=Menu
+type=key
+data=7
+event=WaypointDetails select
+event=Mode default
+label=Go to$(CheckWaypointFile)
+location=6
+
+mode=Menu
+type=key
+data=8
+event=Calculator
+event=Mode default
+label=My task
+location=7
+
+mode=Menu
+type=key
+data=9
+event=AirSpace list
+event=Mode default
+label=Airspaces
+location=8
+
+mode=Menu
+type=key
+data=0
+event=Setup Plane
+event=Mode default
+label=My glider
+location=9
+
+mode=Menu.Expert
+type=key
+data=APP4
+event=Mode AllMenus
+label=All\nmenus
+location=4
+
+# -------------
+# mode=AllMenus
+# -------------
+
+mode=AllMenus
 type=key
 data=APP1
 event=Mode Nav1
 label=Nav
 location=1
 
-mode=Menu
+mode=AllMenus
 type=key
 data=APP2
 event=Mode Display1
 label=Display
 location=2
 
-mode=Menu
+mode=AllMenus
 type=key
 data=APP3
 event=Mode Config1
 label=Config
 location=3
 
-mode=Menu
+mode=AllMenus
 type=key
 data=APP4
 event=Mode Info1
 label=Info
 location=4
 
-mode=Menu
+mode=AllMenus
 type=key
 data=9
 event=LockScreen
@@ -1287,14 +1373,14 @@ event=Mode default
 label=Lock Screen
 location=7
 
-mode=Menu
+mode=AllMenus
 type=key
 data=ESCAPE
 event=Mode default
 label=Cancel
 location=8
 
-mode=Menu
+mode=AllMenus
 type=key
 data=0
 event=Exit system

@@ -1392,6 +1392,28 @@ static constexpr MetaData meta_data[] = {
     IBFHelper<InfoBoxContentCustomText>::Create,
   },
 
+  // e_Alternate_1_Distance
+  {
+    Group::WAYPOINT,
+    N_("Alternate 1 distance"),
+    N_("Altn 1 Dist"),
+    N_("Distance to the best alternate landing location."),
+    []() noexcept -> InfoBoxContent * {
+      return new InfoBoxContentAlternateDistance(AlternateInfoBoxSlot::FIRST);
+    },
+  },
+
+  // e_Alternate_2_Distance
+  {
+    Group::WAYPOINT,
+    N_("Alternate 2 distance"),
+    N_("Altn 2 Dist"),
+    N_("Distance to the second-best alternate landing location."),
+    []() noexcept -> InfoBoxContent * {
+      return new InfoBoxContentAlternateDistance(AlternateInfoBoxSlot::SECOND);
+    },
+  },
+
 };
 
 static_assert(ARRAY_SIZE(meta_data) == NUM_TYPES,

@@ -122,3 +122,11 @@ public:
 
   void Update(InfoBoxData &data) noexcept override;
 };
+
+class InfoBoxContentAlternateDistance : public InfoBoxContentAlternateBase
+{
+public:
+  using InfoBoxContentAlternateBase::InfoBoxContentAlternateBase;
+
+  void Update(InfoBoxData &data) noexcept override;
+};

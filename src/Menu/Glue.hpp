@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "Renderer/LiteTileRenderer.hpp"
+
 class Menu;
 class MenuBar;
 
@@ -10,7 +12,8 @@ namespace MenuGlue {
 
 void
 SetLabelText(MenuBar &bar, unsigned i,
-             const char *text, unsigned event) noexcept;
+             const char *text, unsigned event,
+             LiteIcon icon=LiteIcon::NONE) noexcept;
 
   /**
    * Show the specified menu.
