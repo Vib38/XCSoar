@@ -61,6 +61,8 @@ Version 7.47 - not yet released
     setting; climbs are only planned if there is no such path
   - turning reach finds more ways around terrain, and no longer shows
     landables as reachable which are not
+  - fix the route not being updated after changing MacCready or the route
+    settings while the aircraft does not move
   - fix no way around terrain being found with Route climb off or
     MacCready zero
   - fix terrain reach, landable arrival heights and the terrain warning

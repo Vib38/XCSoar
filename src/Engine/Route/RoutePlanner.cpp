@@ -320,6 +320,9 @@ RoutePlanner::UpdatePolar(const GlideSettings &settings,
 {
   rpolars_route.SetConfig(config);
   rpolars_route.Initialise(settings, task_polar, wind);
+
+  /* the previous solution may be wrong for these settings */
+  dirty = true;
 }
 
 void

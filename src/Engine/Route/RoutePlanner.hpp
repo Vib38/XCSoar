@@ -43,8 +43,11 @@ class GlidePolar;
  * the planner would have to expect climbs exactly at particular locations,
  * which is unrealistic.
  *
- * Replanning is not performed when the origin/destination or other properties
- * have not changed.
+ * Replanning is not performed when neither the origin/destination has
+ * changed nor UpdatePolar() was called.
+ *
+ * If the origin can be reached without climbing, SolveGlide() finds the
+ * shortest path, which is preferred over the minimum time path.
  *
  * Failures of the solver result in the route reverting to direct flight from
  * origin to destination.
