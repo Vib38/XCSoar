@@ -20,6 +20,7 @@
 #include <array>
 #include <cmath>
 #include <initializer_list>
+#include <numbers>
 #include <string_view>
 
 /** the dark slate of the Lite charter (menu button, "Close") */
@@ -106,8 +107,8 @@ public:
 #ifdef ENABLE_OPENGL
     constexpr unsigned N = 24;
     for (unsigned i = 0; i < N; ++i) {
-      const float a0 = 2 * float(M_PI) * i / N;
-      const float a1 = 2 * float(M_PI) * (i + 1) / N;
+      const float a0 = 2 * float(std::numbers::pi) * i / N;
+      const float a1 = 2 * float(std::numbers::pi) * (i + 1) / N;
       Line(x + r * std::cos(a0), y + r * std::sin(a0),
            x + r * std::cos(a1), y + r * std::sin(a1));
     }
