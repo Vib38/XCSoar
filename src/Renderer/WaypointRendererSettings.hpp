@@ -68,7 +68,7 @@ struct WaypointRendererSettings {
     label_selection = LabelSelection::ALL;
     landable_render_mode = LabelShape::ROUNDED_BLACK;
 
-    landable_style = LandableStyle::LITE;
+    landable_style = LandableStyle::PURPLE_CIRCLE;
     vector_landable_rendering = true;
     scale_runway_length = false;
     landable_rendering_scale = 100;
