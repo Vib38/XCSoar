@@ -130,7 +130,22 @@ public:
                                row_renderer,
                                UIGlobals::GetMapLook().waypoint,
                                CommonInterface::GetMapSettings().waypoint,
-                               reach.reachability);
+                               reach.reachability,
+                               IsBlocked(waypoint));
+  }
+
+  /**
+   * Does terrain block the glide to this waypoint, like the red cross
+   * on the map says?  Known for the active waypoint only.
+   */
+  [[gnu::pure]]
+  static bool IsBlocked(const Waypoint &waypoint) noexcept {
+    if (!CommonInterface::Calculated().terrain_warning_location.IsValid())
+      return false;
+
+    const auto active =
+      backend_components->protected_task_manager->GetActiveWaypoint();
+    return active != nullptr && *active == waypoint;
   }
 
   bool CanActivateItem([[maybe_unused]] unsigned index) const noexcept override {

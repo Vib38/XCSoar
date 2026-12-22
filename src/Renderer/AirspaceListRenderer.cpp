@@ -3,6 +3,8 @@
 
 #include "AirspaceListRenderer.hpp"
 #include "Language/Language.hpp"
+#include "util/StringAPI.hxx"
+#include "Interface.hpp"
 #include "TwoTextRowsRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
@@ -39,6 +41,14 @@ NormalizeSingleLine(const char *text)
 }
 
 static void
+FormatLimit(char *buffer, const AirspaceAltitude &altitude) noexcept
+{
+  AirspaceFormatter::FormatAltitudeShort(buffer, altitude);
+  if (StringIsEqual(buffer, "GND"))
+    strcpy(buffer, C_("Airspace", "ground"));
+}
+
+static void
 Draw(Canvas &canvas, PixelRect rc,
      const AbstractAirspace &airspace,
      const char *primary_text, const char *secondary_text,
@@ -59,6 +69,21 @@ Draw(Canvas &canvas, PixelRect rc,
                                 renderer_settings, look);
 
   rc.left += line_height + padding;
+
+  if (!CommonInterface::GetUISettings().dialog.expert) {
+    /* XCSoar Lite: the whole name, and below "base - top" */
+    char base[40], top[40];
+    FormatLimit(base, airspace.GetBase());
+    FormatLimit(top, airspace.GetTop());
+
+    StaticString<100> limits;
+    limits.Format("%s – %s", base, top);
+
+    row_renderer.DrawFirstRow(canvas, rc, safe_primary);
+    rc.right = row_renderer.DrawRightSecondRow(canvas, rc, limits);
+    row_renderer.DrawSecondRow(canvas, rc, safe_secondary);
+    return;
+  }
 
   // Draw upper airspace altitude limit
   char buffer[40];
@@ -117,9 +142,11 @@ AirspaceListRenderer::Draw(Canvas &canvas, const PixelRect rc,
     : class_or_type;
   StaticString<256> type_with_location(base_type != nullptr ? base_type : "");
 
-  type_with_location.AppendFormat(" - %s - %s",
-                                  FormatUserDistanceSmart(vector.distance).c_str(),
-                                  FormatBearing(vector.bearing).c_str());
+  type_with_location.AppendFormat("  ·  %s",
+                                  FormatUserDistanceSmart(vector.distance).c_str());
+  if (CommonInterface::GetUISettings().dialog.expert)
+    type_with_location.AppendFormat("  ·  %s",
+                                    FormatBearing(vector.bearing).c_str());
 
   if (is_notam) {
     // NOTAMs: class/type + distance + bearing as primary, name as secondary

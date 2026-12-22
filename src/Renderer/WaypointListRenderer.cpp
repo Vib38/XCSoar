@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "WaypointListRenderer.hpp"
+#include "Interface.hpp"
 #include "TwoTextRowsRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Screen/Layout.hpp"
@@ -31,7 +32,9 @@ FormatWaypointDetails(Buffer &buffer, const Waypoint &waypoint)
     buffer.AppendFormat(" - %s MHz", radio);
   }
 
-  if (!waypoint.comment.empty()) {
+  if (CommonInterface::GetUISettings().dialog.expert &&
+      !waypoint.comment.empty()) {
+    /* long: beginners read it in the details, where it is complete */
     buffer.AppendFormat(" - %s", waypoint.comment.c_str());
   }
 }
@@ -118,7 +121,8 @@ WaypointListRenderer::Draw(Canvas &canvas, PixelRect rc,
                            const TwoTextRowsRenderer &row_renderer,
                            const WaypointLook &look,
                            const WaypointRendererSettings &settings,
-                           WaypointReachability reachable)
+                           WaypointReachability reachable,
+                           bool blocked)
 {
   const unsigned padding = Layout::GetTextPadding();
   const unsigned line_height = rc.GetHeight();
@@ -149,6 +153,10 @@ WaypointListRenderer::Draw(Canvas &canvas, PixelRect rc,
   buffer.Format("%s  ·  %s %s",
                 FormatUserDistanceSmart(distance).c_str(),
                 C_("Landable", "arrival"), alt);
+
+  if (blocked)
+    /* the red cross on the map, in a word */
+    buffer.AppendFormat("  ·  %s", C_("InfoBox", "terrain"));
 
   if (waypoint.radio_frequency.IsDefined()) {
     waypoint.radio_frequency.Format(radio, ARRAY_SIZE(radio));

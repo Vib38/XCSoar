@@ -121,6 +121,13 @@ MakeLabel(const AvailableFile &file)
         s.erase(j);
     }
 
+  if (const auto i = s.find("guide-des-aires-de-securite"); i != s.npos)
+    s.replace(i, std::strlen("guide-des-aires-de-securite"),
+              "Aires de sécurité");
+
+  if (const auto i = s.find("Alps"); i != s.npos)
+    s.replace(i, 4, C_("Region", "Alps"));
+
   bool high_resolution = false;
   if (const auto i = s.find("_HighRes"); i != s.npos) {
     s.erase(i);

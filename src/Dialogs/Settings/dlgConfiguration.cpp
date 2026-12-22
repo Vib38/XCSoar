@@ -244,9 +244,9 @@ static constexpr TabMenuPage setup_pages[] = {
  */
 static constexpr TabMenuPage lite_pages[] = {
   { N_("Maps and files"), CreateSiteConfigPanel, nullptr, LiteIcon::FOLDER },
-  { N_("Safety"), CreateSafetyFactorsConfigPanel, nullptr, LiteIcon::LANDABLE },
+  { N_("Safety"), CreateSafetyFactorsConfigPanel, nullptr, LiteIcon::SHIELD },
   { N_("Airspaces"), CreateAirspaceConfigPanel, nullptr, LiteIcon::ZONE },
-  { N_("Terrain"), CreateTerrainDisplayConfigPanel, nullptr, LiteIcon::CHART },
+  { N_("Terrain"), CreateTerrainDisplayConfigPanel, nullptr, LiteIcon::MOUNTAIN },
   { N_("Fields and points"), CreateWaypointDisplayConfigPanel, nullptr, LiteIcon::RUNWAY },
   { N_("Map orientation"), CreateMapDisplayConfigPanel, nullptr, LiteIcon::GO },
   { N_("On the map"), CreateSymbolsConfigPanel, nullptr, LiteIcon::EYE },
@@ -254,18 +254,18 @@ static constexpr TabMenuPage lite_pages[] = {
 #ifdef HAVE_HTTP
   { NC_("Setting", "NOTAM"), CreateNOTAMConfigPanel, nullptr, LiteIcon::INFO },
 #endif
-  { N_("Terrain reach"), CreateRouteConfigPanel, nullptr, LiteIcon::ROUTE },
+  { N_("Terrain reach"), CreateRouteConfigPanel, nullptr, LiteIcon::REACH },
   { N_("InfoBoxes"), CreateInfoBoxesConfigPanel, nullptr, LiteIcon::GRID },
-  { N_("Text size"), CreateLayoutConfigPanel, nullptr, LiteIcon::MENU },
+  { N_("Text size"), CreateLayoutConfigPanel, nullptr, LiteIcon::TEXT },
 #ifdef HAVE_PCM_PLAYER
   { N_("Sound"), CreateAudioConfigPanel, nullptr, LiteIcon::BELL },
 #endif
-  { N_("Pilot"), CreateLoggerConfigPanel, nullptr, LiteIcon::SAILPLANE },
+  { N_("Pilot"), CreateLoggerConfigPanel, nullptr, LiteIcon::PERSON },
   { "WeGlide", CreateWeGlideConfigPanel, nullptr, LiteIcon::UPLOAD },
 #ifdef HAVE_TRACKING
   { "XCSoar Cloud", CreateCloudConfigPanel, nullptr, LiteIcon::CLOUD },
 #endif
-  { N_("Language"), CreateInterfaceConfigPanel, nullptr, LiteIcon::CHECK },
+  { N_("Language"), CreateInterfaceConfigPanel, nullptr, LiteIcon::GLOBE },
   { N_("Units"), CreateUnitsConfigPanel, nullptr, LiteIcon::RULER },
   { N_("Screen"), CreateDisplayConfigPanel, nullptr, LiteIcon::SCREEN },
   { nullptr, nullptr }

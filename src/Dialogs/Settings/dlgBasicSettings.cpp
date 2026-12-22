@@ -369,7 +369,8 @@ FlightSetupPanel::Prepare(ContainerWindow &parent,
     wp->RefreshDisplay();
   }
 
-  AddReadOnly(_("Altitude"), NULL, "%.0f %s",
+  /* the altimeter; the InfoBox may show the altitude of the GPS */
+  AddReadOnly(_("Altitude (QNH)"), NULL, "%.0f %s",
               UnitGroup::ALTITUDE, 0);
 
   wp = AddFloat(_("Max. temp."),

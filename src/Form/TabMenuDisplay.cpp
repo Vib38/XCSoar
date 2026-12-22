@@ -128,8 +128,8 @@ TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
   canvas.Select(*look.button.font);
 
   const unsigned font_height = look.button.font->GetHeight();
-  const unsigned padding = 3 * Layout::GetTextPadding();
-  const unsigned icon_size = font_height * 3 / 2;
+  const unsigned padding = 2 * Layout::GetTextPadding();
+  const unsigned icon_size = font_height * 4 / 3;
 
   for (unsigned i = 0; i < buttons.size(); ++i) {
     const auto &b = buttons[i];

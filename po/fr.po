@@ -1939,7 +1939,7 @@ msgstr ""
 "Ouvrir la configuration du plan maintenant ?"
 
 msgid "Flight Setup"
-msgstr "Configuration vol"
+msgstr "Préparer le vol"
 
 msgid "Crew"
 msgstr "Équipage"
@@ -14361,3 +14361,20 @@ msgstr "arrivée"
 msgctxt "InfoBox"
 msgid "terrain"
 msgstr "relief"
+
+msgid "Altitude (QNH)"
+msgstr "Altitude (QNH)"
+
+msgid "Add an instrument"
+msgstr "Ajouter un instrument"
+
+msgid "FLARM, vario or GPS"
+msgstr "FLARM, vario ou GPS"
+
+msgctxt "Airspace"
+msgid "ground"
+msgstr "sol"
+
+msgctxt "Region"
+msgid "Alps"
+msgstr "Alpes"

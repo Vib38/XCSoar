@@ -101,6 +101,37 @@ DrawStatusToken(Canvas &canvas, PixelPoint &p,
   need_sep = true;
 }
 
+[[gnu::pure]]
+static bool
+IsExpert() noexcept
+{
+  return CommonInterface::GetUISettings().dialog.expert;
+}
+
+/**
+ * XCSoar Lite: the devices in use and one row to add another.
+ */
+[[gnu::pure]]
+static unsigned
+GetVisibleDevices() noexcept
+{
+  if (IsExpert())
+    return NUMDEV;
+
+  const auto &devices = CommonInterface::GetSystemSettings().devices;
+  unsigned n = NUMDEV;
+  while (n > 0 && devices[n - 1].port_type == DeviceConfig::PortType::DISABLED)
+    --n;
+  return std::min(n + 1, unsigned(NUMDEV));
+}
+
+static void
+EnableButton(Button *button, bool enabled) noexcept
+{
+  if (button != nullptr)
+    button->SetEnabled(enabled);
+}
+
 class DeviceListWidget final
   : public ListWidget,
     NullBlackboardListener, PortListener {
@@ -257,8 +288,9 @@ class DeviceListWidget final
   Button *disable_button;
   Button *reconnect_button, *flight_button;
   Button *edit_button;
-  Button *manage_button, *monitor_button;
-  Button *debug_button;
+  /** these exist in expert mode only */
+  Button *manage_button = nullptr, *monitor_button = nullptr;
+  Button *debug_button = nullptr;
 
   Notify port_state_notify{[this]{
     if (RefreshList())
@@ -347,7 +379,7 @@ DeviceListWidget::Prepare(ContainerWindow &parent,
   const unsigned margin = Layout::GetTextPadding();
   font_height = look.list.font->GetHeight();
   CreateList(parent, look, rc, 3 * margin + font_height +
-             look.small_font.GetHeight()).SetLength(NUMDEV);
+             look.small_font.GetHeight()).SetLength(GetVisibleDevices());
 
   for (Item &i : items)
     i.Clear();
@@ -359,6 +391,12 @@ bool
 DeviceListWidget::RefreshList()
 {
   bool modified = false;
+
+  if (const unsigned n = GetVisibleDevices(); n != GetList().GetLength()) {
+    GetList().SetLength(n);
+    modified = true;
+  }
+
   for (unsigned i = 0; i < NUMDEV; ++i) {
     Item &item = items[i];
 
@@ -397,10 +435,12 @@ DeviceListWidget::CreateButtons(WidgetDialog &dialog)
     DownloadFlightFromCurrent();
   });
 
+  if (IsExpert())
   manage_button = dialog.AddButton(_("Manage"), [this](){
     ManageCurrent();
   });
 
+  if (IsExpert())
   monitor_button = dialog.AddButton(_("Monitor"), [this](){
     MonitorCurrent();
   });
@@ -413,6 +453,7 @@ DeviceListWidget::CreateButtons(WidgetDialog &dialog)
     EnableDisableCurrent();
   });
 
+  if (IsExpert())
   debug_button = dialog.AddButton(_("Debug"), [this](){
     DebugCurrent();
   });
@@ -437,18 +478,18 @@ DeviceListWidget::UpdateButtons()
   if (is_simulator() || current >= NUMDEV || devices == nullptr) {
     reconnect_button->SetEnabled(false);
     flight_button->SetEnabled(false);
-    manage_button->SetEnabled(false);
-    monitor_button->SetEnabled(false);
-    debug_button->SetEnabled(false);
+    EnableButton(manage_button, false);
+    EnableButton(monitor_button, false);
+    EnableButton(debug_button, false);
   } else {
     const DeviceDescriptor &device = (*devices)[current];
 
     reconnect_button->SetEnabled(!device.GetConfig().IsDisabled() && 
                                  !device.IsWaitingToCallOpen());
     flight_button->SetEnabled(device.IsLogger());
-    manage_button->SetEnabled(device.IsManageable());
-    monitor_button->SetEnabled(device.GetConfig().UsesPort());
-    debug_button->SetEnabled(device.GetConfig().UsesPort() &&
+    EnableButton(manage_button, device.IsManageable());
+    EnableButton(monitor_button, device.GetConfig().UsesPort());
+    EnableButton(debug_button, device.GetConfig().UsesPort() &&
                              device.GetState() == PortState::READY);
   }
 
@@ -615,6 +656,17 @@ DeviceListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
   const Flags flags(*items[idx]);
 
   const unsigned margin = Layout::GetTextPadding();
+
+  if (!IsExpert() && config.port_type == DeviceConfig::PortType::DISABLED) {
+    canvas.Select(*look.list.font);
+    canvas.DrawText(rc.GetTopLeft() + PixelSize{margin, margin},
+                    _("Add an instrument"));
+    canvas.Select(look.small_font);
+    canvas.DrawText(rc.GetTopLeft() +
+                    PixelSize{margin, 2 * margin + font_height},
+                    _("FLARM, vario or GPS"));
+    return;
+  }
 
   char port_name_buffer[128];
   const char *port_name =
@@ -973,7 +1025,8 @@ ShowDeviceList(MultipleDevices *devices)
 
   TWidgetDialog<DeviceListWidget>
     dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
-           UIGlobals::GetDialogLook(), _("Devices"));
+           UIGlobals::GetDialogLook(),
+           IsExpert() ? _("Devices") : _("Instruments"));
   dialog.SetWidget(*device_blackboard, devices,
                    UIGlobals::GetDialogLook());
   dialog.GetWidget().CreateButtons(dialog);

@@ -789,6 +789,7 @@ FinishLiteDialog(WidgetDialog &dialog,
 
   dialog.AddButton(_("Details"), [list](){ list->ShowDetails(); });
   dialog.AddButton(_("Close"), mrCancel);
+  dialog.EnableCursorSelection();
 }
 
 void

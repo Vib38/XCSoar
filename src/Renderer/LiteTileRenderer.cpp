@@ -398,6 +398,44 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Line(17.8f, 12, 19.2f, 12);
     break;
 
+  case LiteIcon::SHIELD:
+    g.Polyline({{12, 2.5f}, {20, 5.5f}, {20, 11.5f}, {19, 15}, {16.5f, 18.5f},
+                {12, 21.5f}, {7.5f, 18.5f}, {5, 15}, {4, 11.5f}, {4, 5.5f},
+                {12, 2.5f}});
+    g.Polyline({{8.5f, 12}, {11, 14.5f}, {15.5f, 9.5f}});
+    break;
+
+  case LiteIcon::GLOBE:
+    g.Circle(12, 12, 9.5f);
+    g.Line(2.5f, 12, 21.5f, 12);
+    g.Arc(3.2f, 12, 13, -47, 47);
+    g.Arc(20.8f, 12, 13, 133, 227);
+    break;
+
+  case LiteIcon::TEXT:
+    g.Polyline({{1.5f, 19.5f}, {8, 3.5f}, {14.5f, 19.5f}});
+    g.Line(4, 13.5f, 12, 13.5f);
+    g.Polyline({{15.8f, 19.5f}, {19.2f, 11}, {22.6f, 19.5f}});
+    g.Line(17, 16.8f, 21.4f, 16.8f);
+    break;
+
+  case LiteIcon::PERSON:
+    g.Circle(12, 7.5f, 4.5f);
+    g.Arc(12, 21.5f, 8.5f, 180, 360);
+    g.Line(3.5f, 21.5f, 20.5f, 21.5f);
+    break;
+
+  case LiteIcon::MOUNTAIN:
+    g.Polyline({{1.5f, 20}, {9, 5}, {13.8f, 14.5f}});
+    g.Polyline({{11.5f, 20}, {16.5f, 10}, {22.5f, 20}, {1.5f, 20}});
+    break;
+
+  case LiteIcon::REACH:
+    for (unsigned k = 0; k < 6; ++k)
+      g.Arc(12, 12, 9.5f, k * 60.f, k * 60.f + 32);
+    g.Circle(12, 12, 2.2f);
+    break;
+
   case LiteIcon::UPLOAD:
     g.Line(12, 15, 12, 4);
     g.Polyline({{7, 9}, {12, 4}, {17, 9}});

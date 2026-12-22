@@ -79,6 +79,18 @@ enum class LiteIcon : uint8_t {
   POWER,
   /** a dial with its needle: the instruments */
   DIAL,
+  /** a shield: safety */
+  SHIELD,
+  /** a globe: language */
+  GLOBE,
+  /** a large and a small A: text size */
+  TEXT,
+  /** a head and shoulders: the pilot */
+  PERSON,
+  /** two summits: terrain */
+  MOUNTAIN,
+  /** a dashed outline around a point: terrain reach */
+  REACH,
 };
 
 /**

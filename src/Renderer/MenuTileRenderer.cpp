@@ -94,7 +94,7 @@ MenuTileRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
 
   const auto two_lines_fit = [height, padding](const Font &f){
     /* the icon needs the rest */
-    return height >= 2 * f.GetLineSpacing() + f.GetHeight() + 2 * padding;
+    return height >= 2 * f.GetLineSpacing() + 2 * f.GetHeight() + 2 * padding;
   };
 
   /* labels of the same size look better: a tile that is too small for
