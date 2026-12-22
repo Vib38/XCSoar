@@ -242,10 +242,47 @@ TestRidgeReach(const RasterMap &map)
   ok1(turning_arrival->IsReachableTerrain());
 }
 
+/** Same argument order as RouteComputer::TerrainWarning(). */
+static bool
+SolveRoute(TerrainRoute &route, const RasterMap &map,
+           const AGeoPoint &aircraft, const AGeoPoint &dest,
+           bool allow_climb, double mc)
+{
+  auto config = ReachConfig(RoutePlannerConfig::ReachMode::STRAIGHT);
+  config.allow_climb = allow_climb;
+  GlideSettings settings;
+  settings.SetDefaults();
+  const GlidePolar polar(mc);
+  route.UpdatePolar(settings, config, polar, polar,
+                    SpeedVector(Angle::Zero(), 0), 0);
+  route.SetTerrain(&map);
+  return route.Solve(dest, aircraft, config, INT_MAX);
+}
+
+/** Without climb, the planner must find a wide gap in a wall. */
+static void
+TestRouteGapWithoutClimb()
+{
+  auto m = MakeHeights(300);
+  for (unsigned y = 0; y < N; ++y)
+    if (y < 20 || y >= 27)
+      for (unsigned x = 30; x < 33; ++x)
+        jas_matrix_set(m.get(), y, x, 2500);
+  RasterMap map;
+  LoadTile(map, *m);
+
+  TerrainRoute route;
+  const bool solved = SolveRoute(route, map,
+                                 AGeoPoint(At(map, 12, 32), 2900),
+                                 AGeoPoint(At(map, 50, 32), 600),
+                                 false, 0);
+  ok1(solved && route.GetSolution().size() > 2);
+}
+
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;
@@ -261,6 +298,8 @@ main()
   LoadTile(ridge_map, *ridge);
   TestRidgeIntersection(ridge_map);
   TestRidgeReach(ridge_map);
+
+  TestRouteGapWithoutClimb();
 
   return exit_status();
 }

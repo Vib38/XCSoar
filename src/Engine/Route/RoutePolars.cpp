@@ -7,6 +7,8 @@
 #include "Geo/Flat/FlatProjection.hpp"
 #include "Terrain/RasterMap.hpp"
 
+#include <cmath>
+
 static constexpr double MC_CEILING_PENALTY_FACTOR = 5.0;
 
 inline FlatGeoPoint
@@ -113,7 +115,8 @@ RoutePolars::GenerateIntermediate(const RoutePoint &_dest,
                                   const FlatProjection &proj) const noexcept
 {
   RouteLink link(_dest, _origin, proj);
-  const int vh = CalcVHeight(link) + _dest.altitude;
+  /* round up, or else IsAchievable() rejects this link */
+  const int vh = (int)std::ceil(CalcVHeight(link)) + _dest.altitude;
   if (CanClimb())
     link.second.altitude = std::max(_dest.altitude, std::min(vh, cruise_altitude));
   else
