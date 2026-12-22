@@ -307,6 +307,17 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Line(10, 21, 14, 21);
     break;
 
+  case LiteIcon::BELL_OFF:
+    g.Polyline({{6, 16}, {6, 11}, {7.8f, 6.8f}, {12, 5}, {16.2f, 6.8f},
+                {18, 11}, {18, 16}, {20, 18}, {4, 18}, {6, 16}});
+    g.Line(3, 3, 21, 21);
+    break;
+
+  case LiteIcon::CLOCK:
+    g.Circle(12, 12, 9);
+    g.Polyline({{12, 7}, {12, 12}, {15.5f, 14}});
+    break;
+
   case LiteIcon::SCREEN:
     g.Rectangle(3, 4, 21, 17);
     g.Line(8, 21, 16, 21);

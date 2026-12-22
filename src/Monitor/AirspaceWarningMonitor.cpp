@@ -16,9 +16,11 @@
 #include "Screen/Layout.hpp"
 #include "ui/canvas/AnyCanvas.hpp"
 #include "ui/canvas/Font.hpp"
-#include "Widget/QuestionWidget.hpp"
-#include "Widget/ButtonPanelWidget.hpp"
-#include "Form/ButtonPanel.hpp"
+#include "Widget/WindowWidget.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
+#include "ui/canvas/Canvas.hpp"
+#include "ui/event/KeyCode.hpp"
+#include "ui/window/ContainerWindow.hpp"
 #include "Language/Language.hpp"
 #include "Engine/Airspace/AirspaceWarning.hpp"
 #include "Engine/Airspace/AirspaceWarningManager.hpp"
@@ -26,6 +28,7 @@
 #include "Engine/Airspace/AirspaceWarningConfig.hpp"
 #include "Airspace/ProtectedAirspaceWarningManager.hpp"
 #include "Airspace/SpokenAlert.hpp"
+#include "Formatter/AirspaceFormatter.hpp"
 #include "Formatter/TimeFormatter.hpp"
 #include "Formatter/UserUnits.hpp"
 #include "util/StaticString.hxx"
@@ -35,146 +38,304 @@
 #include "MainWindow.hpp"
 #include "Message.hpp"
 
+#include <boost/container/static_vector.hpp>
+
 #include <exception>
+#include <functional>
+#include <iterator>
+#include <memory>
 #include <algorithm>
 
 #include <array>
 
+/**
+ * The alert at the bottom of the map: a coloured header that says what
+ * happens and where, and one tile for each answer.
+ */
+class AirspaceAlertWindow final : public ContainerWindow {
+public:
+  static constexpr std::size_t MAX_BUTTONS = 4;
+
+  /** what happens, e.g. "Entry in 45 sec, 1.2 km" */
+  StaticString<96> status;
+
+  /** the name of the airspace */
+  StaticString<128> name;
+
+  /** altitudes, frequency and class */
+  StaticString<160> details;
+
+  bool inside = false;
+
+private:
+  boost::container::static_vector<Button, MAX_BUTTONS> buttons;
+
+public:
+  void AddButton(const char *caption, LiteIcon icon, Color icon_color,
+                 LiteTileRenderer::Style style,
+                 std::function<void()> callback) noexcept {
+    WindowStyle button_style;
+    button_style.TabStop();
+
+    buttons.emplace_back(*this, PixelRect{0, 0, 1, 1}, button_style,
+                         std::make_unique<LiteTileRenderer>(
+                           UIGlobals::GetDialogLook().bold_font, caption,
+                           icon, icon_color, style),
+                         std::move(callback));
+  }
+
+  /** How high does this window need to be with the given width? */
+  [[gnu::pure]]
+  unsigned GetHeight(unsigned width) const noexcept {
+    return GetHeaderHeight() + 2 * GetMargin() +
+      GetRows(width) * GetTileHeight();
+  }
+
+private:
+  static unsigned GetMargin() noexcept {
+    return Layout::Scale(3u);
+  }
+
+  static unsigned GetTileHeight() noexcept {
+    return std::max(Layout::Scale(48u), Layout::GetMaximumControlHeight());
+  }
+
+  static unsigned GetHeaderHeight() noexcept {
+    const auto &look = UIGlobals::GetDialogLook();
+    return 2 * look.small_font.GetHeight() + look.bold_font.GetHeight() +
+      Layout::Scale(12u);
+  }
+
+  /** All tiles in one row if they fit, otherwise two in each row. */
+  [[gnu::pure]]
+  unsigned GetColumns(unsigned width) const noexcept {
+    const unsigned n = buttons.size();
+    return width >= n * Layout::Scale(130u) ? n : 2;
+  }
+
+  [[gnu::pure]]
+  unsigned GetRows(unsigned width) const noexcept {
+    const unsigned columns = GetColumns(width);
+    return (buttons.size() + columns - 1) / columns;
+  }
+
+protected:
+  void OnResize(PixelSize new_size) noexcept override {
+    ContainerWindow::OnResize(new_size);
+
+    if (buttons.empty())
+      return;
+
+    const int margin = GetMargin();
+    const unsigned n = buttons.size();
+    const unsigned columns = GetColumns(new_size.width);
+    const unsigned rows = GetRows(new_size.width);
+    const int width = std::max(int(new_size.width) - 2 * margin, 1);
+    const int tile_height = GetTileHeight();
+
+    /* with an odd number of tiles the first one, the main action, has a
+       row of its own */
+    unsigned i = 0;
+    int y = int(GetHeaderHeight()) + margin;
+    for (unsigned row = 0; row < rows; ++row, y += tile_height) {
+      const unsigned in_row = row == 0
+        ? n - (rows - 1) * columns
+        : columns;
+      for (unsigned column = 0; column < in_row; ++column, ++i)
+        buttons[i].Move({
+            margin + width * int(column) / int(in_row), y,
+            margin + width * int(column + 1) / int(in_row),
+            y + tile_height});
+    }
+
+    Invalidate();
+  }
+
+  void OnPaint(Canvas &canvas) noexcept override {
+    const auto &look = UIGlobals::GetDialogLook();
+    const bool colours = HasColors();
+
+    canvas.Clear(look.background_color);
+
+    PixelRect header = GetClientRect();
+    header.bottom = int(GetHeaderHeight());
+
+    /* white on the dark red is 6.5:1, slate on the amber 10:1; without
+       colours, plain text has more contrast than a dithered fill */
+    const Color background = !colours
+      ? COLOR_WHITE
+      : (inside ? Color(0xb9, 0x1c, 0x1c) : Color(0xfa, 0xcc, 0x15));
+    const Color text = !colours
+      ? COLOR_BLACK
+      : (inside ? COLOR_WHITE : COLOR_TEXT);
+
+    canvas.DrawFilledRectangle(header, background);
+    canvas.SetTextColor(text);
+    canvas.SetBackgroundTransparent();
+
+    /* a warning sign, as high as the text */
+    const int padding = Layout::Scale(8);
+    const unsigned icon_size = header.GetHeight() * 3 / 5;
+    const PixelPoint icon_center{
+      header.left + padding + int(icon_size) / 2, header.GetCenter().y,
+    };
+    DrawLiteIcon(canvas, LiteIcon::TRAFFIC, icon_center, icon_size, text);
+    canvas.Select(look.bold_font);
+    const PixelSize mark = canvas.CalcTextSize("!");
+    canvas.DrawText({icon_center.x - int(mark.width) / 2,
+                     icon_center.y + int(icon_size) / 8 -
+                     int(mark.height) / 2}, "!");
+    canvas.Select(look.small_font_bold);
+
+    const int x = icon_center.x + int(icon_size) / 2 + padding;
+    const unsigned width = std::max(header.right - padding - x, 1);
+    int y = header.top + Layout::Scale(6);
+
+    canvas.DrawClippedText({x, y}, width, status);
+    y += int(look.small_font.GetHeight());
+    canvas.Select(look.bold_font);
+    canvas.DrawClippedText({x, y}, width, name);
+    y += int(look.bold_font.GetHeight());
+    canvas.Select(look.small_font);
+    canvas.DrawClippedText({x, y}, width, details);
+
+    ContainerWindow::OnPaint(canvas);
+  }
+};
+
 class AirspaceWarningWidget final
-  : public QuestionWidget {
+  : public WindowWidget {
 
   AirspaceWarningMonitor &monitor;
   ProtectedAirspaceWarningManager &manager;
 
   const ConstAirspacePtr airspace;
   AirspaceWarning::State state;
+  AirspaceInterceptSolution solution;
 
-  /** state and airspace name, e.g. "Near: CTA MARSEILLE 7" */
-  StaticString<192> name_text;
+  /** the width given by the last layout, for GetMinimumSize() */
+  unsigned width = 0;
 
-  /** distance and time until the intercept; empty while inside */
-  StaticString<64> details_text;
+  AirspaceAlertWindow &GetAlert() noexcept {
+    return static_cast<AirspaceAlertWindow &>(GetWindow());
+  }
 
-  /** the message as shown, composed by Compose() */
-  StaticString<256> buffer;
+  const AirspaceAlertWindow &GetAlert() const noexcept {
+    return static_cast<const AirspaceAlertWindow &>(GetWindow());
+  }
 
-  /** width available for the message text, known from Prepare() */
-  unsigned message_width = 0;
+  /** Write the current state into the header. */
+  void UpdateText() noexcept {
+    auto &w = GetAlert();
+    w.inside = state == AirspaceWarning::WARNING_INSIDE;
+    w.name = airspace->GetName();
 
-  /** full banner width; the button rows use this, not #message_width */
-  unsigned banner_width = 0;
+    if (w.inside)
+      w.status = _("You are inside this airspace");
+    else {
+      w.status.Format(_("Entry in %s"),
+                      FormatTimespanSmart(solution.elapsed_time,
+                                          2).c_str());
 
-  /**
-   * Button rows #ButtonPanel::BottomLayout will use at #banner_width.
-   * One until Prepare().  Two is the 2x2 layout.
-   */
-  unsigned button_rows = 1;
+      if (solution.distance > 0)
+        w.status.AppendFormat(" \xc2\xb7 %s",
+                              FormatUserDistanceSmart(solution.distance)
+                              .c_str());
+      else if (solution.IsValid()) {
+        /* the airspace is right above or below us, so the intercept has
+           no horizontal distance: show the vertical one instead */
+        char relative_altitude[32];
+        FormatRelativeUserAltitude(solution.altitude
+                                   - CommonInterface::Basic().nav_altitude,
+                                   relative_altitude);
+        w.status.AppendFormat(" \xc2\xb7 %s", relative_altitude);
+      }
+    }
 
-  /**
-   * True when the name plus the current distance/time do not fit on
-   * one line.  Locked after DecideLayout() so later updates (which
-   * only shrink those values) cannot change the banner height.
-   */
-  bool two_lines = false;
+    char base[32], top[32];
+    AirspaceFormatter::FormatAltitudeShort(base, airspace->GetBase());
+    AirspaceFormatter::FormatAltitudeShort(top, airspace->GetTop());
+    /* what matters most comes first: a long line is cut off */
+    w.details.Format("%s \xe2\x80\x93 %s", base, top);
 
-  /**
-   * Format the two message parts.  The labels match the Inside / Near
-   * badges of the airspace warning list.
-   */
-  void MakeMessage(const AbstractAirspace &airspace,
-                   AirspaceWarning::State state,
-                   const AirspaceInterceptSolution &solution) noexcept {
-    if (state == AirspaceWarning::WARNING_INSIDE) {
-      name_text.Format("%s: %s", C_("Status", "Inside"), airspace.GetName());
-      details_text.clear();
+    if (const auto frequency = airspace->GetRadioFrequency();
+        frequency.IsDefined()) {
+      char buffer[16];
+      if (frequency.Format(buffer, std::size(buffer)) != nullptr)
+        w.details.AppendFormat(" \xc2\xb7 %s", buffer);
+    }
+
+    w.details.AppendFormat(" \xc2\xb7 %s",
+                           gettext(AirspaceFormatter::
+                                   GetClassOrType(*airspace)));
+
+    w.Invalidate();
+  }
+
+  /** The alert is answered: remove it and look for the next one. */
+  void Close() noexcept {
+    monitor.Schedule();
+    CommonInterface::main_window->SetBottomBannerWidget(nullptr);
+  }
+
+  void Acknowledge() noexcept {
+    try {
+      if (state == AirspaceWarning::WARNING_INSIDE)
+        manager.AcknowledgeInside(airspace);
+      else
+        manager.AcknowledgeWarning(airspace);
+    } catch (...) {
+      LogError(std::current_exception(),
+               "Failed to acknowledge airspace warning");
+      Message::AddMessage(_("Failed to acknowledge airspace warning"));
       return;
     }
 
-    name_text.Format("%s: %s", _("Near"), airspace.GetName());
-
-    if (solution.distance > 0)
-      details_text.Format("%s  ",
-                          FormatUserDistanceSmart(solution.distance).c_str());
-    else if (solution.IsValid()) {
-      /* the airspace is right above or below us, so the intercept has
-         no horizontal distance: show the vertical one instead */
-      char relative_altitude[32];
-      FormatRelativeUserAltitude(solution.altitude
-                                 - CommonInterface::Basic().nav_altitude,
-                                 relative_altitude);
-      details_text.Format("%s  ", relative_altitude);
-    } else
-      details_text.clear();
-
-    details_text.AppendFormat("%s",
-                              FormatTimespanSmart(solution.elapsed_time,
-                                                  2).c_str());
+    Close();
   }
 
-  /**
-   * The bottom area spans the full width, and WndFrame insets the text
-   * by the padding on both sides.
-   */
-  void SetMessageWidth(const PixelRect &rc) noexcept {
-    banner_width = rc.GetWidth();
-    message_width = banner_width - 2 * Layout::GetTextPadding();
-  }
-
-  /** Recount button rows after the banner width or the buttons change. */
-  void UpdateButtonRows() noexcept {
-    if (banner_width == 0)
-      return;
-
-    auto &panel = static_cast<ButtonPanelWidget &>(GetWidget())
-      .GetButtonPanel();
-    button_rows = panel.BottomRowCount(banner_width);
-  }
-
-  /**
-   * Decide one vs two lines from the airspace name and the current
-   * distance/time.  Those values shrink as the intercept approaches,
-   * so measuring them once (and locking the result) is enough; a
-   * synthetic "long" timespan was the wrong shape - FormatTimespanSmart
-   * with two tokens is wider for "59 min 59 sec" than for "4 days 3 h".
-   */
-  void DecideLayout() noexcept {
-    if (details_text.empty() || message_width == 0) {
-      two_lines = false;
+  void AcknowledgeDay() noexcept {
+    try {
+      manager.AcknowledgeDay(airspace);
+    } catch (...) {
+      LogError(std::current_exception(),
+               "Failed to acknowledge airspace warning for day");
+      Message::AddMessage(_("Failed to acknowledge airspace warning for day"));
       return;
     }
 
-    AnyCanvas canvas;
-    canvas.Select(UIGlobals::GetDialogLook().bold_font);
-
-    StaticString<256> one_line;
-    one_line.Format("%s  %s", name_text.c_str(), details_text.c_str());
-    two_lines = canvas.CalcTextWidth(one_line) > message_width;
+    Close();
   }
 
-  void Compose() noexcept {
-    if (details_text.empty())
-      buffer = name_text;
-    else if (two_lines)
-      buffer.Format("%s\n%s", name_text.c_str(), details_text.c_str());
-    else
-      buffer.Format("%s  %s", name_text.c_str(), details_text.c_str());
-  }
+  void AddButtons() noexcept {
+    using Style = LiteTileRenderer::Style;
+    auto &w = GetAlert();
 
-  /**
-   * Mark the message with the same colours the airspace warning list
-   * uses for its Inside / Near badge.
-   */
-  void UpdateMessageColors() noexcept {
-    if (!HasColors())
-      /* greyscale and e-paper displays: the plain message keeps more
-         contrast than a dithered fill */
-      return;
+    /* say how long the alert stays quiet: it is a setting */
+    const auto &config =
+      CommonInterface::GetComputerSettings().airspace.warnings;
+    StaticString<64> remind;
+    remind.Format(_("Remind me in %s"),
+                  FormatTimespanSmart(std::chrono::seconds{config.acknowledgement_time},
+                                      2).c_str());
 
-    /* white on the dark red is 6.5:1, slate on the amber 11:1 */
-    if (state == AirspaceWarning::WARNING_INSIDE)
-      SetMessageColors(Color(0xb9, 0x1c, 0x1c), COLOR_WHITE);
-    else
-      SetMessageColors(Color(0xfa, 0xcc, 0x15), COLOR_TEXT);
+    w.AddButton(remind, LiteIcon::CLOCK, COLOR_WHITE, Style::PRIMARY,
+                [this]{ Acknowledge(); });
+
+    if (IsAirspaceClearanceAllowed(airspace->GetTypeOrClass()))
+      w.AddButton(_("I have a clearance"), LiteIcon::CHECK,
+                  Color(0x15, 0x80, 0x3d), Style::LIGHT, [this]{
+                    if (TrySetAirspaceClearance(manager, airspace, true))
+                      Close();
+                  });
+
+    w.AddButton(_("Ignore today"), LiteIcon::BELL_OFF,
+                Color(0xb4, 0x53, 0x09), Style::LIGHT,
+                [this]{ AcknowledgeDay(); });
+
+    w.AddButton(_("Details"), LiteIcon::INFO,
+                COLOR_TEXT_SECONDARY, Style::LIGHT,
+                [this]{ dlgAirspaceWarningsShowModal(manager); });
   }
 
 public:
@@ -182,60 +343,10 @@ public:
                         ProtectedAirspaceWarningManager &_manager,
                         ConstAirspacePtr _airspace,
                         AirspaceWarning::State _state,
-                        const AirspaceInterceptSolution &solution) noexcept
-    /* the message depends on the width and is only known in
-       Prepare() */
-    :QuestionWidget(""),
-     monitor(_monitor), manager(_manager),
-     airspace(std::move(_airspace)), state(_state) {
-    MakeMessage(*airspace, state, solution);
-
-    AddButton(_("ACK"), [this](){
-      try {
-        if (state == AirspaceWarning::WARNING_INSIDE)
-          manager.AcknowledgeInside(airspace);
-        else
-          manager.AcknowledgeWarning(airspace);
-      } catch (...) {
-        LogError(std::current_exception(),
-                 "Failed to acknowledge airspace warning");
-        Message::AddMessage(_("Failed to acknowledge airspace warning"));
-        return;
-      }
-
-      monitor.Schedule();
-      CommonInterface::main_window->SetBottomBannerWidget(nullptr);
-    });
-
-    AddButton(_("Ack Day"), [this](){
-      try {
-        manager.AcknowledgeDay(airspace);
-      } catch (...) {
-        LogError(std::current_exception(),
-                 "Failed to acknowledge airspace warning for day");
-        Message::AddMessage(_("Failed to acknowledge airspace warning for day"));
-        return;
-      }
-
-      monitor.Schedule();
-      CommonInterface::main_window->SetBottomBannerWidget(nullptr);
-    });
-
-    if (IsAirspaceClearanceAllowed(airspace->GetTypeOrClass()))
-      AddButton(_("Clearance"), [this](){
-        if (!TrySetAirspaceClearance(manager, airspace, true))
-          return;
-
-        monitor.Schedule();
-        CommonInterface::main_window->SetBottomBannerWidget(nullptr);
-      });
-
-    AddButton(_("More"), [this](){
-      dlgAirspaceWarningsShowModal(manager);
-    });
-
-    UpdateMessageColors();
-  }
+                        const AirspaceInterceptSolution &_solution) noexcept
+    :monitor(_monitor), manager(_manager),
+     airspace(std::move(_airspace)), state(_state),
+     solution(_solution) {}
 
   ~AirspaceWarningWidget() noexcept {
     assert(monitor.warning_widget == this);
@@ -245,63 +356,70 @@ public:
   /* virtual methods from class Widget */
 
   void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override {
-    SetMessageWidth(rc);
-    DecideLayout();
-    Compose();
+    width = rc.GetWidth();
 
-    QuestionWidget::Prepare(parent, rc);
-    SetMessage(buffer);
-    UpdateButtonRows();
+    WindowStyle style;
+    style.ControlParent();
+    style.Hide();
+
+    auto w = std::make_unique<AirspaceAlertWindow>();
+    w->Create(parent, rc, style);
+    SetWindow(std::move(w));
+
+    AddButtons();
+    UpdateText();
+  }
+
+  void Show(const PixelRect &rc) noexcept override {
+    width = rc.GetWidth();
+    WindowWidget::Show(rc);
   }
 
   void Move(const PixelRect &rc) noexcept override {
-    SetMessageWidth(rc);
-    DecideLayout();
-    Compose();
-
-    QuestionWidget::Move(rc);
-    SetMessage(buffer);
-    UpdateButtonRows();
+    width = rc.GetWidth();
+    WindowWidget::Move(rc);
   }
 
   PixelSize GetMinimumSize() const noexcept override {
-    /* QuestionWidget reserves one text line plus one button row.
-       Each further row can grow to the maximum control height, and
-       that height has to be in the banner or the row covers the
-       text. */
-    PixelSize size = QuestionWidget::GetMinimumSize();
-    if (two_lines)
-      size.height += UIGlobals::GetDialogLook().text_font.GetHeight();
+    return {width, IsDefined() ? GetAlert().GetHeight(width) : 0u};
+  }
 
-    if (button_rows > 1) {
-      const unsigned rows_height =
-        button_rows * Layout::GetMaximumControlHeight();
-      const unsigned reserved = Layout::GetMinimumControlHeight();
-      if (rows_height > reserved)
-        size.height += rows_height - reserved;
+  PixelSize GetMaximumSize() const noexcept override {
+    return GetMinimumSize();
+  }
+
+  bool HasFocus() const noexcept override {
+    return IsDefined() && GetAlert().HasFocus();
+  }
+
+  bool KeyPress(unsigned key_code) noexcept override {
+    /* cursor navigation only while one of the tiles is focused */
+    if (!HasFocus())
+      return false;
+
+    switch (key_code) {
+    case KEY_LEFT:
+    case KEY_UP:
+      return GetAlert().FocusPreviousControl();
+
+    case KEY_RIGHT:
+    case KEY_DOWN:
+      return GetAlert().FocusNextControl();
+
+    default:
+      return false;
     }
-    return size;
   }
 
   bool Update(const AbstractAirspace &_airspace,
               AirspaceWarning::State _state,
-              const AirspaceInterceptSolution &solution) noexcept {
+              const AirspaceInterceptSolution &_solution) noexcept {
     if (&_airspace != airspace.get())
       return false;
 
-    const bool had_details = !details_text.empty();
-
     state = _state;
-    MakeMessage(*airspace, state, solution);
-
-    /* Inside has no details line; Near may need two.  Recreate when
-       that changes so MainWindow picks up the new height. */
-    if (had_details != !details_text.empty())
-      return false;
-
-    Compose();
-    SetMessage(buffer);
-    UpdateMessageColors();
+    solution = _solution;
+    UpdateText();
     return true;
   }
 };

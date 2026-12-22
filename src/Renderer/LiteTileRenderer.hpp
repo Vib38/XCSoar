@@ -61,6 +61,10 @@ enum class LiteIcon : uint8_t {
   PLUG,
   /** an arrow up out of a tray: send a file */
   UPLOAD,
+  /** a clock face: later */
+  CLOCK,
+  /** a crossed-out bell: no more alerts */
+  BELL_OFF,
 };
 
 /**

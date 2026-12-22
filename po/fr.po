@@ -1748,7 +1748,7 @@ msgid "ADSB vertical range"
 msgstr "Portée verticale ADSB"
 
 msgid "Ack Day"
-msgstr "OK Auj."
+msgstr "Ignorer aujourd'hui"
 
 msgid "Settings"
 msgstr "Paramètres"
@@ -1878,7 +1878,7 @@ msgstr ""
 "(rempli ou non)."
 
 msgid "ACK"
-msgstr "CONF"
+msgstr "Rappeler"
 
 #. the warnings were emptied between the opening of the dialog and
 #. this refresh, so only need to display "No Warnings" for top
@@ -12406,7 +12406,7 @@ msgstr ""
 "ces qui se recouvrent"
 
 msgid "Clearance"
-msgstr "Autorisation"
+msgstr "J'ai l'autorisation"
 
 msgid "Groups"
 msgstr "Groupes"
@@ -14063,3 +14063,99 @@ msgstr "très difficile"
 #: src/Renderer/WaypointRenderer.cpp
 msgid "difficult"
 msgstr "difficile"
+
+#: src/Monitor/AirspaceWarningMonitor.cpp
+msgid "You are inside this airspace"
+msgstr "Vous êtes dans cette zone"
+
+#: src/Monitor/AirspaceWarningMonitor.cpp
+msgid "Entry in %s"
+msgstr "Entrée dans %s"
+
+#: src/Monitor/AirspaceWarningMonitor.cpp
+msgid "Remind me in %s"
+msgstr "Rappeler dans %s"
+
+#: src/Monitor/AirspaceWarningMonitor.cpp
+msgid "I have a clearance"
+msgstr "J'ai l'autorisation"
+
+#: src/Monitor/AirspaceWarningMonitor.cpp
+msgid "Ignore today"
+msgstr "Ignorer aujourd'hui"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Restricted"
+msgstr "Zone réglementée"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Prohibited"
+msgstr "Zone interdite"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Danger Area"
+msgstr "Zone dangereuse"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Class A"
+msgstr "Classe A"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Class B"
+msgstr "Classe B"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Class C"
+msgstr "Classe C"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Class D"
+msgstr "Classe D"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Class E"
+msgstr "Classe E"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Class F"
+msgstr "Classe F"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Class G"
+msgstr "Classe G"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Transponder Mandatory Zone"
+msgstr "Transpondeur obligatoire"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Radio Mandatory Zone"
+msgstr "Radio obligatoire"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Gliding Sector"
+msgstr "Secteur planeur"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Airway"
+msgstr "Voie aérienne"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Protected Area"
+msgstr "Zone protégée"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Unclassified"
+msgstr "Non classée"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Control Area"
+msgstr "Zone de contrôle (CTA)"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Aerial Sporting Or Recreational Activity"
+msgstr "Activité aérienne de loisir"
+
+#: src/Formatter/AirspaceFormatter.cpp
+msgid "Aerial Sporting Recreational"
+msgstr "Activité aérienne de loisir"
