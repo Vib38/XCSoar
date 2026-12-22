@@ -443,6 +443,7 @@ GlueMapWindow::UpdateScreenAngle() noexcept
      orientation. */
   if (IsPanning() || GestureOwnsMap()) {
     compass_visible = true;
+    shown_orientation.reset();
     return;
   }
 
@@ -464,10 +465,16 @@ GlueMapWindow::UpdateScreenAngle() noexcept
            calculated.wind_available &&
            calculated.wind.norm >= 0.5)
     visible_projection.SetScreenAngle(calculated.wind.bearing);
-  else
+  else {
     // normal, glider forward
     visible_projection.SetScreenAngle(
       basic.track_available ? basic.track : Angle::Zero());
+
+    /* also without a target or without wind */
+    orientation = MapOrientation::TRACK_UP;
+  }
+
+  shown_orientation = orientation;
 
   OnProjectionModified();
 
@@ -523,7 +530,7 @@ MapOrientationCaption(MapOrientation orientation) noexcept
 }
 
 bool
-GlueMapWindow::HandleCompassTap(const PixelPoint p) noexcept
+GlueMapWindow::IsCompassAt(const PixelPoint p) const noexcept
 {
   if (!compass_visible)
     return false;
@@ -535,7 +542,13 @@ GlueMapWindow::HandleCompassTap(const PixelPoint p) noexcept
   const int radius = Layout::Scale(19);
   const PixelRect hit_box{pos.x - radius, pos.y - radius,
                           pos.x + radius + 1, pos.y + radius + 1};
-  if (!hit_box.Contains(p))
+  return hit_box.Contains(p);
+}
+
+bool
+GlueMapWindow::HandleCompassTap(const PixelPoint p) noexcept
+{
+  if (!IsCompassAt(p))
     return false;
 
   if (IsPanning()) {

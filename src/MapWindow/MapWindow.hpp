@@ -20,6 +20,7 @@
 #include "OverlayLimits.hpp"
 #include "Weather/Features.hpp"
 
+#include <optional>
 #include <memory>
 
 struct MapLook;
@@ -152,6 +153,12 @@ protected:
   const ObservationDatabase *observations = nullptr;
 
   bool compass_visible = true;
+
+  /**
+   * What is at the top of the map now, or nothing while the pilot
+   * turns the map by hand; for the symbol in the compass.
+   */
+  std::optional<MapOrientation> shown_orientation;
 
   /**
    * Width at the right edge of the map covered by the overlay buttons

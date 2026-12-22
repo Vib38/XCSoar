@@ -34,6 +34,7 @@ MapWindow::DrawCompass(Canvas &canvas, const PixelRect &rc) const noexcept
                                           0);
 
   CompassRenderer compass_renderer(look);
+  compass_renderer.orientation = shown_orientation;
   compass_renderer.Draw(canvas, render_projection.GetScreenAngle(),
                         layout.top_right);
 }

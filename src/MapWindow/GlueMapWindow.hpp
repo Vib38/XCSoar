@@ -499,6 +499,10 @@ private:
    */
   bool HandleCompassTap(PixelPoint p) noexcept;
 
+  /** Is there the on-map compass at the given position? */
+  [[gnu::pure]]
+  bool IsCompassAt(PixelPoint p) const noexcept;
+
   /**
    * Switch the orientation setting of the current display mode
    * (cruise or circling) to the next available one and show a brief

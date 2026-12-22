@@ -3,6 +3,11 @@
 
 #pragma once
 
+#include <cstdint>
+#include <optional>
+
+enum class MapOrientation : uint8_t;
+
 struct PixelPoint;
 struct PixelRect;
 struct MapLook;
@@ -14,6 +19,13 @@ class CompassRenderer {
 
 public:
   CompassRenderer(const MapLook &_look) noexcept:look(_look) {}
+
+  /**
+   * What is at the top of the map; the badge shows a symbol for it, so
+   * that it tells what a tap changes.  Without a value (for example
+   * while panning), only the north is shown.
+   */
+  std::optional<MapOrientation> orientation;
 
   /**
    * The position at which Draw(Canvas &, Angle, PixelRect) draws the

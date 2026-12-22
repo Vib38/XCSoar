@@ -241,7 +241,9 @@ GlueMapWindow::OnMouseDown(PixelPoint p) noexcept
   drag_start_geopoint = visible_projection.ScreenToGeo(p);
   /* If this touch stopped kinetic motion, allow immediate re-drag, but
      don't arm tap map-item selection from this same touch. */
-  arm_mapitem_list = had_focus && !was_kinetic_motion;
+  /* The compass is a button; it works at the first tap, too, when
+     something else had the focus. */
+  arm_mapitem_list = (had_focus || IsCompassAt(p)) && !was_kinetic_motion;
 
   switch (follow_mode) {
   case FOLLOW_SELF:
