@@ -5,6 +5,7 @@
 #include "Asset.hpp"
 #include "Current.hpp"
 #include "File.hpp"
+#include "LiteDefaults.hpp"
 #include "LocalPath.hpp"
 #include "LogFile.hpp"
 #include "Repository/FileType.hpp"
@@ -55,6 +56,10 @@ Profile::Load() noexcept
   assert(startProfileFile != nullptr);
 
   LogString("Loading profiles");
+
+  for (const auto &i : lite_profile_defaults)
+    map.Set(i.key, i.value);
+
   LoadFile(startProfileFile);
   loaded = true;
   SetModified(false);
