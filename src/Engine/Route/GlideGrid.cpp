@@ -3,7 +3,6 @@
 
 #include "GlideGrid.hpp"
 #include "GlideGradient.hpp"
-#include "Geo/GeoVector.hpp"
 #include "Terrain/RasterMap.hpp"
 
 #include <algorithm>
@@ -25,48 +24,83 @@ GetTerrainHeight(const RasterMap &map, SignedRasterLocation pixel) noexcept
   return height.IsInvalid() ? UNKNOWN_TERRAIN : height.GetValueOr0();
 }
 
-bool
-IsGlideClear(const RasterMap &map, const int safety_height,
-             const AGeoPoint &start, const AGeoPoint &end) noexcept
+/**
+ * Call a function for each terrain pixel which is touched by a straight
+ * line, until it returns false.
+ *
+ * @param f gets the pixel and its position on the line (0 to 1)
+ * @return false if one of the calls has returned false
+ */
+template<typename F>
+static bool
+CheckPixels(const RasterMap &map, const GeoPoint &start, const GeoPoint &end,
+            F &&f) noexcept
 {
   const auto &projection = map.GetProjection();
-  const auto get_pixel = [&](double f) noexcept {
-    return projection.ProjectCoarse(start.Interpolate(end, f));
+  const auto get_pixel = [&](double position) noexcept {
+    return projection.ProjectCoarse(start.Interpolate(end, position));
   };
 
   /* with that many steps, each one gets at most to the next column
      and to the next row */
   const unsigned n = 1 + ManhattanDistance(get_pixel(0), get_pixel(1));
 
-  const auto is_clear = [&](SignedRasterLocation pixel,
-                            unsigned i) noexcept {
-    const int terrain = GetTerrainHeight(map, pixel);
-    return terrain != UNKNOWN_TERRAIN &&
-      start.altitude + (end.altitude - start.altitude) * i / n >=
-      terrain + safety_height;
-  };
-
   /* most long lines hit a mountain; find that quickly */
   for (unsigned i = 0; i < n; i += 16)
-    if (!is_clear(get_pixel(double(i) / n), i))
+    if (!f(get_pixel(double(i) / n), double(i) / n))
       return false;
 
   auto previous = get_pixel(0);
   for (unsigned i = 1; i <= n; ++i) {
-    const auto pixel = get_pixel(double(i) / n);
-    if (!is_clear(pixel, i))
+    const double position = double(i) / n;
+    const auto pixel = get_pixel(position);
+    if (!f(pixel, position))
       return false;
 
     if (pixel.x != previous.x && pixel.y != previous.y &&
         /* this step goes through one of these two, too */
-        (!is_clear({pixel.x, previous.y}, i) ||
-         !is_clear({previous.x, pixel.y}, i)))
+        (!f(SignedRasterLocation{pixel.x, previous.y}, position) ||
+         !f(SignedRasterLocation{previous.x, pixel.y}, position)))
       return false;
 
     previous = pixel;
   }
 
   return true;
+}
+
+bool
+IsGlideClear(const RasterMap &map, const int safety_height,
+             const AGeoPoint &start, const AGeoPoint &end) noexcept
+{
+  return CheckPixels(map, start, end, [&](SignedRasterLocation pixel,
+                                          double position) noexcept {
+    const int terrain = GetTerrainHeight(map, pixel);
+    return terrain != UNKNOWN_TERRAIN &&
+      start.altitude + (end.altitude - start.altitude) * position >=
+      terrain + safety_height;
+  });
+}
+
+double
+CalcGlideStartAltitude(const RasterMap &map, const int safety_height,
+                       const GeoPoint &start, const AGeoPoint &end,
+                       const double loss, const double limit) noexcept
+{
+  double result = end.altitude + loss;
+  if (result < limit &&
+      CheckPixels(map, start, end, [&](SignedRasterLocation pixel,
+                                       double position) noexcept {
+        const int terrain = GetTerrainHeight(map, pixel);
+        if (terrain == UNKNOWN_TERRAIN)
+          return false;
+
+        result = std::max(result, terrain + safety_height + loss * position);
+        return result < limit;
+      }))
+    return result;
+
+  return std::numeric_limits<double>::infinity();
 }
 
 /** Measure many pixels to avoid rounding errors. */
@@ -99,12 +133,12 @@ GetPixelHeight(const RasterProjection &projection,
                                      location.latitude - height)) / N_PIXELS;
 }
 
-GlideGrid::GlideGrid(const RasterMap &_map, const GlideGradient &gradient,
-                     const int _safety_height, const AGeoPoint &_start,
-                     const Area &area, const double node_distance,
-                     const unsigned max_nodes) noexcept
-  :map(_map), safety_height(_safety_height), start(_start),
-   start_pixel(map.GetProjection().ProjectCoarse(_start))
+TerrainGrid::TerrainGrid(const RasterMap &_map, const int _safety_height,
+                         const GeoPoint &start, const Area &area,
+                         const double node_distance,
+                         const unsigned max_nodes) noexcept
+  :map(_map), safety_height(_safety_height),
+   start_pixel(map.GetProjection().ProjectCoarse(start))
 {
   const auto &projection = map.GetProjection();
   const double width = area.west + area.east;
@@ -122,31 +156,19 @@ GlideGrid::GlideGrid(const RasterMap &_map, const GlideGradient &gradient,
   step.x = std::max(1, int(std::ceil(distance / pixel_width)));
   step.y = std::max(1, int(std::ceil(distance / pixel_height)));
 
-  const double node_width = step.x * pixel_width;
-  const double node_height = step.y * pixel_height;
+  node_width = step.x * pixel_width;
+  node_height = step.y * pixel_height;
 
   start_node.x = 1 + int(area.west / node_width);
   start_node.y = 1 + int(area.north / node_height);
   size.x = start_node.x + 2 + int(area.east / node_width);
   size.y = start_node.y + 2 + int(area.south / node_height);
 
-  for (std::size_t i = 0; i < NEIGHBOURS.size(); ++i) {
-    const double x = NEIGHBOURS[i].x * node_width;
-    const double y = NEIGHBOURS[i].y * node_height;
-    neighbour_loss[i] = gradient.CalcLoss(GeoVector(std::hypot(x, y),
-                                                    Angle::FromXY(-y, x)));
-  }
-
-  const std::size_t n = std::size_t(size.x) * size.y;
-  terrain.resize(n, -1);
-  loss.resize(n, UNREACHED);
-  previous.resize(n);
-
-  loss[GetStart()] = 0;
+  terrain.resize(std::size_t(size.x) * size.y, -1);
 }
 
 SignedRasterLocation
-GlideGrid::GetPixel(const Node node) const noexcept
+TerrainGrid::GetPixel(const Node node) const noexcept
 {
   return {
     start_pixel.x + (int(node % size.x) - start_node.x) * step.x,
@@ -154,20 +176,23 @@ GlideGrid::GetPixel(const Node node) const noexcept
   };
 }
 
-AGeoPoint
-GlideGrid::GetPoint(const Node node) const noexcept
+GeoPoint
+TerrainGrid::GetCenter(const Node node) const noexcept
 {
-  if (node == GetStart())
-    /* the exact location, not that of the pixel */
-    return start;
-
-  return AGeoPoint(map.GetProjection().UnprojectCenter(GetPixel(node)),
-                   start.altitude - loss[node]);
+  return map.GetProjection().UnprojectCenter(GetPixel(node));
 }
 
-inline bool
-GlideGrid::GetNeighbour(const Node node, const Offset offset,
-                        Node &neighbour) const noexcept
+GeoVector
+TerrainGrid::GetNeighbourVector(const std::size_t i) const noexcept
+{
+  const double x = NEIGHBOURS[i].x * node_width;
+  const double y = NEIGHBOURS[i].y * node_height;
+  return {std::hypot(x, y), Angle::FromXY(-y, x)};
+}
+
+bool
+TerrainGrid::GetNeighbour(const Node node, const Offset offset,
+                          Node &neighbour) const noexcept
 {
   const int x = int(node % size.x) + offset.x;
   const int y = int(node / size.x) + offset.y;
@@ -179,7 +204,7 @@ GlideGrid::GetNeighbour(const Node node, const Offset offset,
 }
 
 inline int
-GlideGrid::GetTerrain(const Node node) noexcept
+TerrainGrid::GetTerrain(const Node node) noexcept
 {
   int &result = terrain[node];
   if (result < 0) {
@@ -196,28 +221,59 @@ GlideGrid::GetTerrain(const Node node) noexcept
 }
 
 bool
-GlideGrid::IsLegClear(const Node node, const Offset offset,
-                      const Node neighbour, const float new_loss) noexcept
+TerrainGrid::IsAreaBelow(const Node node, const Offset offset,
+                         const double altitude) noexcept
 {
-  /* quick check: is the terrain low enough in the whole area around
-     the leg? */
-  const double floor = start.altitude - new_loss - safety_height;
-  bool clear = true;
-  for (int y = 0; clear && y <= std::abs(offset.y); ++y) {
-    for (int x = 0; clear && x <= std::abs(offset.x); ++x) {
+  for (int y = 0; y <= std::abs(offset.y); ++y) {
+    for (int x = 0; x <= std::abs(offset.x); ++x) {
       Node i;
-      clear = GetNeighbour(node, {offset.x < 0 ? -x : x,
-                                  offset.y < 0 ? -y : y}, i) &&
-        GetTerrain(i) <= floor;
+      if (!GetNeighbour(node, {offset.x < 0 ? -x : x,
+                               offset.y < 0 ? -y : y}, i) ||
+          GetTerrain(i) > altitude)
+        return false;
     }
   }
 
-  if (clear)
-    return true;
+  return true;
+}
 
-  const AGeoPoint to(map.GetProjection().UnprojectCenter(GetPixel(neighbour)),
-                     start.altitude - new_loss);
-  return IsGlideClear(map, safety_height, GetPoint(node), to);
+GlideGrid::GlideGrid(const RasterMap &_map, const GlideGradient &gradient,
+                     const int _safety_height, const AGeoPoint &_start,
+                     const Area &area, const double node_distance,
+                     const unsigned max_nodes) noexcept
+  :TerrainGrid(_map, _safety_height, _start, area, node_distance, max_nodes),
+   start(_start)
+{
+  for (std::size_t i = 0; i < NEIGHBOURS.size(); ++i)
+    neighbour_loss[i] = gradient.CalcLoss(GetNeighbourVector(i));
+
+  loss.resize(GetNodeCount(), UNREACHED);
+  previous.resize(GetNodeCount());
+
+  loss[GetStart()] = 0;
+}
+
+AGeoPoint
+GlideGrid::GetPoint(const Node node) const noexcept
+{
+  if (node == GetStart())
+    /* the exact location, not that of the pixel */
+    return start;
+
+  return AGeoPoint(GetCenter(node), start.altitude - loss[node]);
+}
+
+inline bool
+GlideGrid::IsLegClear(const Node node, const Offset offset,
+                      const Node neighbour, const float new_loss) noexcept
+{
+  const double altitude = start.altitude - new_loss;
+
+  /* quick check: is the terrain low enough in the whole area around
+     the leg? */
+  return IsAreaBelow(node, offset, altitude - safety_height) ||
+    IsGlideClear(map, safety_height, GetPoint(node),
+                 AGeoPoint(GetCenter(neighbour), altitude));
 }
 
 GlideGrid::NodeList
@@ -239,6 +295,67 @@ GlideGrid::Expand(const Node node) noexcept
     loss[neighbour] = new_loss;
     previous[neighbour] = node;
     improved.push_back(neighbour);
+  }
+
+  return improved;
+}
+
+GlideStartGrid::GlideStartGrid(const RasterMap &_map,
+                               const GlideGradient &gradient,
+                               const int _safety_height,
+                               const AGeoPoint &_goal, const Area &area,
+                               const double node_distance,
+                               const unsigned max_nodes) noexcept
+  :TerrainGrid(_map, _safety_height, _goal, area, node_distance, max_nodes),
+   goal(_goal)
+{
+  for (std::size_t i = 0; i < NEIGHBOURS.size(); ++i) {
+    const auto vector = GetNeighbourVector(i);
+    neighbour_loss[i] = gradient.CalcLoss({vector.distance,
+                                           vector.bearing.Reciprocal()});
+  }
+
+  altitudes.resize(GetNodeCount(), UNREACHED);
+  altitudes[GetStart()] = goal.altitude;
+}
+
+AGeoPoint
+GlideStartGrid::GetPoint(const Node node) const noexcept
+{
+  if (node == GetStart())
+    /* the exact location, not that of the pixel */
+    return goal;
+
+  return AGeoPoint(GetCenter(node), altitudes[node]);
+}
+
+GlideStartGrid::NodeList
+GlideStartGrid::Expand(const Node node, const double limit) noexcept
+{
+  NodeList improved;
+  improved.clear();
+
+  const AGeoPoint to = GetPoint(node);
+
+  for (std::size_t i = 0; i < NEIGHBOURS.size(); ++i) {
+    Node neighbour;
+    if (!GetNeighbour(node, NEIGHBOURS[i], neighbour))
+      continue;
+
+    const double max_altitude = std::min<double>(limit, altitudes[neighbour]);
+    double altitude = to.altitude + neighbour_loss[i];
+    if (altitude >= max_altitude)
+      continue;
+
+    if (!IsAreaBelow(node, NEIGHBOURS[i], to.altitude - safety_height))
+      altitude = CalcGlideStartAltitude(map, safety_height,
+                                        GetCenter(neighbour), to,
+                                        neighbour_loss[i], max_altitude);
+
+    if (float(altitude) < altitudes[neighbour]) {
+      altitudes[neighbour] = altitude;
+      improved.push_back(neighbour);
+    }
   }
 
   return improved;

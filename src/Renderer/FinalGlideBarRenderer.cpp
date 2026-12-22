@@ -10,6 +10,8 @@
 #include "Look/TaskLook.hpp"
 #include "Formatter/UserUnits.hpp"
 
+#include <algorithm>
+
 #ifdef ENABLE_OPENGL
 #include "ui/canvas/opengl/Scope.hpp"
 #endif
@@ -63,12 +65,26 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
 
   /* a route around terrain is longer than the straight line; at MC 0,
      the detour costs less height, so this is on the safe side there */
-  const double arrival_difference =
-    solution.SelectAltitudeDifference(glide_settings) -
-    calculated.planned_route_detour_height;
-  const double arrival_difference0 =
-    solution_mc0.SelectAltitudeDifference(glide_settings) -
-    calculated.planned_route_detour_height;
+  const double detour_height = calculated.planned_route_detour_height;
+  double arrival_difference =
+    solution.SelectAltitudeDifference(glide_settings) - detour_height;
+  double arrival_difference0 =
+    solution_mc0.SelectAltitudeDifference(glide_settings) - detour_height;
+
+  /* too low to glide around terrain on this leg? */
+  const bool below_route = !calculated.planned_route_is_glide &&
+    detour_height > 0;
+  if (below_route) {
+    /* show how much height is missing now; what is left after that
+       climb at the end of the task does not matter */
+    const double leg_difference = task_stats.current_leg.solution_remaining
+      .SelectAltitudeDifference(glide_settings) - detour_height;
+    arrival_difference = std::min({
+        arrival_difference + detour_height, leg_difference, -1.});
+
+    /* this is not known for MC 0 */
+    arrival_difference0 = arrival_difference;
+  }
 
   FormatUserAltitude(arrival_difference, Value, false);
   canvas.Select(*look.font);
@@ -166,7 +182,7 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
 
   // draw actual glide bar
   if (altitude_difference <= 0) {
-    if (calculated.common_stats.landable_reachable) {
+    if (calculated.common_stats.landable_reachable && !below_route) {
       canvas.Select(look.pen_below_landable);
       canvas.Select(look.brush_below_landable);
     } else {
@@ -198,35 +214,30 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   }
 
   if ( ( (altitude_difference != altitude_difference0) || (altitude_difference0 < 0) )
-      && final_glide_bar_mc0_enabled) {
+      && final_glide_bar_mc0_enabled && !below_route) {
     canvas.DrawPolygon(GlideBar0, 4);
 
     if ((altitude_difference0 <= -468 ) || (altitude_difference0 >= 468))
       canvas.DrawPolygon(clipping_arrow0, 4);
   }
 
-  // draw cross (x) on final glide bar if unreachable at current Mc
-  // or above final glide but impeded by obstacle, unless the route
-  // leads around it without climbing
-  int cross_sign = 0;
+  // draw cross (x) on final glide bar if impeded by obstacle, unless
+  // the route leads around it without climbing
+  if (below_route ||
+      (calculated.terrain_warning_location.IsValid() &&
+       !calculated.planned_route_is_glide &&
+       altitude_difference > 0)) {
+    const int cross_y = altitude_difference > 0
+      ? y0 - Layout::Scale(9)
+      : y0 + dy_glidebar + Layout::Scale(9);
+    const int cross_size = Layout::Scale(5);
+    const int cross_x = rc.right - Layout::Scale(9);
 
-  if (!total.IsAchievable())
-    cross_sign = 1;
-  if (calculated.terrain_warning_location.IsValid() &&
-      !calculated.planned_route_is_glide &&
-      altitude_difference > 0 )
-    cross_sign = -1;
-
-  if (cross_sign != 0) {
     canvas.Select(task_look.bearing_pen);
-    canvas.DrawLine({rc.right - Layout::Scale(9 + 5),
-                     y0 + cross_sign * Layout::Scale(9 - 5)},
-                    {rc.right - Layout::Scale(9 - 5),
-                     y0 + cross_sign * Layout::Scale(9 + 5)});
-    canvas.DrawLine({rc.right - Layout::Scale(9 + 5),
-                     y0 + cross_sign * Layout::Scale(9 + 5)},
-                    {rc.right - Layout::Scale(9 - 5),
-                     y0 + cross_sign * Layout::Scale(9 - 5)});
+    canvas.DrawLine({cross_x - cross_size, cross_y - cross_size},
+                    {cross_x + cross_size, cross_y + cross_size});
+    canvas.DrawLine({cross_x - cross_size, cross_y + cross_size},
+                    {cross_x + cross_size, cross_y - cross_size});
   }
 
   canvas.SetTextColor(COLOR_BLACK);

@@ -75,6 +75,18 @@ TerrainRoute::Intersection(const AGeoPoint &origin,
   return rpolars_route.Intersection(origin, destination, terrain, proj);
 }
 
+std::optional<double>
+TerrainRoute::CalcGlideStartAltitude(const AGeoPoint &origin,
+                                     const GeoPoint &destination)
+  const noexcept
+{
+  if (terrain == nullptr || !rpolars_route.IsTerrainEnabled())
+    return std::nullopt;
+
+  return CalcGlidePathStartAltitude(*terrain, rpolars_route,
+                                    destination, origin);
+}
+
 bool
 TerrainRoute::SolveGlide(const AGeoPoint &origin,
                          const AGeoPoint &destination,

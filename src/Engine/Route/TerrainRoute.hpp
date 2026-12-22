@@ -5,6 +5,8 @@
 
 #include "RoutePlanner.hpp"
 
+#include <optional>
+
 class ReachFan;
 
 /**
@@ -75,6 +77,20 @@ public:
   [[gnu::pure]]
   GeoPoint Intersection(const AGeoPoint &origin,
                         const AGeoPoint &destination) const noexcept;
+
+  /**
+   * Calculate the lowest altitude at the aircraft's location from
+   * which a glide to the goal clears terrain.
+   *
+   * @param origin the goal with its minimum arrival altitude
+   * @param destination the aircraft
+   * @return std::nullopt if there is none or if terrain avoidance is
+   * disabled
+   */
+  [[gnu::pure]]
+  std::optional<double>
+  CalcGlideStartAltitude(const AGeoPoint &origin,
+                         const GeoPoint &destination) const noexcept;
 
 protected:
   bool SolveGlide(const AGeoPoint &origin, const AGeoPoint &destination,

@@ -58,4 +58,10 @@ public:
   [[gnu::pure]]
   GeoPoint Intersection(const AGeoPoint &origin,
                         const AGeoPoint &destination) const;
+
+  /** @see TerrainRoute::CalcGlideStartAltitude() */
+  [[gnu::pure]]
+  std::optional<double>
+  CalcGlideStartAltitude(const AGeoPoint &origin,
+                         const GeoPoint &destination) const noexcept;
 };

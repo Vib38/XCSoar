@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Geo/GeoPoint.hpp"
+#include "Geo/GeoVector.hpp"
 #include "Terrain/RasterLocation.hpp"
 #include "util/TrivialArray.hxx"
 
@@ -27,26 +28,38 @@ IsGlideClear(const RasterMap &map, int safety_height,
              const AGeoPoint &start, const AGeoPoint &end) noexcept;
 
 /**
- * A grid of nodes around the aircraft, each with the least height
- * lost by a glide which gets there around terrain.  The nodes are
- * aligned to terrain pixels, with the aircraft on one of them.
+ * The lowest altitude at the start of a straight glide which stays
+ * clear of terrain and does not arrive too low.
  *
- * Memory usage is 12 bytes per node.
+ * @param end the lowest arrival altitude
+ * @param loss the height lost by this glide [m]
+ * @param limit give up if the result is not lower than this
+ * @return infinity if the limit was reached or if terrain is unknown
+ */
+[[gnu::pure]]
+double
+CalcGlideStartAltitude(const RasterMap &map, int safety_height,
+                       const GeoPoint &start, const AGeoPoint &end,
+                       double loss, double limit) noexcept;
+
+/**
+ * A grid of nodes around a location.  The nodes are aligned to terrain
+ * pixels, with that location on one of them.
  *
  * The caller must hold a lease on the terrain.
  */
-class GlideGrid {
+class TerrainGrid {
 public:
   using Node = uint32_t;
 
   static constexpr float UNREACHED = std::numeric_limits<float>::infinity();
 
-  /** Distances from the aircraft [m]. */
+  /** Distances from the location [m]. */
   struct Area {
     double west, east, north, south;
   };
 
-private:
+protected:
   using Offset = IntPoint2D;
 
   /**
@@ -64,53 +77,38 @@ private:
 
   const int safety_height;
 
-  const AGeoPoint start;
-
+private:
   SignedRasterLocation start_pixel;
 
   /** Terrain pixels between two nodes. */
   Offset step;
 
-  /** The position of the aircraft in the grid. */
+  /** The position of the location in the grid. */
   Offset start_node;
 
   Offset size;
 
-  /** Height lost on the way to each of the #NEIGHBOURS. */
-  std::array<float, NEIGHBOURS.size()> neighbour_loss;
+  /** The distance between two nodes [m]. */
+  double node_width, node_height;
 
   /** Highest terrain around each node; negative: not yet calculated */
   std::vector<int> terrain;
-
-  std::vector<float> loss;
-
-  std::vector<Node> previous;
 
 public:
   /**
    * @param node_distance the preferred distance between two nodes [m]
    * @param max_nodes the distance is increased for larger areas
    */
-  GlideGrid(const RasterMap &map, const GlideGradient &gradient,
-            int safety_height, const AGeoPoint &start, const Area &area,
-            double node_distance, unsigned max_nodes) noexcept;
+  TerrainGrid(const RasterMap &map, int safety_height,
+              const GeoPoint &start, const Area &area,
+              double node_distance, unsigned max_nodes) noexcept;
 
   std::size_t GetNodeCount() const noexcept {
-    return loss.size();
+    return terrain.size();
   }
 
   Node GetStart() const noexcept {
     return start_node.y * size.x + start_node.x;
-  }
-
-  /** @return the height lost up to here, or #UNREACHED */
-  float GetLoss(Node node) const noexcept {
-    return loss[node];
-  }
-
-  /** @return the previous node on the best path to this one */
-  Node GetPrevious(Node node) const noexcept {
-    return previous[node];
   }
 
   /** The terrain pixel of the first node. */
@@ -127,11 +125,72 @@ public:
     return size;
   }
 
+  using NodeList = TrivialArray<Node, 16>;
+
+protected:
+  /** The way from a node to one of the #NEIGHBOURS. */
+  [[gnu::pure]]
+  GeoVector GetNeighbourVector(std::size_t i) const noexcept;
+
+  /** @return false if the neighbour is outside of the grid */
+  bool GetNeighbour(Node node, Offset offset,
+                    Node &neighbour) const noexcept;
+
+  /**
+   * Is all terrain in the whole area around this leg below the given
+   * altitude?
+   */
+  bool IsAreaBelow(Node node, Offset offset, double altitude) noexcept;
+
+  /** The location in the middle of the node's pixel. */
+  [[gnu::pure]]
+  GeoPoint GetCenter(Node node) const noexcept;
+
+private:
+  /** The highest terrain in the whole area around the node. */
+  int GetTerrain(Node node) noexcept;
+
+  SignedRasterLocation GetPixel(Node node) const noexcept;
+};
+
+/**
+ * A grid around the aircraft, each node with the least height lost by
+ * a glide which gets there around terrain.
+ *
+ * Memory usage is 12 bytes per node.
+ */
+class GlideGrid : public TerrainGrid {
+  const AGeoPoint start;
+
+  /** Height lost on the way to each of the #NEIGHBOURS. */
+  std::array<float, NEIGHBOURS.size()> neighbour_loss;
+
+  std::vector<float> loss;
+
+  std::vector<Node> previous;
+
+public:
+  /**
+   * @param node_distance the preferred distance between two nodes [m]
+   * @param max_nodes the distance is increased for larger areas
+   */
+  GlideGrid(const RasterMap &map, const GlideGradient &gradient,
+            int safety_height, const AGeoPoint &start, const Area &area,
+            double node_distance, unsigned max_nodes) noexcept;
+
+  /** @return the height lost up to here, or #UNREACHED */
+  float GetLoss(Node node) const noexcept {
+    return loss[node];
+  }
+
+  /** @return the previous node on the best path to this one */
+  Node GetPrevious(Node node) const noexcept {
+    return previous[node];
+  }
+
   /** @return the location and the altitude of the aircraft there */
   [[gnu::pure]]
   AGeoPoint GetPoint(Node node) const noexcept;
-
-  using NodeList = TrivialArray<Node, 16>;
 
   /**
    * Try to glide from this node to all neighbours.
@@ -141,15 +200,46 @@ public:
   NodeList Expand(Node node) noexcept;
 
 private:
-  /** @return false if the neighbour is outside of the grid */
-  bool GetNeighbour(Node node, Offset offset,
-                    Node &neighbour) const noexcept;
-
   bool IsLegClear(Node node, Offset offset, Node neighbour,
                   float new_loss) noexcept;
+};
 
-  /** The highest terrain in the whole area around the node. */
-  int GetTerrain(Node node) noexcept;
+/**
+ * A grid around the goal, each node with the lowest altitude from
+ * which a glide gets to the goal around terrain.
+ *
+ * Memory usage is 8 bytes per node.
+ */
+class GlideStartGrid : public TerrainGrid {
+  const AGeoPoint goal;
 
-  SignedRasterLocation GetPixel(Node node) const noexcept;
+  /** Height lost on the way from each of the #NEIGHBOURS. */
+  std::array<float, NEIGHBOURS.size()> neighbour_loss;
+
+  std::vector<float> altitudes;
+
+public:
+  /**
+   * @param goal the destination with its minimum arrival altitude
+   */
+  GlideStartGrid(const RasterMap &map, const GlideGradient &gradient,
+                 int safety_height, const AGeoPoint &goal, const Area &area,
+                 double node_distance, unsigned max_nodes) noexcept;
+
+  /** @return the location and the lowest altitude there */
+  [[gnu::pure]]
+  AGeoPoint GetPoint(Node node) const noexcept;
+
+  /** @return the lowest altitude at this node, or #UNREACHED */
+  float GetAltitude(Node node) const noexcept {
+    return altitudes[node];
+  }
+
+  /**
+   * Try to glide from all neighbours to this node.
+   *
+   * @param limit ignore higher altitudes
+   * @return each neighbour with a lower altitude than before
+   */
+  NodeList Expand(Node node, double limit) noexcept;
 };

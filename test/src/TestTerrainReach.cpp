@@ -422,10 +422,20 @@ TestGlidePath()
     At(map, WALL_X + WALL_WIDTH, GAP_Y).DistanceS(goal);
   ok1(length < shortest * 1.05);
 
+  /* the lowest altitude for this glide */
+  const auto lowest = route.CalcGlideStartAltitude(goal, start);
+  ok1(lowest && *lowest < start.altitude);
+  ok1(SolveRoute(route, map, AGeoPoint(start, *lowest + 30), goal,
+                 false, 0));
+  ok1(!SolveRoute(route, map, AGeoPoint(start, *lowest - 30), goal,
+                  false, 0));
+
   /* the glide ratio is that of the selected MacCready setting: this
      one is too fast for the detour */
   ok1(!SolveRoute(route, map, start, goal, false, 5));
   ok1(!route.IsGlideSolution());
+  const auto missing = route.CalcGlideStartAltitude(goal, start);
+  ok1(missing && *missing > start.altitude);
 }
 
 /**
@@ -517,7 +527,7 @@ TestTurningReachGap()
 int
 main()
 {
-  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 9 + 2 + 5);
+  plan_tests(4 + 5 + 2 + 1 + 3 + 4 + 1 + 2 + 1 + 13 + 2 + 5);
 
   auto flat = MakeHeights(0);
   RasterMap flat_map;

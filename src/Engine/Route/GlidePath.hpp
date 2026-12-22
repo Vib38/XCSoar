@@ -5,6 +5,8 @@
 
 #include "Route.hpp"
 
+#include <optional>
+
 class RasterMap;
 class RoutePolars;
 
@@ -31,3 +33,19 @@ bool
 FindGlidePath(const RasterMap &map, const RoutePolars &polars,
               const AGeoPoint &start, const AGeoPoint &goal,
               Route &path) noexcept;
+
+/**
+ * Calculate the lowest altitude above the start from which
+ * FindGlidePath() has a chance.  It is slightly too high if the path
+ * has many bends.
+ *
+ * The caller must hold a lease on the terrain.
+ *
+ * @return std::nullopt if not possible at any altitude or if the
+ * terrain is not known
+ */
+[[gnu::pure]]
+std::optional<double>
+CalcGlidePathStartAltitude(const RasterMap &map, const RoutePolars &polars,
+                           const GeoPoint &start,
+                           const AGeoPoint &goal) noexcept;

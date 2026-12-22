@@ -47,21 +47,36 @@ RouteComputer::ProcessRoute(const MoreData &basic, DerivedInfo &calculated,
 }
 
 /**
- * How much lower does the aircraft arrive after a glide along the
- * planned route than after a glide in a straight line?
+ * Calculate DerivedInfo::planned_route_detour_height.
  */
 [[gnu::pure]]
 static double
-CalcDetourHeight(const DerivedInfo &calculated, const GlideResult &straight,
-                 double altitude) noexcept
+CalcDetourHeight(const RoutePlannerGlue &route_planner,
+                 const DerivedInfo &calculated, const GlideResult &straight,
+                 const AGeoPoint &start, const AGeoPoint &dest) noexcept
 {
-  const auto &route = calculated.planned_route;
-  if (!calculated.planned_route_is_glide || route.size() <= 2 ||
-      !straight.IsOk())
+  if (!straight.IsOk())
     return 0;
 
-  return std::max(straight.GetArrivalAltitude(altitude) -
-                  route.front().altitude, 0.);
+  if (calculated.planned_route_is_glide) {
+    const auto &route = calculated.planned_route;
+    return route.size() > 2
+      ? std::max(straight.GetArrivalAltitude(start.altitude) -
+                 route.front().altitude, 0.)
+      : 0;
+  }
+
+  if (!calculated.terrain_warning_location.IsValid())
+    /* the straight line is clear */
+    return 0;
+
+  const auto altitude = route_planner.CalcGlideStartAltitude(dest, start);
+  if (!altitude)
+    return 0;
+
+  /* at least one metre is missing, or else there would be a route */
+  return std::max(std::max(*altitude, start.altitude + 1) -
+                  straight.GetRequiredAltitude(), 0.);
 }
 
 inline void
@@ -112,11 +127,11 @@ RouteComputer::TerrainWarning(const MoreData &basic,
         protected_route_planner.SolveRoute(dest, start, config, h_ceiling);
         calculated.planned_route = route_planner.GetSolution();
         calculated.planned_route_is_glide = route_planner.IsGlideSolution();
-        calculated.planned_route_detour_height =
-          CalcDetourHeight(calculated, sol, start.altitude);
 
         calculated.terrain_warning_location =
           route_planner.Intersection(start, dest);
+        calculated.planned_route_detour_height =
+          CalcDetourHeight(route_planner, calculated, sol, start, dest);
       }
       return;
     } else {

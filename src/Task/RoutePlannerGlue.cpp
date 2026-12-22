@@ -66,3 +66,12 @@ RoutePlannerGlue::Intersection(const AGeoPoint &origin,
   RasterTerrain::Lease lease(*terrain);
   return planner.Intersection(origin, destination);
 }
+
+std::optional<double>
+RoutePlannerGlue::CalcGlideStartAltitude(const AGeoPoint &origin,
+                                         const GeoPoint &destination)
+  const noexcept
+{
+  RasterTerrain::Lease lease(*terrain);
+  return planner.CalcGlideStartAltitude(origin, destination);
+}

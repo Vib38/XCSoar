@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <queue>
 #include <utility>
 
@@ -179,4 +180,73 @@ FindGlidePath(const RasterMap &map, const RoutePolars &polars,
 
   path = Straighten(map, gradient, safety_height, result);
   return true;
+}
+
+std::optional<double>
+CalcGlidePathStartAltitude(const RasterMap &map, const RoutePolars &polars,
+                           const GeoPoint &start,
+                           const AGeoPoint &goal) noexcept
+{
+  if (!map.IsDefined() || !map.IsInside(start) || !map.IsInside(goal))
+    return std::nullopt;
+
+  const GlideGradient gradient{polars, FlatProjection{start}};
+  if (!gradient.IsValid())
+    return std::nullopt;
+
+  const int safety_height = polars.GetSafetyHeight();
+  const GeoVector direct = goal.DistanceBearingS(start);
+
+  /* start with the straight line; a detour must be better */
+  static constexpr double INFINITE = std::numeric_limits<double>::infinity();
+  double best = CalcGlideStartAltitude(map, safety_height, start, goal,
+                                       gradient.CalcLoss(start, goal),
+                                       INFINITE);
+
+  /* a larger area would make the grid too coarse for narrow valleys */
+  const double max_length = 1.5 * direct.distance + 10000;
+
+  GlideStartGrid grid{map, gradient, safety_height, goal,
+                      CalcSearchArea(direct, max_length),
+                      NODE_DISTANCE, MAX_NODES};
+
+  /* A* from the goal to the start: the first item is the altitude at
+     the node plus the least possible loss on the way there */
+  using Item = std::pair<float, GlideGrid::Node>;
+  std::priority_queue<Item, std::vector<Item>, std::greater<Item>> queue;
+  std::vector<bool> done(grid.GetNodeCount(), false);
+
+  queue.emplace(0, grid.GetStart());
+
+  while (!queue.empty()) {
+    const auto [estimate, node] = queue.top();
+    queue.pop();
+
+    if (estimate >= best)
+      /* no other path can be better */
+      break;
+
+    if (done[node])
+      continue;
+
+    done[node] = true;
+
+    const AGeoPoint to = grid.GetPoint(node);
+    best = std::min(best,
+                    CalcGlideStartAltitude(map, safety_height, start, to,
+                                           gradient.CalcLoss(start, to),
+                                           best));
+
+    for (const auto i : grid.Expand(node, best)) {
+      const float new_estimate = grid.GetAltitude(i) +
+        grid.GetPoint(i).DistanceS(start) * gradient.GetBest();
+      if (new_estimate < best)
+        queue.emplace(new_estimate, i);
+    }
+  }
+
+  if (best == INFINITE)
+    return std::nullopt;
+
+  return best;
 }

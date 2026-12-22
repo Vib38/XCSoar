@@ -246,9 +246,11 @@ struct DerivedInfo:
   bool planned_route_is_glide;
 
   /**
-   * The height [m] lost by gliding along #planned_route instead of
-   * straight to the destination.  Zero if there is no detour or if
-   * #planned_route_is_glide is false.
+   * The additional height [m] needed to glide to the destination around
+   * terrain instead of in a straight line.  Zero if there is no detour.
+   *
+   * If #planned_route_is_glide is false, this is more height than the
+   * aircraft has.
    */
   double planned_route_detour_height;
 
