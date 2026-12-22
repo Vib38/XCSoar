@@ -209,6 +209,12 @@ struct AirspaceListWidgetState
 
 static AirspaceListWidgetState dialog_state;
 
+/**
+ * XCSoar Lite: the list opens with the airspaces around the glider,
+ * the nearest first [user unit].
+ */
+static constexpr unsigned NEARBY_DISTANCE = 50;
+
 void
 AirspaceListWidget::OnAirspaceListEnter(unsigned i)
 {
@@ -447,6 +453,8 @@ CreateDistanceDataField(DataFieldListener *listener)
 {
   DataFieldEnum *df = new DataFieldEnum(listener);
   FillDistanceEnum(*df);
+  if (dialog_state.distance > 0)
+    df->SetValue(NEARBY_DISTANCE);
   return df;
 }
 
@@ -477,6 +485,10 @@ ShowAirspaceListDialog(const Airspaces &_airspaces,
   airspace_warnings = _airspace_warnings;
   airspaces = &_airspaces;
   location = CommonInterface::Basic().location;
+
+  dialog_state = {};
+  if (CommonInterface::Basic().location_available)
+    dialog_state.distance = Units::ToSysDistance(NEARBY_DISTANCE);
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
                       look, _("Select Airspace"));

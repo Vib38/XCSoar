@@ -1,4 +1,10 @@
 Version 7.47 - not yet released
+* XCSoar Lite
+  - menu without sub-menus; the menus of XCSoar stay in expert mode
+  - first launch asks for the country and installs its files
+  - settings for experts are hidden, unless they affect safety
+  - InfoBoxes with the distance to the alternates
+  - airspace list opens with the nearest airspaces
 * glide computer
   - remember water ballast, crew weight, and bugs when XCSoar is
     restarted during a flight. Startup asks before restoring and

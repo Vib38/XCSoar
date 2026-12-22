@@ -2285,7 +2285,7 @@ msgid "Activate plane \"%s\"?"
 msgstr "Activer le planeur \"%s\" ?"
 
 msgid "Planes"
-msgstr "Appareils"
+msgstr "Planeurs"
 
 msgid "Plane Details"
 msgstr "Détails du planeur"
