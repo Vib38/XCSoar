@@ -140,7 +140,9 @@ constexpr std::string_view AppDialogStyle = "AppDialogStyle";
 constexpr std::string_view AppInfoBoxColors = "AppInfoBoxColors";
 constexpr std::string_view AppInfoBoxTheme = "AppInfoBoxTheme";
 constexpr std::string_view TeamcodeRefWaypoint = "TeamcodeRefWaypoint";
-constexpr std::string_view AppInfoBoxBorder = "AppInfoBoxBorder";
+/* not the key of the standard XCSoar: an imported profile must not
+   replace the look of the XCSoar Lite InfoBoxes */
+constexpr std::string_view AppInfoBoxBorder = "LiteInfoBoxBorder";
 constexpr std::string_view ShowMenuButton = "ShowMenuButton";
 constexpr std::string_view ShowZoomButton = "ShowZoomButton";
 constexpr std::string_view ShowQuickMenuButton = "ShowQuickMenuButton";

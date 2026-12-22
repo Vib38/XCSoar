@@ -21,7 +21,6 @@ static constexpr struct {
   { "AirspaceWarning15", "0" },
   { "AltMargin", "500" },
   { "AltitudeMode", "0" },
-  { "AppInfoBoxBorder", "2" },
   { "AudioVario2", "0" },
   { "AutoMc", "0" },
   { "AutoZoom", "0" },
