@@ -12,6 +12,11 @@
 #include "Look/Colors.hpp"
 #include "Asset.hpp"
 
+#ifdef ENABLE_OPENGL
+#include "LiteTileRenderer.hpp"
+#include "ui/canvas/opengl/RoundLines.hpp"
+#endif
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -54,11 +59,94 @@ DrawHangingMark(Canvas &canvas, int x, int top, int half_width,
                              color);
 }
 
+#ifdef ENABLE_OPENGL
+
+/**
+ * A white capsule like the buttons on the map.  The dark mark in the
+ * middle is the track, the coloured knob is the task point, and the
+ * band between them shows how far to turn.
+ */
+void
+DrawCapsule(Canvas &canvas, const PixelPoint center, const int half_width,
+            const double delta, const bool on_course,
+            const Color task_color) noexcept
+{
+  const float s = Layout::Scale(1.f);
+  const int half_height = Layout::Scale(7);
+
+  const auto Capsule = [&](int grow, Color color) {
+    FillLiteRoundRect(canvas,
+                      {center.x - half_width - grow,
+                       center.y - half_height - grow,
+                       center.x + half_width + grow,
+                       center.y + half_height + grow},
+                      half_height + grow, color);
+  };
+  Capsule(int(Layout::ScaleFinePenWidth(1)), COLOR_BUTTON_BORDER);
+  Capsule(0, COLOR_WHITE);
+
+  /* the knob at the end stays inside the capsule */
+  const float scale = (half_width - half_height) / float(SPAN_DEGREES);
+  const auto P = [&](double degrees, float dy=0) {
+    return FloatPoint2D(center.x + float(degrees) * scale,
+                        center.y + dy * s);
+  };
+
+  RoundLines dots;
+  for (int d = 2 * TICK_DEGREES; d < SPAN_DEGREES; d += 2 * TICK_DEGREES) {
+    dots.AddDot(P(-d), 1.1f * s);
+    dots.AddDot(P(d), 1.1f * s);
+  }
+  dots.Draw(Color(0x94, 0xa3, 0xb8));
+
+  RoundLines knob;
+
+  if (on_course) {
+    knob.AddSegment(P(-2), P(2), 4 * s);
+    knob.Draw(Color(0x16, 0xa3, 0x4a));
+    return;
+  }
+
+  const double pinned = std::clamp(delta, -double(SPAN_DEGREES),
+                                   double(SPAN_DEGREES));
+
+  /* its round end must not show on the other side of the mark */
+  const auto knob_position = P(pinned);
+  auto band_start = P(0);
+  band_start.x += std::copysign(std::min(2 * s, std::fabs(knob_position.x -
+                                                          band_start.x)),
+                                float(pinned));
+
+  RoundLines band;
+  band.AddSegment(band_start, knob_position, 2 * s);
+  band.Draw(task_color.WithAlpha(0x50));
+
+  RoundLines mark;
+  mark.AddSegment(P(0, -4), P(0, 4), 1.1f * s);
+  mark.Draw(COLOR_TEXT);
+
+  if (std::fabs(delta) > SPAN_DEGREES) {
+    /* the point is beyond the scale: an arrow tells to go on turning */
+    const float side = delta > 0 ? 1 : -1;
+    const auto tip = knob_position;
+    const auto Q = [&](float x, float y) {
+      return FloatPoint2D(tip.x + side * x * s, tip.y + y * s);
+    };
+    knob.AddSegment(Q(-1.5f, -4), Q(2.5f, 0), 1.5f * s);
+    knob.AddSegment(Q(2.5f, 0), Q(-1.5f, 4), 1.5f * s);
+  } else
+    knob.AddDot(knob_position, 4 * s);
+  knob.Draw(task_color);
+}
+
+#endif // ENABLE_OPENGL
+
 } // anonymous namespace
 
 void
 HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                           const PixelRect &rc, const int center_x,
+                          [[maybe_unused]] const int center_y,
                           const NMEAInfo &basic,
                           const DerivedInfo &calculated,
                           bool &on_course) noexcept
@@ -85,6 +173,19 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   if (pixels_per_degree < MIN_PIXELS_PER_DEGREE)
     return;
 
+  const long degrees = std::lround(delta);
+  on_course = std::labs(degrees) <=
+    (on_course ? OFF_COURSE_DEGREES : ON_COURSE_DEGREES);
+
+#ifdef ENABLE_OPENGL
+  if (HasColors() && !IsDithered()) {
+    DrawCapsule(canvas, {center_x, center_y},
+                std::min(half_width, int(Layout::Scale(90))),
+                delta, on_course, look.task.bearing_brush.GetColor());
+    return;
+  }
+#endif
+
   const int top = rc.top;
   const int half_tick = std::max(1u, Layout::Scale(1u)) / 2;
   const int tick = Layout::Scale(5);
@@ -101,10 +202,6 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
   /* the centre is the current track */
   DrawHangingMark(canvas, center_x, top, half_tick + 1,
                   Layout::Scale(8), COLOR_TEXT);
-
-  const long degrees = std::lround(delta);
-  on_course = std::labs(degrees) <=
-    (on_course ? OFF_COURSE_DEGREES : ON_COURSE_DEGREES);
 
   /* the direction of the task point, pinned to the end of the scale
      when beyond it */
