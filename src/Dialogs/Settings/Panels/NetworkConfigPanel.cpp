@@ -439,6 +439,7 @@ NetworkConfigWidget::Prepare(ContainerWindow &parent,
   AddReadOnly(C_("Setting", "Backend"),
               GetBackendHelp(),
               GetInitialBackendName());
+  SetExpertRow(rows.backend);
 
   PreparePlatformRows(*this, n, rows, *this);
 

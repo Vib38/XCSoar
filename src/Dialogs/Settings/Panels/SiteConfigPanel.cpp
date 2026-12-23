@@ -162,6 +162,7 @@ SiteConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unuse
           ProfileKeys::ChecklistFile,
           GetFileTypePatterns(FileType::CHECKLIST),
           FileType::CHECKLIST);
+  SetExpertRow(ChecklistFile);
   
   const char *user_repositories_list_value = Profile::Get(ProfileKeys::UserRepositoriesList, "");
 
@@ -177,6 +178,7 @@ SiteConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unuse
              _("At startup, download a newer copy of each file already "
                "on this device. The progress bar shows the download."),
              auto_update);
+  SetExpertRow(AutoUpdate);
 #endif
 }
 

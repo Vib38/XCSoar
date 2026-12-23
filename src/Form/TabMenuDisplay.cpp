@@ -141,6 +141,7 @@ GetBadgeColor(LiteIcon icon) noexcept
 
   case LiteIcon::GO:
   case LiteIcon::EYE:
+  case LiteIcon::WAVE:
   case LiteIcon::PERSON:
     return Color(0x0e, 0x86, 0xc8);
 

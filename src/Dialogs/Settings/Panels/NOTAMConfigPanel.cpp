@@ -105,6 +105,9 @@ NOTAMConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
   AddText(_("API URL"),
           _("Base URL of the NOTAM proxy API. Must be configured before NOTAMs can be fetched."),
           computer.notam.api_base_url.c_str());
+  if (!computer.notam.api_base_url.empty())
+    /* needed only if there is none */
+    SetExpertRow(API_URL);
 
   Unit distance_unit = Units::GetUserDistanceUnit();
   double radius_user = Units::ToUserDistance(computer.notam.radius_km * 1000.0);
@@ -131,6 +134,7 @@ NOTAMConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
              _("Automatically refresh NOTAMs every X minutes. Set to 0 to disable."),
              _("%d min"), "%d", 0, MAX_NOTAM_REFRESH_INTERVAL_MIN, 15,
              computer.notam.refresh_interval_min);
+  SetExpertRow(REFRESH_INTERVAL);
 
   // Get NOTAM statistics for filter counts
   NOTAMFilter::FilterStats stats = {};
@@ -182,6 +186,26 @@ NOTAMConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
   StringFormat(buffer, ARRAY_SIZE(buffer),
                _("%u filtered"), stats.filtered_by_qcode);
   AddReadOnly("", nullptr, buffer);
+
+  /* a filter that hides more NOTAMs than the default is never hidden */
+  const NOTAMSettings defaults;
+  SetExpertRow(FILTER_SPACER);
+  if (computer.notam.show_ifr == defaults.show_ifr) {
+    SetExpertRow(SHOW_IFR);
+    SetExpertRow(IFR_FILTERED);
+  }
+  if (computer.notam.show_only_effective == defaults.show_only_effective) {
+    SetExpertRow(SHOW_ONLY_EFFECTIVE);
+    SetExpertRow(TIME_FILTERED);
+  }
+  if (computer.notam.max_radius_m == defaults.max_radius_m) {
+    SetExpertRow(MAX_RADIUS);
+    SetExpertRow(RADIUS_FILTERED);
+  }
+  if (computer.notam.hidden_qcodes == defaults.hidden_qcodes.c_str()) {
+    SetExpertRow(HIDDEN_QCODES);
+    SetExpertRow(QCODE_FILTERED);
+  }
 
   UpdateVisibility();
 #endif

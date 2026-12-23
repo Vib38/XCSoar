@@ -328,13 +328,16 @@ DisplayConfigPanel::Prepare(ContainerWindow &parent,
             "level stays visible."),
           status_bar_list,
           unsigned(ui_settings.display.status_bar));
+  SetExpertRow(StatusBar);
 #endif
 
 #ifdef DRAW_MOUSE_CURSOR
   AddInteger(_("Cursor zoom"), _("Cursor zoom factor"), "%d x", "%d x",
              1, 10, 1, (unsigned)ui_settings.display.cursor_size);
+  SetExpertRow(CursorSize);
   AddBoolean(_("Invert cursor color"), _("Enable black cursor"),
              ui_settings.display.invert_cursor_colors);
+  SetExpertRow(CursorInverted);
 #endif
 }
 
@@ -419,9 +422,9 @@ DisplayConfigPanel::Save(bool &_changed) noexcept
                               ui_settings.display.cursor_size);
   CommonInterface::main_window->SetCursorSize(ui_settings.display.cursor_size);
 
-  changed |= SaveValue(CursorInverted, ProfileKeys::CursorColorsInverted,
+  changed |= SaveValue(CursorInverted, ProfileKeys::CursorInverted,
                        ui_settings.display.invert_cursor_colors);
-  CommonInterface::main_window->SetCursorColorsInverted(
+  CommonInterface::main_window->SetCursorInverted(
     ui_settings.display.invert_cursor_colors);
 #endif
 

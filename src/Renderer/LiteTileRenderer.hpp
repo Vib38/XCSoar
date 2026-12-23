@@ -91,6 +91,10 @@ enum class LiteIcon : uint8_t {
   MOUNTAIN,
   /** a dashed outline around a point: terrain reach */
   REACH,
+  /** two waves above each other: lee waves */
+  WAVE,
+  /** arcs above a dot: a wireless network */
+  WIFI,
 
   /* the coloured icons of the menu; these are images, drawn by
      MenuTileRenderer */

@@ -58,6 +58,7 @@ GlideComputerConfigPanel::Prepare(ContainerWindow &parent,
   AddEnum(_("Auto MC mode"),
           _("This option defines which auto MacCready algorithm is used."),
           auto_mc_list, (unsigned)settings_computer.task.auto_mc_mode);
+  SetExpertRow(AutoMcMode);
 
   AddBoolean(_("Wave assistant"),
              _("Enable detection and display of wave lift. "

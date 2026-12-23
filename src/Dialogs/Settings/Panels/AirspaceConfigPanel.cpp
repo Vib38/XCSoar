@@ -116,9 +116,10 @@ AirspaceConfigPanel::ShowWarningControls(bool visible)
 void
 AirspaceConfigPanel::Show(const PixelRect &rc) noexcept
 {
-  ConfigPanel::BorrowExtraButton(1, _("Colours"), [](){
-    dlgAirspaceShowModal(true);
-  });
+  if (CommonInterface::GetUISettings().dialog.expert)
+    ConfigPanel::BorrowExtraButton(1, _("Colours"), [](){
+      dlgAirspaceShowModal(true);
+    });
 
   ConfigPanel::BorrowExtraButton(2, _("Filter"), [](){
     dlgAirspaceShowModal(false);

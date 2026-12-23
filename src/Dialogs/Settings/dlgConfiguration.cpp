@@ -255,6 +255,7 @@ static constexpr TabMenuPage lite_pages[] = {
   { NC_("Setting", "NOTAM"), CreateNOTAMConfigPanel, nullptr, LiteIcon::INFO },
 #endif
   { N_("Terrain reach"), CreateRouteConfigPanel, nullptr, LiteIcon::REACH },
+  { N_("Wave"), CreateGlideComputerConfigPanel, nullptr, LiteIcon::WAVE },
   { N_("InfoBoxes"), CreateInfoBoxesConfigPanel, nullptr, LiteIcon::GRID },
   { N_("Text size"), CreateLayoutConfigPanel, nullptr, LiteIcon::TEXT },
 #ifdef HAVE_PCM_PLAYER
@@ -268,6 +269,8 @@ static constexpr TabMenuPage lite_pages[] = {
   { N_("Language"), CreateInterfaceConfigPanel, nullptr, LiteIcon::GLOBE },
   { N_("Units"), CreateUnitsConfigPanel, nullptr, LiteIcon::RULER },
   { N_("Screen"), CreateDisplayConfigPanel, nullptr, LiteIcon::SCREEN },
+  /* shows the IP address, which Condor on a PC asks for */
+  { "WiFi", CreateNetworkConfigPanel, nullptr, LiteIcon::WIFI },
   { nullptr, nullptr }
 };
 

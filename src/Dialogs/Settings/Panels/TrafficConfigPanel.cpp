@@ -128,6 +128,7 @@ TrafficConfigPanel::Prepare(ContainerWindow &parent,
   AddButton(_("Test spoken alert"), [](){
     PlaySpokenAlertExample();
   });
+  SetExpertRow(TestSpokenAlert);
 
   SetRadarEnabled(ui_settings.traffic.enable_gauge);
 }

@@ -430,6 +430,23 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Polyline({{11.5f, 20}, {16.5f, 10}, {22.5f, 20}, {1.5f, 20}});
     break;
 
+  case LiteIcon::WAVE:
+    for (const float y : {8.f, 16.f}) {
+      constexpr unsigned N = 24;
+      for (unsigned k = 0; k < N; ++k) {
+        constexpr float STEP = 4 * float(std::numbers::pi) / N;
+        g.Line(2 + 20.f * k / N, y - 3 * std::sin(k * STEP),
+               2 + 20.f * (k + 1) / N, y - 3 * std::sin((k + 1) * STEP));
+      }
+    }
+    break;
+
+  case LiteIcon::WIFI:
+    g.Arc(12, 19, 14, 225, 315);
+    g.Arc(12, 19, 8.5f, 225, 315);
+    g.Dot(12, 18.5f);
+    break;
+
   case LiteIcon::REACH:
     for (unsigned k = 0; k < 6; ++k)
       g.Arc(12, 12, 9.5f, k * 60.f, k * 60.f + 32);
