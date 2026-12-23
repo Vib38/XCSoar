@@ -12,10 +12,6 @@
 #include "Screen/Layout.hpp"
 #include "util/Macros.hpp"
 
-#ifdef ENABLE_OPENGL
-#include "ui/canvas/opengl/RoundLines.hpp"
-#endif
-
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -152,59 +148,11 @@ AircraftRenderer::DrawSimple(Canvas &canvas, const AircraftLook &look,
   canvas.DrawPolygon(aircraft.data(), src.size());
 }
 
-#ifdef ENABLE_OPENGL
-
-/**
- * The glider of XCSoar Lite: a slender, anti-aliased silhouette with
- * tapered wings and a white edge.
- */
-static void
-DrawLiteAircraft(const Angle angle, const PixelPoint pos,
-                 bool large) noexcept
-{
-  const float scale = Layout::Scale(large ? 1.15f : 0.95f);
-  const auto [sin, cos] = angle.SinCos();
-  const float s = float(sin) * scale, c = float(cos) * scale;
-  const auto P = [&](float x, float y) {
-    return FloatPoint2D(pos.x + x * c - y * s, pos.y + x * s + y * c);
-  };
-
-  const auto Add = [&](RoundLines &lines, float edge) {
-    const auto Taper = [&](FloatPoint2D a, FloatPoint2D b,
-                           float ra, float rb) {
-      lines.AddSegment(a, b, ra * scale + edge, rb * scale + edge,
-                       COLOR_WHITE, COLOR_WHITE);
-    };
-
-    Taper(P(0, -9.5f), P(0, -3), 1.5f, 2.1f);
-    Taper(P(0, -3), P(0, 13), 2.1f, .8f);
-    Taper(P(0, -2.5f), P(-20, -.5f), 1.9f, .7f);
-    Taper(P(0, -2.5f), P(20, -.5f), 1.9f, .7f);
-    Taper(P(0, 12.5f), P(-5.5f, 13.2f), 1.1f, .6f);
-    Taper(P(0, 12.5f), P(5.5f, 13.2f), 1.1f, .6f);
-  };
-
-  RoundLines halo, body;
-  Add(halo, 1.5f * scale);
-  Add(body, 0);
-  halo.Draw(COLOR_WHITE);
-  body.Draw(Color(0x0f, 0x17, 0x2a));
-}
-
-#endif
-
 static void
 DrawSimpleAircraft(Canvas &canvas, const AircraftLook &look,
                    const Angle angle,
                    const PixelPoint aircraft_pos, bool large) noexcept
 {
-#ifdef ENABLE_OPENGL
-  if (HasColors() && !IsDithered()) {
-    DrawLiteAircraft(angle, aircraft_pos, large);
-    return;
-  }
-#endif
-
   const auto *aircraft = large ? AircraftLarge : AircraftSmall;
   const std::size_t aircraft_points = large
     ? ARRAY_SIZE(AircraftLarge)
