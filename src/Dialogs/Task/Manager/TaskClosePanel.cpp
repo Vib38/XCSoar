@@ -44,6 +44,9 @@ TaskClosePanel::RefreshStatus() noexcept
   message.SetText(*task_modified ?
                   _("Task has been modified") : _("Task unchanged"));
 
+  /* closing the page is what makes the new task fly */
+  close_button.SetCaption(*task_modified
+                          ? _("Use this task and close") : _("Close"));
   revert_button.SetEnabled(*task_modified);
 }
 

@@ -4,12 +4,16 @@
 #include "TaskMiscPanel.hpp"
 #include "TaskActionsPanel.hpp"
 #include "TaskListPanel.hpp"
+#include "Internal.hpp"
+#include "Widget/VScrollWidget.hpp"
 
-TaskMiscPanel::TaskMiscPanel(TaskManagerDialog &dialog,
+TaskMiscPanel::TaskMiscPanel(TaskManagerDialog &_dialog,
                              std::unique_ptr<OrderedTask> &_active_task,
                              bool *_task_modified) noexcept
+  :dialog(_dialog)
 {
-  Add(std::make_unique<TaskActionsPanel>(dialog, *this, _active_task, _task_modified));
+  Add(std::make_unique<VScrollWidget>(std::make_unique<TaskActionsPanel>(dialog, *this, _active_task, _task_modified),
+                                      dialog.GetLook()));
 
   Add(CreateTaskListPanel(dialog, _active_task, _task_modified));
 }
@@ -17,9 +21,10 @@ TaskMiscPanel::TaskMiscPanel(TaskManagerDialog &dialog,
 void
 TaskMiscPanel::ReClick() noexcept
 {
-  if (GetCurrentIndex() > 0)
+  if (GetCurrentIndex() > 0) {
     SetCurrent(PAGE_ACTIONS);
-  else
+    dialog.SetMapVisible(false);
+  } else
     PagerWidget::ReClick();
 }
 

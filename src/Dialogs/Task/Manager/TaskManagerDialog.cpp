@@ -11,7 +11,6 @@
 #include "TaskClosePanel.hpp"
 #include "../TaskDialogs.hpp"
 #include "UIGlobals.hpp"
-#include "Look/IconLook.hpp"
 #include "Look/MapLook.hpp"
 #include "Look/DialogLook.hpp"
 #include "Dialogs/WidgetDialog.hpp"
@@ -35,6 +34,9 @@
 #include "BackendComponents.hpp"
 #include "DataComponents.hpp"
 #include "net/http/Features.hpp"
+
+#include <string_view>
+
 #ifdef HAVE_HTTP
 #include "net/client/SoaringScoring/Account.hpp"
 #endif
@@ -116,6 +118,12 @@ void
 TaskManagerDialog::OnPageFlipped() noexcept
 {
   RestoreTaskView();
+
+  /* the map helps where points or saved tasks are listed; the other
+     pages need the space ("Manage" shows it with its list) */
+  const unsigned i = GetCurrentIndex();
+  SetMapVisible(i != manage_tab && i != rules_tab && i != close_tab);
+
   UpdateCaption();
   TabWidget::OnPageFlipped();
 }
@@ -140,36 +148,29 @@ TaskManagerDialog::Initialise(ContainerWindow &parent,
 
   const MapLook &look = UIGlobals::GetMapLook();
 
-  const bool enable_icons =
-    CommonInterface::GetUISettings().dialog.tab_style
-    == DialogSettings::TabStyle::Icon;
-  const IconLook &icons = UIGlobals::GetIconLook();
-  const auto *TurnPointIcon = enable_icons ? &icons.hBmpTabTask : nullptr;
-  const auto *BrowseIcon = enable_icons ? &icons.hBmpTabWrench : nullptr;
-  const auto *PropertiesIcon = enable_icons ? &icons.hBmpTabSettings : nullptr;
+  /* XCSoar Lite: always words, nobody guesses these icons */
+  SetMapVisible(true);
 
   AddTab(CreateTaskEditPanel(*this, look.task, look.airspace,
                              task, &modified),
-         _("Turn Points"), TurnPointIcon);
+         _("Points"));
+  manage_tab = GetSize();
   AddTab(std::make_unique<TaskMiscPanel>(*this, task, &modified),
-         _("Manage"), BrowseIcon);
+         _("Manage"));
 #ifdef HAVE_HTTP
   if (CommonInterface::GetComputerSettings().weglide.enabled) {
-    const auto *WeGlideIcon = enable_icons ? &icons.hBmpTabWeGlide : nullptr;
     AddTab(std::make_unique<WeGlidePanel>(*this, task, &modified),
-           "WeGlide", WeGlideIcon);
+           "WeGlide");
   }
   if (SoaringScoring::AccountConnected()) {
-    const auto *SoaringScoringIcon =
-      enable_icons ? &icons.hBmpTabSoaringScoring : nullptr;
     AddTab(CreateSoaringScoringTasksPanel(*this, task, &modified),
-           "SoaringScoring", SoaringScoringIcon);
+           "SoaringScoring");
   }
 #endif
   rules_tab = GetSize();
   AddTab(std::make_unique<VScrollWidget>(std::make_unique<TaskPropertiesPanel>(*this, task, &modified),
                                          GetLook()),
-         _("Rules"), PropertiesIcon);
+         _("Rules"));
   close_tab = GetSize();
   AddTab(std::make_unique<TaskClosePanel>(*this, &modified,
                                           UIGlobals::GetDialogLook()),
@@ -186,16 +187,31 @@ TaskManagerDialog::Show(const PixelRect &rc) noexcept
 }
 
 void
+TaskManagerDialog::TaskViewClicked()
+{
+  /* there is nothing to enlarge without a task */
+  const auto &task_view = (const ButtonWidget &)GetExtra();
+  if (((const TaskMapButtonRenderer &)task_view.GetRenderer()).IsEmpty())
+    RestoreTaskView();
+  else
+    ToggleLargeExtra();
+}
+
+void
 TaskManagerDialog::UpdateCaption()
 {
   StaticString<128> title;
   if (task->GetName().empty())
-    title.Format("%s: %s", _("Task Manager"),
-                 GetButtonCaption(GetCurrentIndex()));
-  else
-    title.Format("%s: %s - %s", _("Task Manager"),
-                 task->GetName().c_str(),
-                 GetButtonCaption(GetCurrentIndex()));
+    title = _("Task Manager");
+  else {
+    /* the tabs below tell where we are; the name must fit */
+    std::string_view name{task->GetName().c_str()};
+    if (name.ends_with(".tsk"))
+      name.remove_suffix(4);
+
+    title.Format("%s: %.*s", _("Task"), int(name.size()), name.data());
+  }
+
   dialog.SetCaption(title);
 }
 

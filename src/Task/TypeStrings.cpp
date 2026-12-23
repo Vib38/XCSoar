@@ -86,7 +86,7 @@ static_assert(ARRAY_SIZE(tp_factory_descriptions) == unsigned(TaskPointFactoryTy
 const char*
 OrderedTaskPointDescription(TaskPointFactoryType type)
 {
-  return tp_factory_descriptions[unsigned(type)];
+  return gettext(tp_factory_descriptions[unsigned(type)]);
 }
 
 static const char *const tp_factory_names[] = {
@@ -117,5 +117,5 @@ static_assert(ARRAY_SIZE(tp_factory_names) == unsigned(TaskPointFactoryType::COU
 const char*
 OrderedTaskPointName(TaskPointFactoryType type)
 {
-  return tp_factory_names[unsigned(type)];
+  return gettext(tp_factory_names[unsigned(type)]);
 }

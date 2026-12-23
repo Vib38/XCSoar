@@ -22,6 +22,7 @@ class TaskManagerDialog final : public TabWidget {
 
   bool modified = true;
 
+  unsigned manage_tab = 0;
   unsigned rules_tab = 0;
   unsigned close_tab = 0;
 
@@ -58,8 +59,14 @@ public:
 
   void InvalidateTaskView();
 
-  void TaskViewClicked() {
-    ToggleLargeExtra();
+  void TaskViewClicked();
+
+  /**
+   * Show the task on a large map next to the current page, or give
+   * the whole space to the page.
+   */
+  void SetMapVisible(bool map_visible) noexcept {
+    SetExtraMode(map_visible ? ExtraMode::BAND : ExtraMode::HIDDEN);
   }
 
   void RestoreTaskView() {

@@ -16,21 +16,24 @@
 using namespace std::chrono;
 
 enum Controls {
+  TITLE_TASK,
   TASK_TYPE,
   MIN_TIME,
+  NAVIGATE_NEAREST,
+  FAI_FINISH_HEIGHT,
+  TITLE_START,
   START_REQUIRES_ARM,
   START_SCORE_EXIT,
-  NAVIGATE_NEAREST,
   START_OPEN_TIME,
   START_CLOSE_TIME,
   START_MAX_SPEED,
   START_MAX_HEIGHT,
   START_HEIGHT_REF,
-  FINISH_MIN_HEIGHT,
-  FINISH_HEIGHT_REF,
   PEV_START_WAIT_TIME,
   PEV_START_WINDOW,
-  FAI_FINISH_HEIGHT,
+  TITLE_FINISH,
+  FINISH_MIN_HEIGHT,
+  FINISH_HEIGHT_REF,
 };
 
 TaskPropertiesPanel::TaskPropertiesPanel(TaskManagerDialog &_dialog,
@@ -51,7 +54,7 @@ TaskPropertiesPanel::RefreshView()
     ftype == TaskFactoryType::MAT;
   bool fai_start_finish = p.finish_constraints.fai_finish;
 
-  SetRowVisible(MIN_TIME, aat_types);
+  SetRowAvailable(MIN_TIME, aat_types);
   LoadValueDuration(MIN_TIME, p.aat_min_time);
 
   LoadValue(START_REQUIRES_ARM, p.start_constraints.require_arm);
@@ -61,33 +64,34 @@ TaskPropertiesPanel::RefreshView()
   LoadValue(START_OPEN_TIME, p.start_constraints.open_time_span.GetRoughStart());
   LoadValue(START_CLOSE_TIME, p.start_constraints.open_time_span.GetRoughEnd());
 
-  SetRowVisible(START_MAX_SPEED, !fai_start_finish);
+  SetRowAvailable(START_MAX_SPEED, !fai_start_finish);
   LoadValue(START_MAX_SPEED, p.start_constraints.max_speed,
             UnitGroup::HORIZONTAL_SPEED);
 
-  SetRowVisible(START_MAX_HEIGHT, !fai_start_finish);
+  SetRowAvailable(START_MAX_HEIGHT, !fai_start_finish);
   LoadValue(START_MAX_HEIGHT, double(p.start_constraints.max_height),
             UnitGroup::ALTITUDE);
 
-  SetRowVisible(START_HEIGHT_REF, !fai_start_finish);
+  SetRowAvailable(START_HEIGHT_REF, !fai_start_finish);
   LoadValueEnum(START_HEIGHT_REF, p.start_constraints.max_height_ref);
 
-  SetRowVisible(FINISH_MIN_HEIGHT, !fai_start_finish);
+  SetRowAvailable(TITLE_FINISH, !fai_start_finish);
+  SetRowAvailable(FINISH_MIN_HEIGHT, !fai_start_finish);
   LoadValue(FINISH_MIN_HEIGHT, double(p.finish_constraints.min_height),
             UnitGroup::ALTITUDE);
 
-  SetRowVisible(FINISH_HEIGHT_REF, !fai_start_finish);
+  SetRowAvailable(FINISH_HEIGHT_REF, !fai_start_finish);
   LoadValueEnum(FINISH_HEIGHT_REF, p.finish_constraints.min_height_ref);
 
-  SetRowVisible(FAI_FINISH_HEIGHT, IsFai(ftype));
+  SetRowAvailable(FAI_FINISH_HEIGHT, IsFai(ftype));
   LoadValue(FAI_FINISH_HEIGHT, fai_start_finish);
 
   LoadValueEnum(TASK_TYPE, ftype);
 
-  SetRowVisible(PEV_START_WAIT_TIME, !fai_start_finish);
+  SetRowAvailable(PEV_START_WAIT_TIME, !fai_start_finish);
   LoadValueDuration(PEV_START_WAIT_TIME,
                     p.start_constraints.pev_start_wait_time);
-  SetRowVisible(PEV_START_WINDOW, !fai_start_finish);
+  SetRowAvailable(PEV_START_WINDOW, !fai_start_finish);
   LoadValueDuration(PEV_START_WINDOW,
                     p.start_constraints.pev_start_window);
 
@@ -201,6 +205,8 @@ void
 TaskPropertiesPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
                              [[maybe_unused]] const PixelRect &rc) noexcept
 {
+  AddTitle(_("Task"));
+
   DataFieldEnum *dfe = new DataFieldEnum(this);
   dfe->EnableItemHelp(true);
   const std::vector<TaskFactoryType> factory_types =
@@ -217,15 +223,21 @@ TaskPropertiesPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
   AddDuration(_("AAT min. time"), _("Minimum AAT task time in minutes."),
               {}, hours{10}, minutes{1}, minutes{3});
 
+  AddBoolean(_("Navigate to nearest point"),
+             _("Navigate to the nearest point of the start and finish zones."),
+             false);
+
+  AddBoolean(_("FAI start / finish rules"),
+             _("If enabled, has no max start height or max start speed and requires the minimum height above ground for finish to be greater than 1000m below the start height."),
+             false, this);
+
+  AddTitle(C_("Lite task", "Start"));
+
   AddBoolean(_("Arm start manually"),
              _("Configure whether the start must be armed manually or automatically."),
              false);
 
   AddBoolean(_("Score start exit"), nullptr, false);
-
-  AddBoolean(_("Navigate to nearest point"),
-             _("Navigate to the nearest point of the start and finish zones."),
-             false);
 
   const RoughTimeDelta time_zone =
     CommonInterface::GetComputerSettings().utc_offset;
@@ -257,16 +269,6 @@ TaskPropertiesPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
           _("Reference used for start max height rule."),
           altitude_reference_list);
 
-  AddFloat(_("Finish min. height"),
-           _("Minimum height based on finish height reference (AGL or MSL) while finishing the task. Set to 0 for no limit."),
-           "%.0f %s", "%.0f",
-           0, 30000, 25, false, 0)
-    ->SetEditCallback(EditUnsignedFloatDialog);
-
-  AddEnum(_("Finish height ref."),
-          _("Reference used for finish min height rule."),
-          altitude_reference_list);
-
   AddDuration(_("PEV start wait time"),
               _("Wait time in minutes after Pilot Event and before start gate opens. "
                 "0 means start opens immediately."),
@@ -276,9 +278,18 @@ TaskPropertiesPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
                 "0 means start will never close after it opens."),
               {}, minutes{30}, minutes{1}, {});
 
-  AddBoolean(_("FAI start / finish rules"),
-             _("If enabled, has no max start height or max start speed and requires the minimum height above ground for finish to be greater than 1000m below the start height."),
-             false, this);
+
+  AddTitle(C_("Lite task", "Finish"));
+
+  AddFloat(_("Finish min. height"),
+           _("Minimum height based on finish height reference (AGL or MSL) while finishing the task. Set to 0 for no limit."),
+           "%.0f %s", "%.0f",
+           0, 30000, 25, false, 0)
+    ->SetEditCallback(EditUnsignedFloatDialog);
+
+  AddEnum(_("Finish height ref."),
+          _("Reference used for finish min height rule."),
+          altitude_reference_list);
 }
 
 void

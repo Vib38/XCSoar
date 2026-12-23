@@ -77,7 +77,8 @@ TabDisplay::Button::GetRecommendedWidth(const DialogLook &look) const noexcept
   if (icon != nullptr)
     return icon->GetSize().width + 2 * Layout::GetTextPadding();
 
-  return look.button.font->TextSize(caption).width + 2 * Layout::GetTextPadding();
+  return look.button.font->TextSize(caption).width +
+    (look.button.flat ? 6 : 2) * Layout::GetTextPadding();
 }
 
 inline unsigned

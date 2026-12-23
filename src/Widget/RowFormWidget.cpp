@@ -4,7 +4,10 @@
 #include "RowFormWidget.hpp"
 #include "Form/Panel.hpp"
 #include "Form/Button.hpp"
+#include "Form/Frame.hpp"
 #include "Form/HLine.hpp"
+#include "Look/Colors.hpp"
+#include "Renderer/ButtonRenderer.hpp"
 #include "Look/DialogLook.hpp"
 #include "Dialogs/DialogSettings.hpp"
 #include "UIGlobals.hpp"
@@ -336,6 +339,40 @@ RowFormWidget::SetMultiLineText(unsigned i, const char *text) noexcept
 
   auto &ltw = (LargeTextWindow &)*rows[i].window;
   ltw.SetText(text);
+}
+Button *
+RowFormWidget::AddButton(std::unique_ptr<ButtonRenderer> renderer,
+                         unsigned height,
+                         std::function<void()> callback) noexcept
+{
+  assert(IsDefined());
+
+  WindowStyle button_style;
+  button_style.TabStop();
+
+  ContainerWindow &panel = (ContainerWindow &)GetWindow();
+  return (Button *)&Add(std::unique_ptr<Window>(
+      new Button(panel, InitialControlRect(height), button_style,
+                 std::move(renderer), std::move(callback))));
+}
+
+void
+RowFormWidget::AddTitle(const char *text) noexcept
+{
+  assert(IsDefined());
+
+  const unsigned height = look.bold_font.GetHeight() +
+    4 * Layout::GetTextPadding();
+
+  ContainerWindow &panel = (ContainerWindow &)GetWindow();
+  auto frame = std::make_unique<WndFrame>(panel, look,
+                                          InitialControlRect(height),
+                                          WindowStyle{});
+  frame->SetFont(look.bold_font);
+  frame->SetTextColor(COLOR_XCSOAR);
+  frame->SetVAlignCenter();
+  frame->SetText(text);
+  Add(std::unique_ptr<Window>(std::move(frame)));
 }
 
 unsigned

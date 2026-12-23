@@ -22,15 +22,31 @@ public:
     HORIZONTAL,
   };
 
+  /**
+   * Where the "extra" Widget goes.
+   */
+  enum class ExtraMode {
+    /** in the corner, beside the tabs */
+    CORNER,
+
+    /** a large area above (portrait) or right of (landscape) the
+        page */
+    BAND,
+
+    /** not at all, unless it was made large */
+    HIDDEN,
+  };
+
 private:
   struct Layout {
-    PixelRect tab_display, extra, pager;
+    PixelRect tab_display, extra, large_extra, pager;
 
     bool vertical;
 
     [[nodiscard]]
     Layout(Orientation orientation, PixelRect rc,
-           const TabDisplay &td, const Widget *e) noexcept;
+           const TabDisplay &td, const Widget *e,
+           ExtraMode extra_mode) noexcept;
 
     static constexpr bool IsVertical(Orientation orientation, PixelRect rc) noexcept {
       switch (orientation) {
@@ -60,7 +76,17 @@ private:
 
   PixelRect extra_position;
 
+  /** the area shared by the page and an #ExtraMode::BAND */
+  PixelRect large_extra_position;
+
+  /** the whole area of this widget */
+  PixelRect total_position;
+
+  ExtraMode extra_mode = ExtraMode::CORNER;
+
   bool large_extra = false;
+
+  bool visible = false;
 
 public:
   explicit TabWidget(Orientation _orientation=Orientation::AUTO,
@@ -92,11 +118,13 @@ public:
    */
   void LargeExtra() noexcept;
 
+  void SetExtraMode(ExtraMode mode) noexcept;
+
   const PixelRect &GetEffectiveExtraPosition() const noexcept {
     assert(extra != nullptr);
 
     return large_extra
-      ? PagerWidget::GetPosition()
+      ? large_extra_position
       : extra_position;
   }
 
@@ -146,6 +174,15 @@ protected:
   void OnPageFlipped() noexcept override;
 
 private:
+  void SetPositions(const PixelRect &rc, const Layout &layout) noexcept;
+
+  /** Is the "extra" Widget on the screen? */
+  bool IsExtraShown() const noexcept {
+    return large_extra || extra_mode != ExtraMode::HIDDEN;
+  }
+
+  void UpdateExtra(bool was_shown) noexcept;
+
   /* virtual methods from class TabHandler */
   bool ClickPage(unsigned i) noexcept override;
   bool NextPage() noexcept override;

@@ -178,7 +178,10 @@ private:
   PixelRect HorizontalRange(PixelRect rc,
                             unsigned start, unsigned end) noexcept;
 
+public:
   void SetSelectedIndex(unsigned _index) noexcept;
+
+private:
   bool SelectPrevious() noexcept;
   bool SelectNext() noexcept;
 };

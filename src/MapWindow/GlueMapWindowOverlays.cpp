@@ -489,7 +489,7 @@ GlueMapWindow::DrawFinalGlide(Canvas &canvas,
 #if DEBUG_ALL_MAP_OVERLAYS
   final_glide_bar_renderer.Draw(canvas, area,
                                 DebugFinalGlideData(Calculated()),
-                                glide_settings, true);
+                                glide_settings, true, area.bottom);
   return;
 #else
 
@@ -512,7 +512,10 @@ GlueMapWindow::DrawFinalGlide(Canvas &canvas,
 
   final_glide_bar_renderer.Draw(canvas, area, Calculated(),
                                 glide_settings,
-                                GetMapSettings().final_glide_bar_mc0_enabled);
+                                GetMapSettings().final_glide_bar_mc0_enabled,
+                                /* "Menu", "-" and "+" are stacked there */
+                                area.bottom -
+                                3 * int(bottom_right_margin.height));
 #endif
 }
 

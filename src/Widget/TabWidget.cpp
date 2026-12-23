@@ -6,11 +6,18 @@
 #include "UIGlobals.hpp"
 #include "Asset.hpp"
 
+#include <algorithm>
+
 TabWidget::Layout::Layout(Orientation orientation, PixelRect rc,
-                          const TabDisplay &td, const Widget *e) noexcept
-  :pager(rc)
+                          const TabDisplay &td, const Widget *e,
+                          ExtraMode extra_mode) noexcept
+  :extra(rc), pager(rc)
 {
   vertical = IsVertical(orientation, rc);
+
+  const Widget *const real_extra = e;
+  if (extra_mode != ExtraMode::CORNER)
+    e = nullptr;
 
   if (vertical) {
     unsigned tab_width = td.GetRecommendedColumnWidth();
@@ -51,6 +58,57 @@ TabWidget::Layout::Layout(Orientation orientation, PixelRect rc,
       extra = tab_display.CutRightSafe(extra_width);
     }
   }
+
+  large_extra = pager;
+
+  if (real_extra != nullptr && extra_mode == ExtraMode::BAND)
+    extra = vertical
+      ? pager.CutRightSafe(pager.GetWidth() * 3 / 10)
+      : pager.CutTopSafe(std::min(pager.GetHeight() / 3,
+                                  pager.GetWidth() * 3 / 4));
+}
+
+void
+TabWidget::SetPositions(const PixelRect &rc, const Layout &layout) noexcept
+{
+  total_position = rc;
+  extra_position = layout.extra;
+  large_extra_position = layout.large_extra;
+}
+
+void
+TabWidget::UpdateExtra(bool was_shown) noexcept
+{
+  if (extra == nullptr || !visible)
+    return;
+
+  if (IsExtraShown()) {
+    if (was_shown)
+      extra->Move(GetEffectiveExtraPosition());
+    else
+      extra->Show(GetEffectiveExtraPosition());
+  } else if (was_shown)
+    extra->Hide();
+}
+
+void
+TabWidget::SetExtraMode(ExtraMode mode) noexcept
+{
+  if (mode == extra_mode)
+    return;
+
+  const bool was_shown = IsExtraShown();
+  extra_mode = mode;
+
+  if (!visible)
+    return;
+
+  const Layout layout(orientation, total_position, *tab_display,
+                      extra.get(), extra_mode);
+  tab_display->UpdateLayout(layout.tab_display, layout.vertical);
+  PagerWidget::Move(layout.pager);
+  SetPositions(total_position, layout);
+  UpdateExtra(was_shown);
 }
 
 TabWidget::~TabWidget() noexcept
@@ -66,8 +124,9 @@ TabWidget::LargeExtra() noexcept
   if (large_extra)
     return;
 
+  const bool was_shown = IsExtraShown();
   large_extra = true;
-  extra->Move(PagerWidget::GetPosition());
+  UpdateExtra(was_shown);
 }
 
 void
@@ -78,8 +137,9 @@ TabWidget::RestoreExtra() noexcept
   if (!large_extra)
     return;
 
+  const bool was_shown = IsExtraShown();
   large_extra = false;
-  extra->Move(extra_position);
+  UpdateExtra(was_shown);
 }
 
 void
@@ -182,14 +242,14 @@ TabWidget::Initialise(ContainerWindow &parent, const PixelRect &rc) noexcept
 void
 TabWidget::Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept
 {
-  const Layout layout(orientation, rc, *tab_display, extra.get());
+  const Layout layout(orientation, rc, *tab_display, extra.get(), extra_mode);
 
   tab_display->UpdateLayout(layout.tab_display, layout.vertical);
 
   PagerWidget::Prepare(parent, layout.pager);
 
   if (extra != nullptr) {
-    extra_position = layout.extra;
+    SetPositions(rc, layout);
     extra->Prepare(parent, GetEffectiveExtraPosition());
   }
 }
@@ -206,17 +266,16 @@ TabWidget::Unprepare() noexcept
 void
 TabWidget::Show(const PixelRect &rc) noexcept
 {
-  const Layout layout(orientation, rc, *tab_display, extra.get());
+  const Layout layout(orientation, rc, *tab_display, extra.get(), extra_mode);
 
   tab_display->UpdateLayout(layout.tab_display, layout.vertical);
   tab_display->Show();
 
   PagerWidget::Show(layout.pager);
 
-  if (extra != nullptr) {
-    extra_position = layout.extra;
-    extra->Show(GetEffectiveExtraPosition());
-  }
+  visible = true;
+  SetPositions(rc, layout);
+  UpdateExtra(false);
 }
 
 void
@@ -224,8 +283,10 @@ TabWidget::Hide() noexcept
 {
   PagerWidget::Hide();
 
-  if (extra != nullptr)
+  if (extra != nullptr && IsExtraShown())
     extra->Hide();
+
+  visible = false;
 
   tab_display->Hide();
 }
@@ -233,16 +294,14 @@ TabWidget::Hide() noexcept
 void
 TabWidget::Move(const PixelRect &rc) noexcept
 {
-  const Layout layout(orientation, rc, *tab_display, extra.get());
+  const Layout layout(orientation, rc, *tab_display, extra.get(), extra_mode);
 
   tab_display->UpdateLayout(layout.tab_display, layout.vertical);
 
   PagerWidget::Move(layout.pager);
 
-  if (extra != nullptr) {
-    extra_position = layout.extra;
-    extra->Move(GetEffectiveExtraPosition());
-  }
+  SetPositions(rc, layout);
+  UpdateExtra(IsExtraShown());
 }
 
 bool

@@ -4,6 +4,12 @@
 #pragma once
 
 #include "Widget/RowFormWidget.hpp"
+#include "ui/canvas/Color.hpp"
+
+#include <cstdint>
+#include <functional>
+
+enum class LiteIcon : uint8_t;
 
 class TaskManagerDialog;
 class TaskMiscPanel;
@@ -35,6 +41,11 @@ public:
                    bool *_task_modified) noexcept;
 
 private:
+  void AddAction(LiteIcon icon, Color color,
+                 const char *title, const char *detail,
+                 std::function<void()> callback,
+                 bool enabled=true) noexcept;
+
   void SaveTask();
 
   void OnBrowseClicked();

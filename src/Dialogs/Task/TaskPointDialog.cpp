@@ -278,7 +278,6 @@ TaskPointWidget::Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept
 
   WindowStyle panel_style;
   panel_style.Hide();
-  panel_style.Border();
   panel_style.ControlParent();
 
   WindowStyle button_style;
@@ -419,22 +418,22 @@ TaskPointWidget::RefreshControls() noexcept
   switch (tp.GetType()) {
   case TaskPointType::START:
     type_buffer = _("Start point");
-    name_prefix_buffer = "Start: ";
+    name_prefix_buffer.Format("%s:", C_("Lite task", "Start"));
     break;
 
   case TaskPointType::AST:
     type_buffer = _("Task point");
-    name_prefix_buffer.Format("%d: ", active_index);
+    name_prefix_buffer.Format("%s %d:", _("Point"), active_index);
     break;
 
   case TaskPointType::AAT:
     type_buffer = _("Assigned area point");
-    name_prefix_buffer.Format("%d: ", active_index);
+    name_prefix_buffer.Format("%s %d:", _("Point"), active_index);
     break;
 
   case TaskPointType::FINISH:
     type_buffer = _("Finish point");
-    name_prefix_buffer = "Finish: ";
+    name_prefix_buffer.Format("%s:", C_("Lite task", "Finish"));
     break;
 
   default:

@@ -879,7 +879,7 @@ DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
             unsigned right_margin) noexcept
 {
   const bool pressed = state == ButtonState::PRESSED;
-  const bool focused = state == ButtonState::FOCUSED;
+  const bool focused = state == ButtonState::FOCUSED && HasCursorKeys();
 
   PixelRect card = rc;
   card.Grow(-int(GetCardInset()));
@@ -892,16 +892,11 @@ DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
     canvas.Select(brush);
     canvas.DrawRoundRectangle(card, {radius * 2, radius * 2});
   } else {
-    if (focused) {
-      const unsigned ring_width = Layout::Scale(2);
-      PixelRect outer = card;
-      outer.Grow(int(ring_width));
-      FillLiteRoundRect(canvas, outer, radius + ring_width,
-                        COLOR_FOCUS_RING);
-    }
-
+    /* the pale accent, like the cursor row of a list */
     FillLiteRoundRect(canvas, card, radius,
-                      pressed ? COLOR_SEPARATOR : COLOR_WHITE);
+                      pressed
+                      ? COLOR_SEPARATOR
+                      : (focused ? COLOR_XCSOAR_LIGHT : COLOR_WHITE));
   }
 
   const int padding = Layout::GetTextPadding();

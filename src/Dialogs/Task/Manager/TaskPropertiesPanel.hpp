@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <algorithm>
+
 #include "Widget/RowFormWidget.hpp"
 #include "Form/DataField/Listener.hpp"
 #include "Engine/Task/Factory/TaskFactoryType.hpp"
@@ -33,6 +35,15 @@ public:
   void OnTaskTypeChange(DataFieldEnum &df);
 
   /* virtual methods from Widget */
+  /** rather scroll than squeeze the rows: they must be hit with a
+      glove */
+  PixelSize GetMinimumSize() const noexcept override {
+    PixelSize size = RowFormWidget::GetMinimumSize();
+    size.height = std::max(size.height,
+                           RowFormWidget::GetMaximumSize().height * 4 / 5);
+    return size;
+  }
+
   void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override;
   void ReClick() noexcept override;
   void Show(const PixelRect &rc) noexcept override;

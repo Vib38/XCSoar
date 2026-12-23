@@ -36,6 +36,9 @@ public:
   void DrawButton(Canvas &canvas, const PixelRect &rc,
                   ButtonState state) const noexcept override;
 
+  [[gnu::pure]]
+  bool IsEmpty() const noexcept;
+
   void InvalidateBuffer() noexcept {
     size.width = 0;
   }

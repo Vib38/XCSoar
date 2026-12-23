@@ -48,7 +48,8 @@ void
 FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
                             const DerivedInfo &calculated,
                             const GlideSettings &glide_settings,
-                            const bool final_glide_bar_mc0_enabled) const
+                            const bool final_glide_bar_mc0_enabled,
+                            const int bottom_limit) const
 {
   const TaskStats &task_stats = calculated.task_stats;
   const ElementStat &total = task_stats.total;
@@ -71,8 +72,14 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   const unsigned line_width = Layout::Scale(18u);
   const unsigned line_height = std::max(2u, Layout::ScalePenWidth(2));
   const int cx = rc.right - int(column_width / 2);
-  const int y0 = (rc.top + rc.bottom) / 2;
-  const int max_length = int(rc.GetHeight() * 23 / 100);
+
+  /* the bar and its value must stay above the zoom buttons */
+  const int value_height = int(look.font->GetHeight()) + 2 * Layout::Scale(2);
+  const int available = (bottom_limit - rc.top) / 2 - value_height;
+  const int max_length = std::clamp(available, 1,
+                                    std::max(int(rc.GetHeight() * 23 / 100), 1));
+  const int y0 = std::min((rc.top + rc.bottom) / 2,
+                          bottom_limit - max_length - value_height);
 
   const int length = BarLength(altitude_difference, max_length);
 

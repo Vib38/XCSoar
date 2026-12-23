@@ -683,7 +683,8 @@ ListControl::OnMouseDown(PixelPoint Pos) noexcept
     drag_y = GetPixelOrigin() + Pos.y;
     drag_y_window = Pos.y;
 
-    if (activate_on_first_click) {
+    if (activate_on_first_click ||
+        (cursor_handler != nullptr && cursor_handler->ActivateOnTap(index))) {
       // Single-click activation path (opt-in for multi-select UIs).
       SetCursorIndex(index);
       if (CanActivateItem()) {

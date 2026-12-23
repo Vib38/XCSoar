@@ -19,7 +19,12 @@
 #include "Widget/TwoWidgets.hpp"
 #include "Formatter/UserUnits.hpp"
 #include "Formatter/AngleFormatter.hpp"
+#include "Look/Colors.hpp"
 #include "Look/DialogLook.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
+#include "ui/canvas/Canvas.hpp"
+#include "ui/canvas/Font.hpp"
+#include "util/StaticString.hxx"
 #include "Engine/Task/Ordered/OrderedTask.hpp"
 #include "Engine/Task/Ordered/Points/StartPoint.hpp"
 #include "Engine/Task/Ordered/Points/IntermediatePoint.hpp"
@@ -34,6 +39,7 @@
 #include "DataComponents.hpp"
 
 #include <cassert>
+#include <cstring>
 
 class TaskEditPanel
   : public ListWidget {
@@ -104,6 +110,11 @@ private:
   void OnCursorMoved(unsigned index) noexcept override;
   bool CanActivateItem(unsigned index) const noexcept override;
   void OnActivateItem(unsigned index) noexcept override;
+
+  bool ActivateOnTap(unsigned index) const noexcept override {
+    /* "Add turnpoint" */
+    return index >= ordered_task->TaskSize();
+  }
 };
 
 void
@@ -111,12 +122,12 @@ TaskEditPanel::CreateButtons(ButtonPanel &buttons) noexcept
 {
   edit_button = buttons.Add(_("Edit Point"),
                             [this](){ OnEditTurnpointClicked(); });
-  mutate_button = buttons.Add(_("Make Finish"),
-                              [this](){ OnMakeFinish(); });
-  down_button = buttons.Add(std::make_unique<SymbolButtonRenderer>(buttons.GetLook(), "v"),
-                            [this](){ MoveDown(); });
   up_button = buttons.Add(std::make_unique<SymbolButtonRenderer>(buttons.GetLook(), "^"),
                           [this](){ MoveUp(); });
+  down_button = buttons.Add(std::make_unique<SymbolButtonRenderer>(buttons.GetLook(), "v"),
+                            [this](){ MoveDown(); });
+  mutate_button = buttons.Add(_("Make Finish"),
+                              [this](){ OnMakeFinish(); });
   reverse_button = buttons.Add(_("Reverse"),
                                [this](){ ReverseTask(); });
   clear_all_button = buttons.Add(_("Clear All"),
@@ -130,8 +141,14 @@ TaskEditPanel::UpdateButtons()
 {
   const unsigned index = GetList().GetCursorIndex();
 
-  mutate_button->SetEnabled(index > 0 &&
-                            (index == ordered_task->TaskSize() - 1) &&
+  /* the last row adds a point */
+  edit_button->SetCaption(index < ordered_task->TaskSize()
+                          ? _("Edit Point")
+                          : C_("Button", "Add"));
+  clear_all_button->SetEnabled(ordered_task->TaskSize() > 0);
+
+  mutate_button->SetEnabled(ordered_task->TaskSize() >= 2 &&
+                            index + 1 >= ordered_task->TaskSize() &&
                             !ordered_task->HasFinish());
   down_button->SetEnabled((int)index < ((int)(ordered_task->TaskSize()) - 1));
   up_button->SetEnabled(index > 0 && index < ordered_task->TaskSize());
@@ -210,6 +227,9 @@ TaskEditPanel::OnClearAllClicked()
     ordered_task->ClearName();
     *task_modified = true;
     RefreshView();
+
+    /* "Clear All" must not remain the highlighted button */
+    buttons_widget->GetButtonPanel().SetSelectedIndex(0);
   }
 }
 
@@ -226,7 +246,20 @@ TaskEditPanel::OnPaintItem(Canvas &canvas, const PixelRect rc,
 
   // Draw "Add turnpoint" label
   if (DrawListIndex == ordered_task->TaskSize()) {
-    row_renderer.DrawFirstRow(canvas, rc, _("Add Turnpoint"));
+    const Font &font = *UIGlobals::GetDialogLook().list.font_bold;
+    const unsigned size = line_height * 5 / 8;
+    const PixelPoint center{rc.left + int(line_height) / 2,
+                            rc.GetCenter().y};
+    FillLiteRoundRect(canvas, PixelRect::Centered(center, {size, size}),
+                      size / 2, COLOR_XCSOAR);
+    DrawLiteIcon(canvas, LiteIcon::PLUS, center, size * 3 / 5, COLOR_WHITE);
+
+    canvas.Select(font);
+    PixelRect add_rc = rc;
+    add_rc.left += line_height + padding;
+    canvas.DrawClippedText({add_rc.left,
+                            center.y - int(font.GetHeight()) / 2},
+                           add_rc, _("Add Turnpoint"));
     return;
   }
 
@@ -251,13 +284,40 @@ TaskEditPanel::OnPaintItem(Canvas &canvas, const PixelRect rc,
 
   // Draw details line
   OrderedTaskPointRadiusLabel(tp.GetObservationZone(), buffer);
-  if (!StringIsEmpty(buffer))
-    row_renderer.DrawSecondRow(canvas, text_rc, buffer);
+  StaticString<200> detail;
+  switch (tp.GetType()) {
+  case TaskPointType::START:
+    detail = C_("Lite task", "Start");
+    break;
+
+  case TaskPointType::FINISH:
+    detail = C_("Lite task", "Finish");
+    break;
+
+  default:
+    detail.Format("%s %u", _("Point"), DrawListIndex);
+    break;
+  }
+
+  if (!StringIsEmpty(buffer)) {
+    /* without room for all, leave out the shape: the icon shows it */
+    const char *text = buffer;
+    canvas.Select(UIGlobals::GetDialogLook().small_font);
+    StaticString<200> full;
+    full.Format("%s \u00b7 %s", detail.c_str(), text);
+    if (const char *dash = strstr(buffer, " - ");
+        dash != nullptr &&
+        canvas.CalcTextWidth(full) + 2 * padding > text_rc.GetWidth())
+      text = dash + 3;
+
+    detail.AppendFormat(" \u00b7 %s", text);
+  }
+
+  row_renderer.DrawSecondRow(canvas, text_rc, detail);
 
   // Draw turnpoint name
-  OrderedTaskPointLabel(tp.GetType(), tp.GetWaypointPtr()->name.c_str(),
-                        DrawListIndex, buffer);
-  row_renderer.DrawFirstRow(canvas, text_rc, buffer);
+  row_renderer.DrawFirstRow(canvas, text_rc,
+                            tp.GetWaypointPtr()->name.c_str());
 
   // Draw icon
   const PixelPoint pt(rc.left + line_height / 2,
@@ -315,6 +375,10 @@ TaskEditPanel::EditTaskPoint(unsigned ItemIndex)
       ordered_task->ClearName();
       ordered_task->UpdateGeometry();
       RefreshView();
+
+      /* ready to add the next one */
+      if (!ordered_task->IsFull())
+        GetList().SetCursorIndex(ordered_task->TaskSize());
     }
   }
 }
@@ -428,7 +492,7 @@ CreateTaskEditPanel(TaskManagerDialog &dialog,
   w.SetTwoWidgets(*tw1);
 
   auto buttons = std::make_unique<ButtonPanelWidget>(std::move(tw1),
-                                                     ButtonPanelWidget::Alignment::BOTTOM);
+                                                     ButtonPanelWidget::Alignment::AUTO);
 
   w.SetButtons(*buttons);
 

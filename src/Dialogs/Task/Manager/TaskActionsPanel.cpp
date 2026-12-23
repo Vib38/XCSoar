@@ -5,6 +5,11 @@
 #include "TaskMiscPanel.hpp"
 #include "TaskListPanel.hpp"
 #include "Internal.hpp"
+#include "Look/Colors.hpp"
+#include "Look/DialogLook.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
+#include "Screen/Layout.hpp"
+#include "ui/canvas/Font.hpp"
 #include "../dlgTaskHelpers.hpp"
 #include "Dialogs/Message.hpp"
 #include "Logger/ExternalLogger.hpp"
@@ -22,6 +27,8 @@
 #include "Engine/Waypoint/Waypoints.hpp"
 #include "Components.hpp"
 #include "DataComponents.hpp"
+
+#include <algorithm>
 
 TaskActionsPanel::TaskActionsPanel(TaskManagerDialog &_dialog,
                                    TaskMiscPanel &_parent,
@@ -57,6 +64,7 @@ inline void
 TaskActionsPanel::OnBrowseClicked()
 {
   parent.SetCurrent(parent.PAGE_LIST);
+  dialog.SetMapVisible(true);
 }
 
 inline void
@@ -115,22 +123,64 @@ TaskActionsPanel::ReClick() noexcept
 }
 
 void
+TaskActionsPanel::AddAction(LiteIcon icon, Color color,
+                            const char *title, const char *detail,
+                            std::function<void()> callback,
+                            bool enabled) noexcept
+{
+  const DialogLook &look = GetLook();
+  const unsigned height =
+    std::max(Layout::GetMaximumControlHeight() * 5 / 4,
+             look.button.font->GetHeight() + look.small_font.GetHeight() +
+             6 * Layout::GetTextPadding());
+
+  AddButton(std::make_unique<LiteRowRenderer>(*look.button.font,
+                                              look.small_font,
+                                              *look.button.font,
+                                              [=](LiteRow &row){
+    row.title = title;
+    row.detail = detail;
+    row.icon = icon;
+    row.icon_color = COLOR_WHITE;
+    row.icon_background = enabled ? color : COLOR_LIGHT_GRAY;
+    row.trailing = enabled
+      ? LiteRow::Trailing::CHEVRON
+      : LiteRow::Trailing::NONE;
+    row.disabled = !enabled;
+  }), height, std::move(callback));
+}
+
+void
 TaskActionsPanel::Prepare([[maybe_unused]] ContainerWindow &_parent,
                           [[maybe_unused]] const PixelRect &rc) noexcept
 {
-  AddButton(_("New Task"), [this](){ OnNewTaskClicked(); });
-  AddButton(_("Declare"), [this](){ OnDeclareClicked(); });
-  AddButton(_("Browse"), [this](){ OnBrowseClicked(); });
-  AddButton(_("Save"), [this](){ SaveTask(); });
+  AddAction(LiteIcon::PLUS, Color(0x0e, 0x86, 0xc8), _("New Task"),
+            _("Start again from an empty task"),
+            [this](){ OnNewTaskClicked(); });
+  /* cannot communicate with real devices in simulator mode */
+  AddAction(LiteIcon::UPLOAD, Color(0xe0, 0x82, 0x0a), _("Declare"),
+            is_simulator()
+            ? _("Not available in simulator mode")
+            : _("Send the task to the FLARM or logger"),
+            [this](){ OnDeclareClicked(); }, !is_simulator());
+  AddAction(LiteIcon::FOLDER, Color(0x16, 0x9a, 0x47), _("Browse"),
+            _("Open, rename or delete a task"),
+            [this](){ OnBrowseClicked(); });
+  AddAction(LiteIcon::CHECK, COLOR_XCSOAR, _("Save"),
+            _("Keep this task for another flight"),
+            [this](){ SaveTask(); });
 
 #ifdef HAVE_ZXING
-  AddButton(_("Show QR Code"), [this](){ OnShowQRCodeClicked(); });
+  AddAction(LiteIcon::GRID, Color(0x5b, 0x6b, 0x82), _("Show QR Code"),
+            _("Another pilot scans it to get your task"),
+            [this](){ OnShowQRCodeClicked(); });
 #endif
 
   if (HaveQRScanner())
-    AddButton(_("Scan QR Code"), [this](){ OnScanQRCodeClicked(); });
+    AddAction(LiteIcon::EYE, Color(0xb8, 0x2b, 0xc8), _("Scan QR Code"),
+              _("Get the task of another pilot"),
+              [this](){ OnScanQRCodeClicked(); });
 
   if (is_simulator())
-    /* cannot communicate with real devices in simulator mode */
     SetRowEnabled(DECLARE, false);
 }

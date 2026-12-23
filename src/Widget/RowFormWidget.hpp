@@ -25,6 +25,7 @@
 
 struct DialogLook;
 struct StaticEnumChoice;
+class ButtonRenderer;
 class Angle;
 class FileDataField;
 class RoughTimeDelta;
@@ -464,6 +465,17 @@ public:
   void AddMultiLine(const char *text=nullptr) noexcept;
 
   Button *AddButton(const char *label, std::function<void()> callback) noexcept;
+
+  /**
+   * Add a button of a fixed @p height with a custom look.
+   */
+  Button *AddButton(std::unique_ptr<ButtonRenderer> renderer, unsigned height,
+                    std::function<void()> callback) noexcept;
+
+  /**
+   * Add the title of a section.
+   */
+  void AddTitle(const char *text) noexcept;
 
   [[gnu::pure]]
   Widget &GetRowWidget(unsigned i) noexcept {

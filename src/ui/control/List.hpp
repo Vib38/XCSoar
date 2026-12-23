@@ -76,6 +76,15 @@ public:
   virtual void OnActivateItem([[maybe_unused]] unsigned index) noexcept {}
 
   /**
+   * Does one tap activate this item, without selecting it first?
+   * For rows that are a button, e.g. "Add".
+   */
+  [[gnu::pure]]
+  virtual bool ActivateOnTap([[maybe_unused]] unsigned index) const noexcept {
+    return false;
+  }
+
+  /**
    * Variant of #OnActivateItem invoked for pointer activation, which
    * also carries the X coordinate of the click within the list row.
    */

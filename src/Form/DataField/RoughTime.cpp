@@ -31,7 +31,7 @@ const char *
 RoughTimeDataField::GetAsDisplayString() const noexcept
 {
   if (!value.IsValid())
-    return "";
+    return "--:--";
 
   RoughTime local_value = value + time_zone;
   StringFormat(buffer, sizeof(buffer), "%02u:%02u",

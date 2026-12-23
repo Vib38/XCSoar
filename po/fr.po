@@ -2763,7 +2763,7 @@ msgid "Choose a filter or click here"
 msgstr "Choisir un filtre ou cliquer ici"
 
 msgid "Select Waypoint"
-msgstr "Sélection Waypoint"
+msgstr "Choisir un point"
 
 #, no-c-format
 msgid "All on"
@@ -4265,7 +4265,7 @@ msgid "Reference used for start max height rule."
 msgstr "Référence utilisée par la règle de hauteur max. de départ."
 
 msgid "Navigate to nearest point"
-msgstr "Naviguer vers le point le plus proche"
+msgstr "Viser le point le plus proche"
 
 msgid "Navigate to the nearest point of the start and finish zones."
 msgstr "Navigue vers le point le plus proche des zones de départ et d'arrivée."
@@ -4287,7 +4287,7 @@ msgid "Reference used for finish min height rule."
 msgstr "Référence utilisée par la règle de hauteur minimale d'arrivée."
 
 msgid "PEV start wait time"
-msgstr "Temps d’attente pour le départ PEV"
+msgstr "Attente après PEV"
 
 msgid ""
 "Wait time in minutes after Pilot Event and before start gate opens. 0 means "
@@ -4310,7 +4310,7 @@ msgstr ""
 
 #, no-c-format
 msgid "Gate width"
-msgstr "Largeur de porte"
+msgstr "Largeur"
 
 #, no-c-format
 msgid "Radius"
@@ -4892,7 +4892,7 @@ msgid "Revert Changes"
 msgstr "Annuler les modifications"
 
 msgid "Edit Point"
-msgstr "Editer le point"
+msgstr "Modifier"
 
 msgid "Make Finish"
 msgstr "Pt d'arrivée"
@@ -4910,7 +4910,7 @@ msgid "Task edit"
 msgstr "Editer le circuit"
 
 msgid "Add Turnpoint"
-msgstr "Ajouter point de virage"
+msgstr "Ajouter un point"
 
 msgid "Task type"
 msgstr "Type de circuit"
@@ -4922,7 +4922,7 @@ msgid "Minimum AAT task time in minutes."
 msgstr "Durée minimale de l'épreuve AAT en minutes."
 
 msgid "Arm start manually"
-msgstr "Arme départ manuellement"
+msgstr "Départ armé à la main"
 
 msgid "Configure whether the start must be armed manually or automatically."
 msgstr "Configure si le départ doit être armé manuellement ou automatiquement."
@@ -4931,10 +4931,10 @@ msgid "Score start exit"
 msgstr "Marquer la sortie"
 
 msgid "Start open time"
-msgstr "Heure d'ouverture du départ"
+msgstr "Ouverture du départ"
 
 msgid "Start close time"
-msgstr "Heure de fermeture du départ"
+msgstr "Fermeture du départ"
 
 msgid ""
 "Number of minutes the start remains open after Pilot Event and PEV wait "
@@ -4945,7 +4945,7 @@ msgstr ""
 "ne se fermera jamais après son ouverture."
 
 msgid "FAI start / finish rules"
-msgstr "Règles de départ/arrivée FAI"
+msgstr "Règles FAI"
 
 msgid ""
 "If enabled, has no max start height or max start speed and requires the "
@@ -14585,3 +14585,51 @@ msgstr "Vider le ballast"
 
 msgid "Recentre"
 msgstr "Recentrer"
+
+#: XCSoar Lite
+msgid "No task yet"
+msgstr "Pas encore de circuit"
+
+#: XCSoar Lite
+msgid "Add a first point: your start."
+msgstr "Ajoutez un premier point : votre départ."
+
+#: XCSoar Lite
+msgid "Start again from an empty task"
+msgstr "Repartir d'un circuit vide"
+
+#: XCSoar Lite
+msgid "Not available in simulator mode"
+msgstr "Indisponible en simulation"
+
+#: XCSoar Lite
+msgid "Send the task to the FLARM or logger"
+msgstr "Envoyer le circuit au FLARM"
+
+#: XCSoar Lite
+msgid "Open, rename or delete a task"
+msgstr "Ouvrir, renommer ou supprimer"
+
+#: XCSoar Lite
+msgid "Keep this task for another flight"
+msgstr "Garder ce circuit pour un autre vol"
+
+#: XCSoar Lite
+msgid "Another pilot scans it to get your task"
+msgstr "Pour donner le circuit à un ami"
+
+#: XCSoar Lite
+msgid "Get the task of another pilot"
+msgstr "Recevoir le circuit d'un ami"
+
+#: XCSoar Lite
+msgid "Use this task and close"
+msgstr "Valider et fermer"
+
+#: XCSoar Lite
+msgid "Point"
+msgstr "Point"
+
+#: XCSoar Lite
+msgid "Symmetric Sector"
+msgstr "Secteur symétrique"

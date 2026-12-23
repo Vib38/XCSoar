@@ -9,6 +9,8 @@ class TaskManagerDialog;
 class OrderedTask;
 
 class TaskMiscPanel final : public PagerWidget {
+  TaskManagerDialog &dialog;
+
 public:
   enum Pages {
     PAGE_ACTIONS,

@@ -22,6 +22,9 @@
 #include "Interface.hpp"
 #include "Renderer/TextRowRenderer.hpp"
 #include "Look/DialogLook.hpp"
+#include "Renderer/LiteTileRenderer.hpp"
+#include "ui/canvas/Canvas.hpp"
+#include "util/StaticString.hxx"
 #include "Engine/Task/Ordered/OrderedTask.hpp"
 #include "util/StringCompare.hxx"
 #include "UIGlobals.hpp"
@@ -31,6 +34,9 @@
 #include <cassert>
 
 static unsigned task_list_serial;
+
+static bool
+ClearSuffix(char *p, const char *suffix);
 
 class TaskListPanel final
   : public ListWidget {
@@ -76,7 +82,7 @@ public:
     buttons.Add(_("Load"), [this](){ LoadTask(); });
     buttons.Add(_("Rename"), [this](){ RenameTask(); });
     buttons.Add(C_("Button", "Delete"), [this](){ DeleteTask(); });
-    more_button = buttons.Add(_("More"), [this](){ OnMoreClicked(); });
+    more_button = buttons.Add(more ? _("Less") : _("More"), [this](){ OnMoreClicked(); });
     buttons.EnableCursorSelection();
   }
 
@@ -155,7 +161,20 @@ TaskListPanel::OnPaintItem(Canvas &canvas, const PixelRect rc,
 {
   assert(DrawListIndex <= task_store.Size());
 
-  row_renderer.DrawTextRow(canvas, rc, task_store.GetName(DrawListIndex));
+  const unsigned size = rc.GetHeight() * 5 / 8;
+  const PixelPoint center{rc.left + int(rc.GetHeight()) / 2,
+                          rc.GetCenter().y};
+  FillLiteRoundRect(canvas, PixelRect::Centered(center, {size, size}),
+                    size * 22 / 96, Color(0x16, 0x9a, 0x47));
+  DrawLiteIcon(canvas, LiteIcon::ROUTE, center, size * 13 / 20, COLOR_WHITE);
+
+  /* the usual suffix tells nothing */
+  StaticString<256> name(task_store.GetName(DrawListIndex));
+  ClearSuffix(name.buffer(), ".tsk");
+
+  PixelRect text_rc = rc;
+  text_rc.left += int(rc.GetHeight());
+  row_renderer.DrawTextRow(canvas, text_rc, name);
 }
 
 void
@@ -355,7 +374,7 @@ CreateTaskListPanel(TaskManagerDialog &dialog,
 
   auto buttons =
     std::make_unique<ButtonPanelWidget>(std::move(tw),
-                                        ButtonPanelWidget::Alignment::BOTTOM);
+                                        ButtonPanelWidget::Alignment::AUTO);
   list.SetButtonPanel(*buttons);
 
   return buttons;
