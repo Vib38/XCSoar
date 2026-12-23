@@ -611,6 +611,7 @@ GlueMapWindow::OnMultiTouchMove(PixelPoint a, PixelPoint b) noexcept
     const double new_scale = ClampUserMapScale(
       pinch_start_map_scale * (pinch_start_distance / distance));
 
+    HoldClimbZoom();
     visible_projection.SetFreeMapScale(new_scale);
     OnProjectionModified();
   }

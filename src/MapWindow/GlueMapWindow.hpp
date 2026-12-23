@@ -217,6 +217,16 @@ private:
    */
   bool switch_zoom_climb_pending = false;
 
+  /** Hand zoom during this climb.  Cleared on leaving the climb. */
+  bool climb_zoom_held = false;
+
+  /**
+   * When the climb-follow zoom last changed.  A follow change needs
+   * the threshold ratio and a few seconds of dwell, so turn-rate
+   * wobble does not flap the map in and out.
+   */
+  std::chrono::steady_clock::time_point climb_scale_change_time{};
+
   OffsetHistory offset_history;
 
   /*
@@ -483,7 +493,7 @@ private:
    */
   void DrawPageIndicator(Canvas &canvas) const noexcept;
 
-  void SwitchZoomClimb() noexcept;
+  void SwitchZoomClimb(bool follow) noexcept;
 
   void SaveDisplayModeScales() noexcept;
 
@@ -591,6 +601,15 @@ public:
   void UpdateDisplayMode() noexcept;
   void SetMapScale(double scale) noexcept;
   void SetFreeMapScale(double scale) noexcept;
+
+  /** Keep the current scale until this climb ends. */
+  void HoldClimbZoom() noexcept;
+
+  /**
+   * Scale a zoom step starts from.  A glide still in progress steps
+   * from its target, so the next press keeps the rest of that step.
+   */
+  double GetZoomStepScale() const noexcept;
 
   /**
    * Smoothly animate to a free map scale (keyboard / mouse wheel).

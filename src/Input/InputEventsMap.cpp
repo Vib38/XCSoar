@@ -194,6 +194,7 @@ InputEvents::sub_SetZoom(double value)
 
   if (!IsPanning())
     DisableAutoZoomForManualScale();
+  map_window->HoldClimbZoom();
 
   value = ClampUserMapScale(value);
   if (HasEPaper() || IsSlowCPU()) {
@@ -238,7 +239,7 @@ InputEvents::sub_ScaleZoom(int vswitch)
   if (!projection.IsValid())
     return;
 
-  auto value = projection.GetMapScale();
+  auto value = map_window->GetZoomStepScale();
 
   /* Stay on the discrete scale list when the current scale already
      sits on a list value (or on e-ink / slow CPUs).  After a pinch the

@@ -2992,11 +2992,11 @@ msgstr "En haut à droite, dégagé"
 
 #, no-c-format
 msgid "Bottom left (avoid InfoBoxes)"
-msgstr "En bas à gauche, dégagé"
+msgstr "Bas gauche, dégagé"
 
 #, no-c-format
 msgid "Bottom right (avoid InfoBoxes)"
-msgstr "En bas à droite, dégagé"
+msgstr "Bas droite, dégagé"
 
 #, no-c-format
 msgid "Center top (avoid InfoBoxes)"
@@ -7909,7 +7909,7 @@ msgstr ""
 
 #, no-c-format
 msgid "Thermal Assistant"
-msgstr "Assistant Thermique"
+msgstr "Assistant thermique"
 
 msgid "Airspaces"
 msgstr "Espaces aériens"

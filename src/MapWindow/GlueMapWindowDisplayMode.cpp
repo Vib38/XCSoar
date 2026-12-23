@@ -132,8 +132,8 @@ GlueMapWindow::PersistCurrentScale() noexcept
   if (IsPanning())
     return;
 
-  const bool circling =
-    CommonInterface::GetUIState().display_mode == DisplayMode::CIRCLING;
+  // The UI can announce a new phase before the map processes it.
+  const bool circling = last_display_mode == DisplayMode::CIRCLING;
   MapSettings &settings = CommonInterface::SetMapSettings();
 
   if (circling && settings.circle_zoom_enabled)
@@ -335,6 +335,16 @@ GlueMapWindow::GetAnimatedPanTarget() const noexcept
   return GeoPoint::Invalid();
 }
 
+double
+GlueMapWindow::GetZoomStepScale() const noexcept
+{
+#ifdef ENABLE_OPENGL
+  if (zoom_timer.IsPending() && zoom_to_map_scale > 0)
+    return zoom_to_map_scale;
+#endif
+  return visible_projection.GetMapScale();
+}
+
 void
 GlueMapWindow::RestoreMapScale() noexcept
 {
@@ -376,15 +386,103 @@ GlueMapWindow::SaveDisplayModeScales() noexcept
   Profile::Set(ProfileKeys::CruiseMapScale, (int)(settings.cruise_scale * 10000));
 }
 
-inline void
-GlueMapWindow::SwitchZoomClimb() noexcept
+void
+GlueMapWindow::HoldClimbZoom() noexcept
 {
-  const MapSettings &settings = CommonInterface::GetMapSettings();
-
+  /* A pan zoom is thrown away on leaving pan.  It must not freeze
+     circle-follow for the rest of the climb. */
   if (IsPanning())
     return;
 
-  if (settings.circle_zoom_enabled)
+  if (last_display_mode == DisplayMode::CIRCLING &&
+      CommonInterface::GetMapSettings().circle_zoom_enabled)
+    climb_zoom_held = true;
+}
+
+void
+GlueMapWindow::SwitchZoomClimb(bool follow) noexcept
+{
+  const MapSettings &settings = CommonInterface::GetMapSettings();
+
+  const bool circling =
+    CommonInterface::GetUIState().display_mode == DisplayMode::CIRCLING;
+  if (IsPanning() || !settings.circle_zoom_enabled)
+    return;
+
+  /* A hand zoom during this climb stays, including one made while a
+     pinch deferred the entry.  Leaving the climb clears the hold
+     first, so cruise still changes scale. */
+  if (circling && climb_zoom_held)
+    return;
+
+  /* Leaving a climb restores the saved cruise scale; do not
+     recalculate from the polar (issue #3599). */
+  if (!circling) {
+    RestoreMapScale();
+    return;
+  }
+
+  const auto &polar =
+    CommonInterface::GetComputerSettings().polar.glide_polar_task;
+  if (polar.IsValid()) {
+    double speed = polar.GetVMin();
+    double turn_rate = 0;
+    double wind = 0;
+    if (circling) {
+      const MoreData &basic = CommonInterface::Basic();
+      const DerivedInfo &calculated = CommonInterface::Calculated();
+      /* Same 4°/s floor as the circling detector. */
+      constexpr double min_rate = 4. * 0.01745329251994;
+      const double heading_rate =
+        calculated.turn_rate_heading_smoothed.AbsoluteRadians();
+      const double track_rate =
+        calculated.turn_rate_smoothed.AbsoluteRadians();
+      if (basic.airspeed_available && basic.true_airspeed > 0 &&
+          heading_rate >= min_rate) {
+        speed = basic.true_airspeed;
+        turn_rate = heading_rate;
+      } else if (basic.ground_speed_available &&
+                 basic.ground_speed > 0 &&
+                 track_rate >= min_rate) {
+        speed = basic.ground_speed;
+        turn_rate = track_rate;
+      }
+      if (calculated.wind_available && calculated.wind.norm > 0)
+        wind = calculated.wind.norm;
+
+      /* A later sample must not replace a measured turn with the
+         30 degree guess.  The entry still uses that guess. */
+      if (follow && !(turn_rate > 0))
+        return;
+    }
+
+    const double scale = PhaseMapScale(speed, circling, turn_rate, wind);
+    if (scale > 0) {
+      /* compare against the animation target, not the mid-tween
+         scale, or the follow fires again on every frame of the tween */
+      const double current = visible_projection.IsValid()
+        ? GetZoomStepScale() : 0;
+      /* A follow change needs the threshold ratio and a dwell time;
+         a wobble in the turn rate must not flap the map in and out. */
+      if (!follow ||
+          (CirclingScaleChanged(current, scale,
+                                CIRCLING_ZOOM_THRESHOLD) &&
+           std::chrono::steady_clock::now() - climb_scale_change_time >=
+             std::chrono::seconds(3))) {
+        climb_scale_change_time = std::chrono::steady_clock::now();
+        if (follow)
+          /* smooth tween on OpenGL, instant on e-paper */
+          AnimateFreeMapScale(scale);
+        else
+          /* the phase switch itself snaps; only in-climb changes
+             follow the circle smoothly */
+          SetFreeMapScale(scale);
+      }
+      return;
+    }
+  }
+
+  if (!follow)
     RestoreMapScale();
 }
 
@@ -403,6 +501,9 @@ GlueMapWindow::UpdateDisplayMode() noexcept
 
   last_display_mode = new_mode;
 
+  if (!is_circling)
+    climb_zoom_held = false;
+
   if (is_circling != was_circling)
     switch_zoom_climb_pending = true;
 
@@ -411,8 +512,10 @@ GlueMapWindow::UpdateDisplayMode() noexcept
      the scale away - apply the switch once pan mode is left */
   if (switch_zoom_climb_pending && !IsPanning() && !GestureOwnsMap()) {
     switch_zoom_climb_pending = false;
-    SwitchZoomClimb();
-  }
+    SwitchZoomClimb(false);
+  } else if (is_circling && was_circling &&
+             !IsPanning() && !GestureOwnsMap())
+    SwitchZoomClimb(true);
 }
 
 void
