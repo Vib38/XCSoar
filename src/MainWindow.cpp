@@ -106,9 +106,11 @@ MainWindow::GetShowRecentreButtonRect(const PixelRect rc) noexcept
 {
   const PixelSize size = ShowRecentreButton::GetSize(look->dialog.button);
   const int left = rc.GetCenter().x - int(size.width) / 2;
-  const int bottom = rc.bottom - Layout::Scale(22);
-  return PixelRect(left, bottom - int(size.height),
-                   left + int(size.width), bottom);
+  /* level with the "Menu" button */
+  const int y = rc.bottom - int(CompassRenderer::GetCenterInset());
+  const int top = y - int(size.height) / 2;
+  return PixelRect(left, top, left + int(size.width),
+                   top + int(size.height));
 }
 
 /**

@@ -712,7 +712,7 @@ protected:
   PixelRect GetShowMenuButtonRect(const PixelRect rc) noexcept;
 
   /**
-   * The "Recentre" button is in the middle, above the map scale.
+   * The "Recentre" button is in the middle, level with "Menu".
    */
   [[gnu::pure]]
   PixelRect GetShowRecentreButtonRect(const PixelRect rc) noexcept;

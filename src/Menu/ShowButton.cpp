@@ -8,6 +8,8 @@
 #include "Look/ButtonLook.hpp"
 #include "Look/Colors.hpp"
 #include "Language/Language.hpp"
+#include "Look/DialogLook.hpp"
+#include "UIGlobals.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
 #include "Asset.hpp"
@@ -101,8 +103,8 @@ ShowMenuButton::Create(ContainerWindow &parent,
 }
 
 /**
- * A coloured capsule with an icon and a word: it has to be noticed, the
- * map does not follow the aircraft.
+ * A small white capsule like the other map buttons.  Its word and its
+ * colour tell that the map does not follow the aircraft.
  */
 class RecentreRenderer final : public ButtonRenderer {
   const ButtonLook &look;
@@ -118,35 +120,40 @@ public:
                   ButtonState state) const noexcept override {
     const bool pressed = state == ButtonState::PRESSED;
     const int border = std::max(Layout::ScaleFinePenWidth(1), 1u);
-    const int radius = Layout::Scale(14);
-    const Color fill = !HasColors() || pressed ? COLOR_BLACK : COLOR_XCSOAR;
+    const int radius = Layout::Scale(11);
+    const Color color = !HasColors() ? COLOR_BLACK : COLOR_XCSOAR;
+    const Color fill = pressed ? color : COLOR_WHITE;
+    const Color text = pressed ? COLOR_WHITE : color;
 
     const PixelPoint center = rc.GetCenter();
     PixelRect capsule{rc.left + border, center.y - radius,
                       rc.right - border, center.y + radius};
     PixelRect outer = capsule;
     outer.Grow(border);
-    FillLiteRoundRect(canvas, outer, radius + border, COLOR_WHITE);
+    FillLiteRoundRect(canvas, outer, radius + border,
+                      HasColors() ? COLOR_BUTTON_BORDER : COLOR_BLACK);
     FillLiteRoundRect(canvas, capsule, radius, fill);
 
-    const int icon = Layout::Scale(15);
-    int x = capsule.left + Layout::Scale(10);
+    const int icon = Layout::Scale(13);
+    int x = capsule.left + Layout::Scale(8);
     DrawLiteIcon(canvas, LiteIcon::LOCATE, {x + icon / 2, center.y}, icon,
-                 COLOR_WHITE);
-    x += icon + Layout::Scale(5);
+                 text);
+    x += icon + Layout::Scale(4);
 
-    canvas.Select(*look.font);
+    const Font &font = UIGlobals::GetDialogLook().small_font_bold;
+    canvas.Select(font);
     canvas.SetBackgroundTransparent();
-    canvas.SetTextColor(COLOR_WHITE);
-    canvas.DrawText({x, center.y - int(look.font->GetHeight()) / 2},
+    canvas.SetTextColor(text);
+    canvas.DrawText({x, center.y - int(font.GetHeight()) / 2},
                     _("Recentre"));
   }
 };
 
 PixelSize
-ShowRecentreButton::GetSize(const ButtonLook &look) noexcept
+ShowRecentreButton::GetSize(const ButtonLook &) noexcept
 {
-  return {look.font->TextSize(_("Recentre")).width + Layout::Scale(42u),
+  const Font &font = UIGlobals::GetDialogLook().small_font_bold;
+  return {font.TextSize(_("Recentre")).width + Layout::Scale(36u),
           std::max(Layout::GetMaximumControlHeight(), Layout::Scale(32u))};
 }
 
