@@ -53,6 +53,8 @@ enum ControlIndex {
   RADIUS_FILTERED,
   HIDDEN_QCODES,
   QCODE_FILTERED,
+  LIST_BUTTON,
+  REFRESH_BUTTON,
 #endif
 };
 
@@ -74,7 +76,6 @@ public:
 
 private:
   void OnUpdateButton() noexcept;
-  void UpdateButtons() noexcept;
   void SetFilterRowCount(unsigned control, unsigned count) noexcept;
   void SetFilterRowLoading(unsigned control) noexcept;
   void UpdateVisibility() noexcept;
@@ -97,7 +98,7 @@ NOTAMConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
   const AirspaceComputerSettings &computer =
     CommonInterface::GetComputerSettings().airspace;
 
-  AddBoolean(_("NOTAM Support"),
+  AddBoolean(_("Download NOTAMs"),
              _("Enable downloading and display of NOTAMs from aviation authorities."),
              computer.notam.enabled, this);
   AddMultiLine(_("Notice: NOTAM display is for situational awareness only\n"
@@ -188,6 +189,23 @@ NOTAMConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
                _("%u filtered"), stats.filtered_by_qcode);
   AddReadOnly("", nullptr, buffer);
 
+  /* below the switch they belong to; without NOTAMs, the list would
+     tell that there are none */
+  AddButton(_("Show the NOTAMs"), [this](){
+    ShowNOTAMListDialog(UIGlobals::GetMainWindow());
+
+    // Filtering from the list changes the shared settings directly.  This
+    // panel remains alive while the list dialog is open, so reload the text
+    // field to avoid saving its stale value on the next refresh.
+    LoadValue(HIDDEN_QCODES,
+              CommonInterface::GetComputerSettings().airspace.notam
+                .hidden_qcodes.c_str());
+  });
+
+  AddButton(_("Refresh"), [this](){
+    OnUpdateButton();
+  });
+
   /* a filter that hides more NOTAMs than the default is never hidden */
   const NOTAMSettings defaults;
   SetExpertRow(FILTER_SPACER);
@@ -229,41 +247,9 @@ NOTAMConfigPanel::Show(const PixelRect &rc) noexcept
     }
   }
   
-  UpdateButtons();
 #endif
 
   RowFormWidget::Show(rc);
-}
-
-/**
- * The list and the refresh button would tell that there is no NOTAM
- * when nobody asked for them: show them only if NOTAMs are enabled.
- */
-void
-NOTAMConfigPanel::UpdateButtons() noexcept
-{
-#ifdef HAVE_HTTP
-  if (!GetValueBoolean(ENABLE_NOTAM)) {
-    ConfigPanel::ReturnExtraButton(1);
-    ConfigPanel::ReturnExtraButton(2);
-    return;
-  }
-
-  ConfigPanel::BorrowExtraButton(1, _("Refresh"), [this](){
-    OnUpdateButton();
-  });
-  
-  ConfigPanel::BorrowExtraButton(2, _("List"), [this](){
-    ShowNOTAMListDialog(UIGlobals::GetMainWindow());
-
-    // Filtering from the list changes the shared settings directly.  This
-    // panel remains alive while the list dialog is open, so reload the text
-    // field to avoid saving its stale value on the next refresh.
-    LoadValue(HIDDEN_QCODES,
-              CommonInterface::GetComputerSettings().airspace.notam
-                .hidden_qcodes.c_str());
-  });
-#endif
 }
 
 void
@@ -277,8 +263,6 @@ NOTAMConfigPanel::Hide() noexcept
 
   notify.ClearNotification();
   
-  ConfigPanel::ReturnExtraButton(1);
-  ConfigPanel::ReturnExtraButton(2);
 #endif
 
   RowFormWidget::Hide();
@@ -433,6 +417,8 @@ NOTAMConfigPanel::UpdateVisibility() noexcept
   SetRowAvailable(RADIUS_FILTERED, enabled);
   SetRowAvailable(HIDDEN_QCODES, enabled);
   SetRowAvailable(QCODE_FILTERED, enabled);
+  SetRowAvailable(LIST_BUTTON, enabled);
+  SetRowAvailable(REFRESH_BUTTON, enabled);
 #endif
 }
 
@@ -442,8 +428,6 @@ NOTAMConfigPanel::OnModified(DataField &df) noexcept
 #ifdef HAVE_HTTP
   if (IsDataField(ENABLE_NOTAM, df)) {
     UpdateVisibility();
-    UpdateButtons();
-    ConfigPanel::RelayoutExtraButtons();
 
     const auto &enabled_field =
       static_cast<const DataFieldBoolean &>(df);

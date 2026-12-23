@@ -359,7 +359,7 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
     PixelPoint org;
     unsigned clip_width;
     if (caption_width < 0) {
-      org.x = edit_rc.left;
+      org.x = edit_rc.left + (look.button.flat ? GetCaptionPadding(look) : 0u);
       org.y = edit_rc.top - tsize.height;
       clip_width = canvas.GetWidth();
     } else {

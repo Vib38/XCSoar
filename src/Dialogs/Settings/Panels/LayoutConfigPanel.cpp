@@ -127,7 +127,7 @@ LayoutConfigPanel::Prepare(ContainerWindow &parent,
 
   AddSpacer();
 
-  AddEnum(_("InfoBox geometry"),
+  AddEnum(_("InfoBoxes"),
           _("A list of possible InfoBox layouts. Do some trials to find the best for your screen size."),
           info_box_geometry_list, (unsigned)ui_settings.info_boxes.geometry);
 

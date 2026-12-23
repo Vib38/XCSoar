@@ -70,7 +70,7 @@ WeGlideConfigPanel::Prepare(ContainerWindow &parent,
   RowFormWidget::Prepare(parent, rc);
 
   AddBoolean(
-      _("Enable"),
+      _("Use WeGlide"),
       _("Allow download of declared tasks from Weglide in the Task Manager."),
       weglide.enabled, this);
 
@@ -82,11 +82,11 @@ WeGlideConfigPanel::Prepare(ContainerWindow &parent,
              weglide.automatic_upload, this);
   SetExpertRow(WeGlideAutomaticUpload);
 
-  AddInteger(_("Pilot"),
+  AddInteger(_("WeGlide number"),
              _("Take this from your WeGlide Profile. Or set to 0 if not used."),
              "%d", "%d", 1, 99999, 1, weglide.pilot_id);
 
-  AddDate(_("Pilot date of birth"), nullptr,
+  AddDate(_("Date of birth"), nullptr,
           weglide.pilot_birthdate);
 
   SetEnabled(weglide.enabled);

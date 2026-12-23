@@ -97,7 +97,8 @@ InterfaceConfigPanel::Prepare(ContainerWindow &parent,
     for (const BuiltinLanguage *l = language_table;
          l->resource != nullptr; ++l) {
       StaticString<100> display_string;
-      display_string.Format("%s (%s)", l->name, l->resource);
+      /* without the file name, which only translators need */
+      display_string = gettext(l->name);
       df.addEnumText(l->resource, display_string);
     }
 

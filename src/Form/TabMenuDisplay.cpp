@@ -135,10 +135,10 @@ GetBadgeColor(LiteIcon icon) noexcept
   case LiteIcon::ZONE:
     return Color(0xdc, 0x26, 0x26);
 
-  case LiteIcon::MAP:
+  case LiteIcon::FOLDER:
     return Color(0x16, 0x9a, 0x47);
 
-  case LiteIcon::EYE:
+  case LiteIcon::MAP:
   case LiteIcon::PERSON:
     return Color(0x0e, 0x86, 0xc8);
 

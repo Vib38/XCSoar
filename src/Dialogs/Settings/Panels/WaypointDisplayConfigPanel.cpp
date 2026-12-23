@@ -133,7 +133,7 @@ WaypointDisplayConfigPanel::Prepare(ContainerWindow &parent,
     nullptr
   };
 
-  AddEnum(_("Arrival height"), _("Determines how arrival height is displayed in waypoint labels"),
+  AddEnum(_("Value on the label"), _("Determines how arrival height is displayed in waypoint labels"),
           wp_arrival_list, (unsigned)settings.arrival_height_display);
 
   static constexpr StaticEnumChoice wp_label_list[] = {

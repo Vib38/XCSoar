@@ -256,7 +256,7 @@ CreateLiteAirspacePage()
   return CreateConfigGroup({
     { nullptr, CreateAirspaceConfigPanel },
 #ifdef HAVE_HTTP
-    { nullptr, CreateNOTAMConfigPanel },
+    { "NOTAM", CreateNOTAMConfigPanel },
 #endif
   });
 }
@@ -277,8 +277,8 @@ static std::unique_ptr<Widget>
 CreateLiteScreenPage()
 {
   return CreateConfigGroup({
-    { N_("InfoBoxes"), CreateInfoBoxesConfigPanel },
-    { N_("Layout"), CreateLayoutConfigPanel },
+    { nullptr, CreateInfoBoxesConfigPanel },
+    { nullptr, CreateLayoutConfigPanel },
     { nullptr, CreateDisplayConfigPanel },
   });
 }
@@ -324,13 +324,13 @@ CreateLiteGeneralPage()
  * last, after all unit-dependent fields.
  */
 static constexpr TabMenuPage lite_pages[] = {
-  { N_("Maps and files"), CreateSiteConfigPanel, nullptr, LiteIcon::MAP,
-    N_("Region, points, airspaces") },
+  { N_("Files"), CreateSiteConfigPanel, nullptr, LiteIcon::FOLDER,
+    N_("Region, map, points, airspaces") },
   { N_("Safety"), CreateLiteSafetyPage, nullptr, LiteIcon::SHIELD,
     N_("Heights, MacCready, reach") },
   { N_("Airspaces"), CreateLiteAirspacePage, nullptr, LiteIcon::ZONE,
     N_("Display, warnings, NOTAM") },
-  { N_("Map"), CreateLiteMapPage, nullptr, LiteIcon::EYE,
+  { N_("Map display"), CreateLiteMapPage, nullptr, LiteIcon::MAP,
     N_("Orientation, fields, terrain, wave") },
   { N_("Screen"), CreateLiteScreenPage, nullptr, LiteIcon::GRID,
     N_("InfoBoxes, text size") },

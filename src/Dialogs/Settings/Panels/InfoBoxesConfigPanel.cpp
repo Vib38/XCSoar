@@ -15,6 +15,8 @@
 #include "MainWindow.hpp"
 #include "UIState.hpp"
 
+#include <iterator>
+
 class InfoBoxesConfigPanel final
   : public RowFormWidget {
 public:
@@ -66,7 +68,13 @@ InfoBoxesConfigPanel::Prepare(ContainerWindow &parent,
   for (unsigned i = 0; i < InfoBoxSettings::MAX_PANELS; i++) {
     const InfoBoxSettings::Panel &data = settings.panels[i];
 
-    AddButton(gettext(data.name), [this, i](){ OnAction(i); });
+    static constexpr const char *lite_names[] = {
+      N_("InfoBoxes when circling"),
+      N_("InfoBoxes on the map page"),
+    };
+
+    AddButton(i < std::size(lite_names)
+              ? gettext(lite_names[i]) : gettext(data.name), [this, i](){ OnAction(i); });
     if (i > 1)
       SetExpertRow(i);
   }
