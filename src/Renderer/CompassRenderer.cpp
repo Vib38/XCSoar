@@ -66,9 +66,10 @@ CompassRenderer::Draw(Canvas &canvas, const Angle screen_angle,
 
     const float s = Layout::Scale(1.f);
     const auto [sin, cos] = (-screen_angle).SinCos();
-    const auto P = [&](float y) {
-      return FloatPoint2D(pos.x - y * float(sin) * s,
-                          pos.y + y * float(cos) * s);
+    /* turns with the map */
+    const auto R = [&](float x, float y) {
+      return FloatPoint2D(pos.x + (x * float(cos) - y * float(sin)) * s,
+                          pos.y + (x * float(sin) + y * float(cos)) * s);
     };
 
     /* the symbol does not turn with the map, except the "N" */
@@ -86,11 +87,7 @@ CompassRenderer::Draw(Canvas &canvas, const Angle screen_angle,
 
     switch (orientation.value_or(MapOrientation::NORTH_UP)) {
     case MapOrientation::NORTH_UP: {
-      const auto R = [&](float x, float y) {
-        return FloatPoint2D(pos.x + (x * float(cos) - y * float(sin)) * s,
-                            pos.y + (x * float(sin) + y * float(cos)) * s);
-      };
-      Stroke({R(-3, 6.5f), R(-3, -2.5f), R(3, 6.5f), R(3, -2.5f)}, 0.9f);
+      Stroke({R(-3.2f, 5), R(-3.2f, -5), R(3.2f, 5), R(3.2f, -5)}, 1);
       symbol.Draw(dark);
       break;
     }
@@ -121,9 +118,25 @@ CompassRenderer::Draw(Canvas &canvas, const Angle screen_angle,
       break;
     }
 
+    /* an arrow head on the rim which points to the north, clear of the
+       symbol */
+    const auto ArrowHead = [&](RoundLines &lines, float grow) {
+      const auto tip = R(0, -16), left = R(-3.2f, -11.4f),
+        right = R(3.2f, -11.4f);
+      lines.AddSegment(tip, left, (.6f + grow) * s);
+      lines.AddSegment(left, right, (.6f + grow) * s);
+      lines.AddSegment(right, tip, (.6f + grow) * s);
+      /* fill it */
+      lines.AddSegment(R(0, -14.3f), R(0, -12.8f), 1.2f * s);
+      lines.AddSegment(R(-1.6f, -12.2f), R(1.6f, -12.2f), s);
+    };
+
+    RoundLines outline;
+    ArrowHead(outline, .8f);
+    outline.Draw(COLOR_WHITE);
+
     RoundLines north;
-    north.AddSegment(P(-10), P(-12), 2.4f * s, .7f * s,
-                     COLOR_WHITE, COLOR_WHITE);
+    ArrowHead(north, 0);
     north.Draw(Color(0xe1, 0x1d, 0x48));
     return;
   }
