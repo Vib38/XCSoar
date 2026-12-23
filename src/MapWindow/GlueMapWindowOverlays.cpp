@@ -638,7 +638,8 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
     break;
 
   case FOLLOW_PAN:
-    buffer += "PAN ";
+    buffer += _("Pan");
+    buffer += " ";
     break;
   }
 

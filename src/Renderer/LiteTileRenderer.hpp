@@ -99,6 +99,8 @@ enum class LiteIcon : uint8_t {
   MAP,
   /** circles with a sweep and a target */
   RADAR,
+  /** a magnifying glass: look around on the map */
+  LOUPE,
 
   /* the coloured icons of the menu; these are images, drawn by
      MenuTileRenderer */

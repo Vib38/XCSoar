@@ -160,28 +160,28 @@ mode=pan
 type=key
 data=APP4
 event=NearestMapItems
-label=What's here?
+label=Map info
 location=1
 
 mode=pan
 type=key
 data=APP2
 event=Zoom in
-label=+
+label=Zoom in
 location=2
 
 mode=pan
 type=key
 data=APP3
 event=Zoom out
-label=-
+label=Zoom out
 location=3
 
 mode=pan
 type=key
 data=ESCAPE
 event=Pan off
-label=Cancel
+label=Back to the glider
 location=4
 
 mode=pan

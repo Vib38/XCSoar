@@ -58,11 +58,15 @@ MakeMapOverlaySymbolButton(const ButtonLook &look,
 }
 
 /**
- * The "Menu" button of XCSoar Lite: a small white badge like the
+ * A map button of XCSoar Lite: a small white badge like the
  * compass, in the corner of a larger touch area.
  */
 class LiteMenuBadgeRenderer final : public ButtonRenderer {
+  const LiteIcon icon;
+
 public:
+  explicit LiteMenuBadgeRenderer(LiteIcon _icon) noexcept:icon(_icon) {}
+
   unsigned GetMinimumButtonWidth() const noexcept override {
     return Layout::GetMaximumControlHeight();
   }
@@ -85,7 +89,7 @@ public:
     Badge(radius + int(std::max(Layout::ScaleFinePenWidth(1), 1u)),
           HasColors() ? Color(0xcb, 0xd5, 0xe1) : COLOR_BLACK);
     Badge(radius, pressed ? dark : COLOR_WHITE);
-    DrawLiteIcon(canvas, LiteIcon::MENU, center, Layout::Scale(15),
+    DrawLiteIcon(canvas, icon, center, Layout::Scale(15),
                  pressed ? COLOR_WHITE : dark);
   }
 };
@@ -98,7 +102,23 @@ ShowMenuButton::Create(ContainerWindow &parent,
 {
   Button::Create(parent, rc, style,
                  std::make_unique<ShowMapOverlayButtonRenderer>(
-                   std::make_unique<LiteMenuBadgeRenderer>()));
+                   std::make_unique<LiteMenuBadgeRenderer>(LiteIcon::MENU)));
+}
+
+void
+ShowPanButton::Create(ContainerWindow &parent, const PixelRect &rc,
+                      WindowStyle style) noexcept
+{
+  Button::Create(parent, rc, style,
+                 std::make_unique<ShowMapOverlayButtonRenderer>(
+                   std::make_unique<LiteMenuBadgeRenderer>(LiteIcon::LOUPE)));
+}
+
+bool
+ShowPanButton::OnClicked() noexcept
+{
+  InputEvents::eventPan("on");
+  return true;
 }
 
 bool

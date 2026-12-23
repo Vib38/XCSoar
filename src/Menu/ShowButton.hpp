@@ -23,6 +23,17 @@ protected:
   bool OnClicked() noexcept override;
 };
 
+/* map overlay button which starts the pan mode (above "Menu") */
+class ShowPanButton : public Button {
+public:
+  void Create(ContainerWindow &parent, const PixelRect &rc,
+              WindowStyle style=WindowStyle()) noexcept;
+
+protected:
+  /* virtual methods from class ButtonWindow */
+  bool OnClicked() noexcept override;
+};
+
 /* map overlay zoom button (+ or -) */
 class ShowZoomButton : public Button {
 public:

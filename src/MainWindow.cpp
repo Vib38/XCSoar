@@ -150,6 +150,14 @@ MainWindow::GetShowMenuButtonRect(const PixelRect rc) noexcept
   return PixelRect(rc.right - size, rc.bottom - size, rc.right, rc.bottom);
 }
 
+PixelRect
+MainWindow::GetShowPanButtonRect(const PixelRect rc) noexcept
+{
+  PixelRect result = GetShowMenuButtonRect(rc);
+  result.Offset(0, -int(result.GetHeight()));
+  return result;
+}
+
 [[gnu::pure]]
 PixelRect
 MainWindow::GetShowZoomButtonRect(const PixelRect rc,
@@ -596,6 +604,12 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
     if (overlay_buttons_active)
       show_menu_button->Move(GetShowMenuButtonRect(button_rc));
   }
+  if (show_pan_button != nullptr) {
+    show_pan_button->SetVisible(overlay_buttons_active);
+    show_pan_button->SetEnabled(overlay_buttons_active);
+    if (overlay_buttons_active)
+      show_pan_button->Move(GetShowPanButtonRect(button_rc));
+  }
   if (show_zoom_out_button != nullptr) {
     show_zoom_out_button->SetVisible(overlay_buttons_active);
     show_zoom_out_button->SetEnabled(overlay_buttons_active);
@@ -655,9 +669,15 @@ MainWindow::ReinitialiseMapOverlayButtons() noexcept
       show_menu_button->Create(*this, look->dialog.button,
                                     GetShowMenuButtonRect(map_area_rect));
     }
+    if (show_pan_button == nullptr) {
+      show_pan_button = new ShowPanButton();
+      show_pan_button->Create(*this, GetShowPanButtonRect(map_area_rect));
+    }
   } else if (show_menu_button != nullptr) {
     delete show_menu_button;
     show_menu_button = nullptr;
+    delete show_pan_button;
+    show_pan_button = nullptr;
   }
 
   if (settings.show_zoom_button) {
@@ -852,6 +872,8 @@ MainWindow::Deinitialise() noexcept
 
   delete show_menu_button;
   show_menu_button = nullptr;
+  delete show_pan_button;
+  show_pan_button = nullptr;
   delete show_zoom_out_button;
   show_zoom_out_button = nullptr;
   delete show_zoom_in_button;
@@ -1168,7 +1190,9 @@ MainWindow::ReinitialiseLayout_flarm(PixelRect rc,
   /* above the "Menu" button, which it would hide in the bottom right
      corner */
   if (CommonInterface::GetUISettings().show_menu_button) {
-    const PixelRect menu_rc = GetShowMenuButtonRect(hud_rc);
+    /* both buttons */
+    PixelRect menu_rc = GetShowMenuButtonRect(hud_rc);
+    menu_rc.top = GetShowPanButtonRect(hud_rc).top;
     if (rc.OverlapsWith(menu_rc)) {
       const int bottom = menu_rc.top - int(Layout::GetTextPadding());
       rc.top -= rc.bottom - bottom;
