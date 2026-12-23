@@ -5,10 +5,21 @@
 #include "Dialogs/Error.hpp"
 #include "Dialogs/Message.hpp"
 #include "Dialogs/WidgetDialog.hpp"
-#include "Dialogs/Dialogs.h"
+#include "Dialogs/ListPicker.hpp"
+#include "Dialogs/TextEntry.hpp"
+#include "Dialogs/Settings/FlightSetupWidget.hpp"
+#include "Dialogs/Settings/Panels/ConfigGroup.hpp"
+#include "Widget/DrawWidget.hpp"
 #include "Widget/ListWidget.hpp"
+#include "Widget/RowFormWidget.hpp"
+#include "Widget/VScrollWidget.hpp"
 #include "Form/Button.hpp"
+#include "Renderer/TextRowListItemRenderer.hpp"
 #include "Renderer/TwoTextRowsRenderer.hpp"
+#include "Units/Units.hpp"
+#include "Polar/PolarStore.hpp"
+#include "Screen/Layout.hpp"
+#include "ui/canvas/Canvas.hpp"
 #include "Plane/Plane.hpp"
 #include "Plane/PlaneGlue.hpp"
 #include "Plane/PlaneFileGlue.hpp"
@@ -23,6 +34,7 @@
 #include "Interface.hpp"
 #include "ActionInterface.hpp"
 #include "Language/Language.hpp"
+#include "util/CharUtil.hxx"
 #include "util/StringAPI.hxx"
 #include "util/StringCompare.hxx"
 #include "Components.hpp"
@@ -30,8 +42,13 @@
 #include "Device/MultipleDevices.hpp"
 #include "Operation/MessageOperationEnvironment.hpp"
 
-#include <vector>
+#include <fmt/format.h>
+
+#include <algorithm>
 #include <cassert>
+#include <cstring>
+#include <string>
+#include <vector>
 
 class PlaneListWidget final
   : public ListWidget {
@@ -64,9 +81,7 @@ class PlaneListWidget final
   };
 
   WidgetDialog *form;
-  /** exists in expert mode only */
-  Button *copy_button = nullptr;
-  Button *edit_button, *delete_button, *load_button;
+  Button *edit_button, *copy_button, *delete_button, *load_button;
 
   std::vector<ListItem> list;
 
@@ -122,8 +137,7 @@ PlaneListWidget::UpdateList() noexcept
   const bool empty = list.empty();
   load_button->SetEnabled(!empty);
   edit_button->SetEnabled(!empty);
-  if (copy_button != nullptr)
-    copy_button->SetEnabled(!empty);
+  copy_button->SetEnabled(!empty);
   delete_button->SetEnabled(!empty);
 
   if (form != nullptr)
@@ -135,15 +149,9 @@ PlaneListWidget::CreateButtons(WidgetDialog &dialog) noexcept
 {
   form = &dialog;
 
-  const bool expert = CommonInterface::GetUISettings().dialog.expert;
-  if (!expert)
-    /* crew, bugs, QNH: before every flight */
-    dialog.AddButton(_("Flight Setup"), [](){ dlgBasicSettingsShowModal(); });
-
   dialog.AddButton(_("New"), [this](){ NewClicked(); });
   edit_button = dialog.AddButton(_("Edit"), [this](){ EditClicked(false); });
-  if (expert)
-    copy_button = dialog.AddButton(_("Copy"), [this](){ EditClicked(true); });
+  copy_button = dialog.AddButton(_("Copy"), [this](){ EditClicked(true); });
   delete_button = dialog.AddButton(C_("Button", "Delete"), [this](){ DeleteClicked(); });
   load_button = dialog.AddButton(_("Activate"), [this](){ LoadClicked(); });
 }
@@ -414,14 +422,439 @@ PlaneListWidget::OnActivateItem(unsigned i) noexcept
     LoadWithDialog(i);
 }
 
+/* XCSoar Lite: one page tells which glider is used and changes it */
+
+/** the page shall be built again because there is another glider */
+static constexpr int mrPlaneChanged = 100;
+
+/**
+ * The glider which is used for all calculations.
+ */
+class CurrentPlaneWidget final : public DrawWidget {
+public:
+  CurrentPlaneWidget() noexcept
+    :DrawWidget([](Canvas &canvas, const PixelRect &rc){
+      Paint(canvas, rc);
+    }) {}
+
+  PixelSize GetMinimumSize() const noexcept override {
+    const DialogLook &look = UIGlobals::GetDialogLook();
+    return {0u, look.heading1_font.GetHeight() +
+        look.text_font.GetHeight() + 8 * Layout::GetTextPadding()};
+  }
+
+  PixelSize GetMaximumSize() const noexcept override {
+    return GetMinimumSize();
+  }
+
+private:
+  static void Paint(Canvas &canvas, const PixelRect &rc) noexcept;
+};
+
+void
+CurrentPlaneWidget::Paint(Canvas &canvas, const PixelRect &rc) noexcept
+{
+  const DialogLook &look = UIGlobals::GetDialogLook();
+  const ComputerSettings &settings = CommonInterface::GetComputerSettings();
+  const Plane &plane = settings.plane;
+  const GlidePolar &polar = settings.polar.glide_polar_task;
+
+  const char *name;
+  StaticString<256> details;
+  details.clear();
+
+  if (!polar.IsValid() || polar.IsFallback()) {
+    name = _("No glider chosen");
+    details = _("The calculations use a default glider.");
+  } else {
+    name = !plane.polar_name.empty() && !plane.polar_name.equals("Custom")
+      ? plane.polar_name.c_str()
+      : (!plane.type.empty() ? plane.type.c_str() : _("Custom polar"));
+
+    if (!plane.registration.empty())
+      details.Format("%s, ", plane.registration.c_str());
+
+    if (plane.empty_mass > 0)
+      details.AppendFormat(_("best glide ratio %.0f at %.0f %s"),
+                           polar.GetBestLD(),
+                           Units::ToUserTaskSpeed(polar.GetVBestLD()),
+                           Units::GetTaskSpeedName());
+    else
+      /* old profiles know the polar, but not the mass */
+      details += _("empty mass unknown: choose the glider again");
+  }
+
+  const int x = rc.left + int(Layout::GetTextPadding()) * 2 + Layout::Scale(4);
+  int y = rc.top + 4 * int(Layout::GetTextPadding());
+
+  canvas.SetBackgroundTransparent();
+  canvas.SetTextColor(look.text_color);
+  canvas.Select(look.heading1_font);
+  canvas.DrawClippedText({x, y}, rc.right - x, name);
+  y += int(look.heading1_font.GetHeight());
+
+  canvas.Select(look.text_font);
+  canvas.DrawClippedText({x, y}, rc.right - x, details);
+}
+
+/**
+ * Where the unmodified profile of a glider type is stored.  A file of
+ * this name which has become another glider meanwhile (the pilot has
+ * entered a registration or another polar) is left alone.
+ */
+static AllocatedPath
+FindModelPath(const PolarStore::Item &item, bool &exists) noexcept
+{
+  std::string base;
+  for (const char *i = item.name; *i != 0; ++i)
+    base.push_back(strchr("/\\:*?\"<>|", *i) != nullptr ? '-' : *i);
+
+  const auto dir = LocalPath(GetFileTypeDefaultDir(FileType::PLANE));
+
+  for (unsigned n = 1;; ++n) {
+    const auto name = n == 1
+      ? fmt::format("{}.xcp", base)
+      : fmt::format("{}-{}.xcp", base, n);
+    auto path = AllocatedPath::Build(dir, name.c_str());
+
+    exists = File::Exists(path);
+    if (!exists)
+      return path;
+
+    Plane plane{};
+    if (PlaneGlue::ReadFile(plane, path) &&
+        plane.registration.empty() && plane.polar_name.equals(item.name))
+      return path;
+  }
+}
+
+static bool
+ActivatePlane(Path path, const char *name) noexcept
+{
+  if (LoadFile(path, false))
+    return true;
+
+  StaticString<256> text;
+  text.Format(_("Activating plane \"%s\" failed."), name);
+  ShowMessageBox(text, _("Error"), MB_OK);
+  return false;
+}
+
+static bool
+ActivateModel(const PolarStore::Item &item) noexcept
+{
+  bool exists;
+  const auto path = FindModelPath(item, exists);
+
+  if (!exists) {
+    Plane plane{};
+    ApplyPolar(plane, item);
+    plane.type = item.name;
+    plane.dump_time = 120;
+    if (plane.handicap == 0)
+      plane.handicap = 100;
+    if (plane.empty_mass <= 0)
+      plane.empty_mass = plane.polar_shape.reference_mass;
+
+    try {
+      PlaneGlue::WriteFile(plane, path);
+    } catch (...) {
+      ShowError(std::current_exception(), _("Failed to save file."));
+      return false;
+    }
+  }
+
+  return ActivatePlane(path, item.name);
+}
+
+namespace {
+
+/** an item of the list of gliders */
+struct PlaneChoice {
+  std::string name;
+
+  /** the profile of a glider of the pilot, or nullptr */
+  AllocatedPath path = nullptr;
+
+  /** a built-in glider type, or nullptr */
+  const PolarStore::Item *item = nullptr;
+};
+
+class PlaneChoiceRenderer final : public TextRowListItemRenderer {
+  const std::vector<const PlaneChoice *> &list;
+
+public:
+  explicit PlaneChoiceRenderer(const std::vector<const PlaneChoice *> &_list) noexcept
+    :list(_list) {}
+
+  void OnPaintItem(Canvas &canvas, PixelRect rc,
+                   unsigned i) noexcept override {
+    const auto &choice = *list[i];
+    if (choice.item == nullptr)
+      rc.right = row_renderer.DrawRightColumn(canvas, rc, _("My glider"));
+    row_renderer.DrawTextRow(canvas, rc, choice.name.c_str());
+  }
+};
+
+class PlaneChoiceVisitor final : public File::Visitor {
+  std::vector<PlaneChoice> &list;
+
+public:
+  explicit PlaneChoiceVisitor(std::vector<PlaneChoice> &_list) noexcept
+    :list(_list) {}
+
+  void Visit(Path path, Path filename) override {
+    Plane plane{};
+    if (!PlaneGlue::ReadFile(plane, path))
+      return;
+
+    if (plane.registration.empty() && IsModel(plane, filename))
+      /* can be found by its type */
+      return;
+
+    PlaneChoice choice;
+    if (plane.registration.empty()) {
+      std::string_view name{filename.c_str()};
+      RemoveSuffix(name, std::string_view{".xcp"});
+      choice.name = name;
+    } else
+      choice.name = plane.registration.c_str();
+
+    const char *type = !plane.type.empty()
+      ? plane.type.c_str() : plane.polar_name.c_str();
+    if (*type != 0 && choice.name != type)
+      choice.name += fmt::format(" ({})", type);
+
+    choice.path = path;
+    list.emplace_back(std::move(choice));
+  }
+
+private:
+  static bool IsModel(const Plane &plane, Path filename) noexcept {
+    for (const auto &i : PolarStore::GetAll())
+      if (plane.polar_name.equals(i.name)) {
+        bool exists;
+        const auto path = FindModelPath(i, exists);
+        return exists && path.GetBase() == filename;
+      }
+
+    return false;
+  }
+};
+
+} // anonymous namespace
+
+/** ignore case, spaces and dashes: "ask21" finds "ASK-21" */
+static std::string
+NormalizeName(std::string_view src) noexcept
+{
+  std::string result;
+  for (const char ch : src)
+    if (IsAlphaNumericASCII(ch))
+      result.push_back(ToLowerASCII(ch));
+    else if (!IsASCII(ch))
+      result.push_back(ch);
+  return result;
+}
+
+/** one touch chooses the glider */
+class PlanePickerWidget final : public ListPickerWidget {
+public:
+  using ListPickerWidget::ListPickerWidget;
+
+  void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override {
+    ListPickerWidget::Prepare(parent, rc);
+    GetList().SetActivateOnFirstClick(true);
+  }
+};
+
+/**
+ * @return the list index, mrExtra to search or -1 if cancelled
+ */
+static int
+PickPlane(PlaneChoiceRenderer &renderer,
+          unsigned n, unsigned cursor) noexcept
+{
+  const DialogLook &look = UIGlobals::GetDialogLook();
+  const char *caption = _("Which glider?");
+
+  WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
+                      look, caption);
+  auto *widget = new PlanePickerWidget(n, cursor,
+                                       renderer.CalculateLayout(look),
+                                       renderer, dialog, caption,
+                                       nullptr, false);
+  dialog.AddButton(_("Search"), mrExtra);
+  dialog.AddButton(_("Cancel"), mrCancel);
+  dialog.EnableCursorSelection();
+  dialog.FinishPreliminary(widget);
+
+  const int result = dialog.ShowModal();
+  if (result == mrOK)
+    return widget->GetList().GetCursorIndex();
+
+  return result == mrExtra ? mrExtra : -1;
+}
+
+/**
+ * Let the pilot choose a glider and use it.
+ *
+ * @return true if another glider was activated
+ */
+static bool
+ChangePlane() noexcept
+{
+  std::vector<PlaneChoice> choices;
+  PlaneChoiceVisitor visitor(choices);
+  VisitDataFiles(GetFileTypePatterns(FileType::PLANE), visitor);
+  std::sort(choices.begin(), choices.end(), [](const auto &a, const auto &b){
+    return StringCollate(a.name.c_str(), b.name.c_str()) < 0;
+  });
+
+  for (const auto &i : PolarStore::GetAll()) {
+    PlaneChoice choice;
+    choice.name = i.name;
+    choice.item = &i;
+    choices.emplace_back(std::move(choice));
+  }
+
+  const Plane &plane = CommonInterface::GetComputerSettings().plane;
+  StaticString<32> search;
+  search.clear();
+
+  while (true) {
+    const auto needle = NormalizeName(search.c_str());
+
+    std::vector<const PlaneChoice *> list;
+    unsigned cursor = 0;
+    bool own = false;
+    for (const auto &i : choices) {
+      if (NormalizeName(i.name).find(needle) == std::string::npos)
+        continue;
+
+      if (i.path != nullptr && Profile::GetPathIsEqual("PlanePath", i.path)) {
+        cursor = list.size();
+        own = true;
+      } else if (!own && i.item != nullptr &&
+                 plane.polar_name.equals(i.item->name))
+        cursor = list.size();
+
+      list.push_back(&i);
+    }
+
+    if (list.empty()) {
+      ShowMessageBox(_("No glider of this name."), _("Search"), MB_OK);
+      search.clear();
+      continue;
+    }
+
+    PlaneChoiceRenderer renderer(list);
+    const int result = PickPlane(renderer, list.size(), cursor);
+
+    if (result == mrExtra) {
+      search.clear();
+      TextEntryDialog(search, _("Search"));
+      continue;
+    }
+
+    if (result < 0)
+      return false;
+
+    const auto &choice = *list[result];
+    return choice.item != nullptr
+      ? ActivateModel(*choice.item)
+      : ActivatePlane(choice.path, choice.name.c_str());
+  }
+}
+
+/**
+ * Edit the profile of the current glider.
+ */
+static bool
+EditCurrentPlane() noexcept
+{
+  const auto path = Profile::GetPath("PlanePath");
+  Plane plane{};
+  if (path == nullptr || !PlaneGlue::ReadFile(plane, path) ||
+      !dlgPlaneDetailsShowModal(plane))
+    return false;
+
+  try {
+    PlaneGlue::WriteFile(plane, path);
+  } catch (...) {
+    ShowError(std::current_exception(), _("Failed to save file."));
+    return false;
+  }
+
+  return LoadFile(path, true);
+}
+
+/** the dialog which is open; the sections have no other way to it */
+static WndForm *my_glider_form;
+
+class MyGliderPanel final : public RowFormWidget {
+public:
+  MyGliderPanel() noexcept:RowFormWidget(UIGlobals::GetDialogLook()) {}
+
+  void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override {
+    RowFormWidget::Prepare(parent, rc);
+
+    Add(std::make_unique<CurrentPlaneWidget>());
+
+    const auto &polar =
+      CommonInterface::GetComputerSettings().polar.glide_polar_task;
+    const bool known = polar.IsValid() && !polar.IsFallback();
+
+    AddButton(known ? _("Change glider") : _("Choose my glider"), [](){
+      if (ChangePlane())
+        my_glider_form->SetModalResult(mrPlaneChanged);
+    });
+
+    if (CommonInterface::GetComputerSettings().plane.plane_profile_active)
+      AddButton(_("Registration and masses"), [](){
+        if (EditCurrentPlane())
+          my_glider_form->SetModalResult(mrPlaneChanged);
+      });
+  }
+};
+
+static void
+ShowMyGlider() noexcept
+{
+  const DialogLook &look = UIGlobals::GetDialogLook();
+
+  int result;
+  do {
+    auto page = CreateConfigGroup({
+      { nullptr, []() -> std::unique_ptr<Widget> {
+        return std::make_unique<MyGliderPanel>();
+      } },
+      { N_("Before the flight"), CreateFlightSetupWidget },
+    });
+
+    WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
+                        look, _("My glider"),
+                        new VScrollWidget(std::move(page), look));
+    dialog.AddButton(_("Close"), mrOK);
+
+    my_glider_form = &dialog;
+    result = dialog.ShowModal();
+    my_glider_form = nullptr;
+  } while (result == mrPlaneChanged);
+}
+
 void
 dlgPlanesShowModal() noexcept
 {
+  if (!CommonInterface::GetUISettings().dialog.expert) {
+    ShowMyGlider();
+    return;
+  }
+
   TWidgetDialog<PlaneListWidget>
     dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
            UIGlobals::GetDialogLook(),
-           CommonInterface::GetUISettings().dialog.expert
-           ? _("Planes") : _("My glider"));
+           _("Planes"));
   dialog.SetWidget();
   dialog.GetWidget().CreateButtons(dialog);
   dialog.AddButton(_("Close"), mrOK);

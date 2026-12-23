@@ -113,6 +113,7 @@ public:
   bool Save(bool &changed) noexcept override;
   bool Click() noexcept override;
   void ReClick() noexcept override;
+  void Unprepare() noexcept override;
   void Show(const PixelRect &rc) noexcept override;
   bool Leave() noexcept override;
   void Hide() noexcept override;

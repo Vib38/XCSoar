@@ -14542,3 +14542,37 @@ msgstr "Espagnol"
 
 msgid "Italian"
 msgstr "Italien"
+
+msgid "No glider chosen"
+msgstr "Aucun planeur choisi"
+
+msgid "The calculations use a default glider."
+msgstr "Les calculs utilisent un planeur par défaut."
+
+msgid "Custom polar"
+msgstr "Polaire personnalisée"
+
+#, c-format
+msgid "best glide ratio %.0f at %.0f %s"
+msgstr "finesse max %.0f à %.0f %s"
+
+msgid "No glider of this name."
+msgstr "Aucun planeur de ce nom."
+
+msgid "Which glider?"
+msgstr "Quel planeur ?"
+
+msgid "Registration and masses"
+msgstr "Immatriculation et masses"
+
+msgid "Before the flight"
+msgstr "Avant le vol"
+
+msgid "Change glider"
+msgstr "Changer de planeur"
+
+msgid "empty mass unknown: choose the glider again"
+msgstr "masse à vide inconnue : choisissez-le à nouveau"
+
+msgid "Choose my glider"
+msgstr "Choisir mon planeur"

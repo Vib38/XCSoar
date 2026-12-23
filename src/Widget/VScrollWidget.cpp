@@ -136,6 +136,14 @@ VScrollWidget::ReClick() noexcept
 }
 
 void
+VScrollWidget::Unprepare() noexcept
+{
+  /* before the window which contains it goes away */
+  widget->Unprepare();
+  WindowWidget::Unprepare();
+}
+
+void
 VScrollWidget::Show(const PixelRect &rc) noexcept
 {
   WindowWidget::Show(rc);

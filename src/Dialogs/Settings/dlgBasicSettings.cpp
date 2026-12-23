@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The XCSoar Project
 
+#include "FlightSetupWidget.hpp"
 #include "Dialogs/Dialogs.h"
 #include "Dialogs/WidgetDialog.hpp"
 #include "Computer/Settings.hpp"
@@ -43,6 +44,7 @@ enum ControlIndex {
   QNH,
   Altitude,
   Temperature,
+  DumpButton,
 };
 
 class FlightSetupPanel final
@@ -50,6 +52,9 @@ class FlightSetupPanel final
   UI::PeriodicTimer timer{[this]{ OnTimer(); }};
 
   Button *dump_button;
+
+  /** is this a part of a larger page, without buttons of its own? */
+  const bool embedded;
 
   PolarSettings &polar_settings;
 
@@ -68,9 +73,9 @@ class FlightSetupPanel final
   void ShowForecastTemperature() noexcept;
 
 public:
-  FlightSetupPanel()
+  explicit FlightSetupPanel(bool _embedded=false)
     :RowFormWidget(UIGlobals::GetDialogLook()),
-     dump_button(NULL),
+     dump_button(NULL), embedded(_embedded),
      polar_settings(CommonInterface::SetComputerSettings().polar),
      last_altitude(-2)
   {}
@@ -142,6 +147,8 @@ FlightSetupPanel::SetBallast()
 {
   const bool ballastable = polar_settings.glide_polar_task.IsBallastable();
   SetRowAvailable(Ballast, ballastable);
+  if (embedded)
+    SetRowAvailable(DumpButton, ballastable);
   if (ballastable) {
     WndProperty &control = GetControl(Ballast);
     auto *df = dynamic_cast<DataFieldFloat *>(control.GetDataField());
@@ -392,6 +399,9 @@ FlightSetupPanel::Prepare(ContainerWindow &parent,
     wp->RefreshDisplay();
   }
 
+  if (embedded)
+    dump_button = AddButton(_("Dump"), [this](){ FlipBallastTimer(); });
+
   /* Started rather than waited for: the dialog opens on the value it
      has, and the field changes under the pilot only if an answer
      turns up.  Nothing happens at all when one was already fetched
@@ -469,6 +479,12 @@ FlightSetupPanel::Save(bool &changed) noexcept
   }
 
   return true;
+}
+
+std::unique_ptr<Widget>
+CreateFlightSetupWidget()
+{
+  return std::make_unique<FlightSetupPanel>(true);
 }
 
 void
