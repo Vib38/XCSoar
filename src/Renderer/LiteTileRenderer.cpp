@@ -444,7 +444,21 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
   case LiteIcon::WIFI:
     g.Arc(12, 19, 14, 225, 315);
     g.Arc(12, 19, 8.5f, 225, 315);
-    g.Dot(12, 18.5f);
+    g.Circle(12, 18.2f, 1);
+    break;
+
+  case LiteIcon::MAP:
+    g.Polyline({{2.5f, 6}, {8.8f, 3}, {15.2f, 6}, {21.5f, 3}, {21.5f, 18},
+                {15.2f, 21}, {8.8f, 18}, {2.5f, 21}, {2.5f, 6}});
+    g.Line(8.8f, 3, 8.8f, 18);
+    g.Line(15.2f, 6, 15.2f, 21);
+    break;
+
+  case LiteIcon::RADAR:
+    g.Circle(12, 12, 9.5f);
+    g.Circle(12, 12, 4.5f);
+    g.Line(12, 12, 18.5f, 5.5f);
+    g.Dot(6.8f, 9);
     break;
 
   case LiteIcon::REACH:

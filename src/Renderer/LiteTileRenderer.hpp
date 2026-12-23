@@ -95,6 +95,10 @@ enum class LiteIcon : uint8_t {
   WAVE,
   /** arcs above a dot: a wireless network */
   WIFI,
+  /** a folded map */
+  MAP,
+  /** circles with a sweep and a target */
+  RADAR,
 
   /* the coloured icons of the menu; these are images, drawn by
      MenuTileRenderer */

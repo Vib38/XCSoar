@@ -145,7 +145,7 @@ GetBadgeColor(LiteIcon icon) noexcept
   case LiteIcon::PERSON:
     return Color(0x0e, 0x86, 0xc8);
 
-  case LiteIcon::TRAFFIC:
+  case LiteIcon::RADAR:
   case LiteIcon::BELL:
   case LiteIcon::INFO:
     return Color(0xe0, 0x82, 0x0a);

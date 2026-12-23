@@ -211,9 +211,14 @@ MultiFileDataField::UpdateDisplayString()
       /* file configured in profile but not found on disk */
       auto base = path.GetBase();
       display_string += (base != nullptr) ? base.c_str() : path.c_str();
-      display_string += " [";
-      display_string += _("Not found");
-      display_string += "]";
+
+      /* the list of files is loaded on demand, and may be empty now:
+         ask the file system */
+      if (!File::Exists(path)) {
+        display_string += " [";
+        display_string += _("Not found");
+        display_string += "]";
+      }
     }
   }
 }

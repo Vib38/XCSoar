@@ -74,6 +74,7 @@ public:
 
 private:
   void OnUpdateButton() noexcept;
+  void UpdateButtons() noexcept;
   void SetFilterRowCount(unsigned control, unsigned count) noexcept;
   void SetFilterRowLoading(unsigned control) noexcept;
   void UpdateVisibility() noexcept;
@@ -202,7 +203,8 @@ NOTAMConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent,
     SetExpertRow(MAX_RADIUS);
     SetExpertRow(RADIUS_FILTERED);
   }
-  if (computer.notam.hidden_qcodes == defaults.hidden_qcodes.c_str()) {
+  if (computer.notam.hidden_qcodes.empty() ||
+      computer.notam.hidden_qcodes == defaults.hidden_qcodes.c_str()) {
     SetExpertRow(HIDDEN_QCODES);
     SetExpertRow(QCODE_FILTERED);
   }
@@ -227,6 +229,26 @@ NOTAMConfigPanel::Show(const PixelRect &rc) noexcept
     }
   }
   
+  UpdateButtons();
+#endif
+
+  RowFormWidget::Show(rc);
+}
+
+/**
+ * The list and the refresh button would tell that there is no NOTAM
+ * when nobody asked for them: show them only if NOTAMs are enabled.
+ */
+void
+NOTAMConfigPanel::UpdateButtons() noexcept
+{
+#ifdef HAVE_HTTP
+  if (!GetValueBoolean(ENABLE_NOTAM)) {
+    ConfigPanel::ReturnExtraButton(1);
+    ConfigPanel::ReturnExtraButton(2);
+    return;
+  }
+
   ConfigPanel::BorrowExtraButton(1, _("Refresh"), [this](){
     OnUpdateButton();
   });
@@ -242,8 +264,6 @@ NOTAMConfigPanel::Show(const PixelRect &rc) noexcept
                 .hidden_qcodes.c_str());
   });
 #endif
-
-  RowFormWidget::Show(rc);
 }
 
 void
@@ -422,6 +442,7 @@ NOTAMConfigPanel::OnModified(DataField &df) noexcept
 #ifdef HAVE_HTTP
   if (IsDataField(ENABLE_NOTAM, df)) {
     UpdateVisibility();
+    UpdateButtons();
 
     const auto &enabled_field =
       static_cast<const DataFieldBoolean &>(df);

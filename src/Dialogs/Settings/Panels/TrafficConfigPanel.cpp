@@ -60,7 +60,9 @@ class TrafficConfigPanel final
   : public RowFormWidget, DataFieldListener {
 public:
   TrafficConfigPanel()
-    :RowFormWidget(UIGlobals::GetDialogLook()) {}
+    :RowFormWidget(UIGlobals::GetDialogLook(),
+                   /* XCSoar Lite: long values get the whole width */
+                   !CommonInterface::GetUISettings().dialog.expert) {}
 
   void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override;
   bool Save(bool &changed) noexcept override;

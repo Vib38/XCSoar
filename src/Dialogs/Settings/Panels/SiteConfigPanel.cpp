@@ -7,6 +7,7 @@
 #include "Form/DataField/File.hpp"
 #include "Form/DataField/MultiFile.hpp"
 #include "Dialogs/Error.hpp"
+#include "Interface.hpp"
 #include "Language/Language.hpp"
 #include "LocalPath.hpp"
 #include "Profile/Keys.hpp"
@@ -44,7 +45,9 @@ class SiteConfigPanel final : public RowFormWidget {
 
 public:
   SiteConfigPanel()
-    :RowFormWidget(UIGlobals::GetDialogLook()) {}
+    :RowFormWidget(UIGlobals::GetDialogLook(),
+                   /* XCSoar Lite: long values get the whole width */
+                   !CommonInterface::GetUISettings().dialog.expert) {}
 
 public:
   void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override;
@@ -145,6 +148,9 @@ SiteConfigPanel::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unuse
           ProfileKeys::FlarmFile,
           GetFileTypePatterns(FileType::FLARMNET),
           FileType::FLARMNET);
+  if (const char *flarm = Profile::Get(ProfileKeys::FlarmFile);
+      flarm == nullptr || *flarm == '\0')
+    SetExpertRow(FlarmFile);
 
   AddFile("RASP",
           _("Regional Atmospheric Soaring Prediction file providing "

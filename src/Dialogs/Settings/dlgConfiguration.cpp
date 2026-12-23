@@ -235,6 +235,19 @@ static constexpr TabMenuPage setup_pages[] = {
   { nullptr, nullptr }
 };
 
+#ifdef HAVE_TRACKING
+/**
+ * Few pilots need this page; but one who shares his position must be
+ * able to see and stop that.
+ */
+static bool
+IsCloudEnabled() noexcept
+{
+  return CommonInterface::GetComputerSettings().tracking.cloud.enabled ==
+    TriState::TRUE;
+}
+#endif
+
 /**
  * XCSoar Lite: all pages for pilots who are no experts, on one
  * screen.
@@ -243,14 +256,14 @@ static constexpr TabMenuPage setup_pages[] = {
  * unit-dependent fields come before Units.
  */
 static constexpr TabMenuPage lite_pages[] = {
-  { N_("Maps and files"), CreateSiteConfigPanel, nullptr, LiteIcon::FOLDER },
+  { N_("Maps and files"), CreateSiteConfigPanel, nullptr, LiteIcon::MAP },
   { N_("Safety"), CreateSafetyFactorsConfigPanel, nullptr, LiteIcon::SHIELD },
   { N_("Airspaces"), CreateAirspaceConfigPanel, nullptr, LiteIcon::ZONE },
   { N_("Terrain"), CreateTerrainDisplayConfigPanel, nullptr, LiteIcon::MOUNTAIN },
   { N_("Fields and points"), CreateWaypointDisplayConfigPanel, nullptr, LiteIcon::LANDABLE },
   { N_("Map orientation"), CreateMapDisplayConfigPanel, nullptr, LiteIcon::GO },
   { N_("On the map"), CreateSymbolsConfigPanel, nullptr, LiteIcon::EYE },
-  { N_("FLARM radar"), CreateTrafficConfigPanel, nullptr, LiteIcon::TRAFFIC },
+  { N_("FLARM radar"), CreateTrafficConfigPanel, nullptr, LiteIcon::RADAR },
 #ifdef HAVE_HTTP
   { NC_("Setting", "NOTAM"), CreateNOTAMConfigPanel, nullptr, LiteIcon::INFO },
 #endif
@@ -264,7 +277,7 @@ static constexpr TabMenuPage lite_pages[] = {
   { N_("Pilot"), CreateLoggerConfigPanel, nullptr, LiteIcon::PERSON },
   { "WeGlide", CreateWeGlideConfigPanel, nullptr, LiteIcon::UPLOAD },
 #ifdef HAVE_TRACKING
-  { "XCSoar Cloud", CreateCloudConfigPanel, nullptr, LiteIcon::CLOUD },
+  { "XCSoar Cloud", CreateCloudConfigPanel, IsCloudEnabled, LiteIcon::CLOUD },
 #endif
   { N_("Language"), CreateInterfaceConfigPanel, nullptr, LiteIcon::GLOBE },
   { N_("Units"), CreateUnitsConfigPanel, nullptr, LiteIcon::RULER },

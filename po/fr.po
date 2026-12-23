@@ -1398,7 +1398,7 @@ msgstr "Unités"
 
 #, no-c-format
 msgid "Waypoints"
-msgstr "Waypoints"
+msgstr "Points"
 
 msgid "Delete all flights"
 msgstr "Supprimer tous les vols"
@@ -3486,7 +3486,7 @@ msgid "Full screen"
 msgstr "Carte en plein écran"
 
 msgid "Display orientation"
-msgstr "Orientation de l'affichage"
+msgstr "Sens de l'écran"
 
 msgid "Rotate the display on devices that support it."
 msgstr "Rotation de l'écran sur les appareils qui le supportent."
@@ -5023,7 +5023,7 @@ msgid "Less"
 msgstr "Moins"
 
 msgid "Refresh"
-msgstr "Rafraichir"
+msgstr "Rafraîchir"
 
 msgid "No tasks"
 msgstr "Aucun circuit"
@@ -9264,7 +9264,7 @@ msgstr ""
 "est suffisant."
 
 msgid "NOTAM Support"
-msgstr "Support NOTAM"
+msgstr "NOTAM"
 
 msgid "Enable downloading and display of NOTAMs from aviation authorities."
 msgstr ""
@@ -9275,8 +9275,8 @@ msgid ""
 "Notice: NOTAM display is for situational awareness only\n"
 "and does not replace proper pre-flight NOTAM briefing."
 msgstr ""
-"Avertissement : l'affichage NOTAM est uniquement destiné à la conscience situationnelle\n"
-"et ne remplace pas un briefing NOTAM prévol approprié."
+"Affichage indicatif seulement :\n"
+"il ne remplace pas le briefing NOTAM."
 
 msgid "API URL"
 msgstr "URL de l'API"
@@ -14284,7 +14284,7 @@ msgstr "Terrains"
 
 #: XCSoar Lite
 msgid "Map orientation"
-msgstr "Orientation"
+msgstr "Orientation carte"
 
 #: XCSoar Lite
 msgid "On the map"
