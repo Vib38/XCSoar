@@ -139,6 +139,12 @@ public:
   void Hide() noexcept override;
 
   /* virtual methods from ListItemRenderer */
+  unsigned OnListResized() noexcept override {
+    /* the size of the fonts follows the size of the window */
+    const auto &look = UIGlobals::GetDialogLook();
+    return row_renderer.CalculateLayout(look.bold_font, look.small_font);
+  }
+
   void OnPaintItem(Canvas &canvas, const PixelRect rc,
                    unsigned idx) noexcept override;
 
@@ -460,8 +466,13 @@ AirspaceWarningListWidget::OnPaintItem(Canvas &canvas,
     row_renderer.DrawFirstRow(canvas, layout_rc, buffer);
   }
 
+  /* the vertical limits come first and are never cut off: "FL19" for
+     "FL195" would be worse than nothing */
+  char base[32], top[32];
+  AirspaceFormatter::FormatAltitudeShort(base, airspace.GetBase());
+  AirspaceFormatter::FormatAltitudeShort(top, airspace.GetTop());
   StaticString<200> second_row;
-  second_row.clear();
+  second_row.Format("%s \xe2\x80\x93 %s", base, top);
 
   if (const auto &solution = warning.GetSolution();
       warning.IsWarning() && !warning.IsInside() && solution.IsValid()) {
@@ -487,15 +498,23 @@ AirspaceWarningListWidget::OnPaintItem(Canvas &canvas,
                    "%s", relative_altitude);
     }
 
-    second_row = buffer;
-    second_row.append(" \xc2\xb7 ");
+    StaticString<200> with_solution;
+    with_solution.Format("%s \xc2\xb7 %s", second_row.c_str(), buffer);
+    canvas.Select(UIGlobals::GetDialogLook().small_font);
+    if (canvas.CalcTextWidth(with_solution) + 2 * padding <=
+        text_rc.GetWidth())
+      second_row = with_solution;
   }
 
-  AirspaceFormatter::FormatAltitudeShort(buffer, airspace.GetBase());
-  second_row.append(buffer);
-  second_row.append(" \xe2\x80\x93 ");
-  AirspaceFormatter::FormatAltitudeShort(buffer, airspace.GetTop());
-  second_row.append(buffer);
+  canvas.Select(UIGlobals::GetDialogLook().small_font);
+  if (canvas.CalcTextWidth(second_row) + padding >
+      text_rc.GetWidth()) {
+    /* on a narrow screen, the badge rather covers the end of the name
+       than a digit of the limits */
+    text_rc.right = layout_rc.right;
+    status_rc.bottom = status_rc.top;
+    status_rc.top = layout_rc.top;
+  }
   row_renderer.DrawSecondRow(canvas, text_rc, second_row);
 
   DrawAirspaceWarningStatus(canvas, badge_font, status_rc,

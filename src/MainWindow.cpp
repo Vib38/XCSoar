@@ -553,8 +553,11 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
     : PixelRect{};
 
   if (show_menu_button != nullptr) {
-    show_menu_button->SetVisible(overlay_buttons_active);
-    show_menu_button->SetEnabled(overlay_buttons_active);
+    /* its place is taken by "Close" while the menu is open */
+    const bool menu_active = overlay_buttons_active &&
+      InputEvents::IsDefault();
+    show_menu_button->SetVisible(menu_active);
+    show_menu_button->SetEnabled(menu_active);
     if (overlay_buttons_active)
       show_menu_button->Move(GetShowMenuButtonRect(button_rc));
   }
@@ -2093,6 +2096,8 @@ MainWindow::SetBottomBannerWidget(WindowWidget *_widget) noexcept
 
   if (HaveBottomBannerWidget()) {
     bottom_banner_widget->Show(GetBottomBannerRect());
+    if (bottom_banner_hidden)
+      bottom_banner_widget->GetWindow().Hide();
     RaiseBottomBannerWidget();
   }
 
@@ -2105,6 +2110,9 @@ MainWindow::SetBottomBannerWidget(WindowWidget *_widget) noexcept
 void
 MainWindow::SetBottomBannerVisible(bool visible) noexcept
 {
+  /* also for the widget that may replace the current one */
+  bottom_banner_hidden = !visible;
+
   if (bottom_banner_widget == nullptr || map == nullptr)
     return;
 

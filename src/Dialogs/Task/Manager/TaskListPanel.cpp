@@ -110,6 +110,12 @@ protected:
 
 private:
   /* virtual methods from class ListControl::Handler */
+  unsigned OnListResized() noexcept override {
+    /* the size of the fonts follows the size of the window */
+    const auto &look = UIGlobals::GetDialogLook();
+    return row_renderer.CalculateLayout(*look.list.font);
+  }
+
   void OnPaintItem([[maybe_unused]] Canvas &canvas, [[maybe_unused]] const PixelRect rc,
                    [[maybe_unused]] unsigned idx) noexcept override;
 
@@ -293,9 +299,20 @@ TaskListPanel::RenameTask()
     return;
   }
 
+  if (!StringEndsWithIgnoreCase(newname, ".tsk")) {
+    /* a flight (*.igc) must not become a task file by its name */
+    ShowMessageBox(_("Only tasks can be renamed here."), _("Rename Error"),
+                   MB_ICONEXCLAMATION);
+    return;
+  }
+
   ClearSuffix(newname.buffer(), ".tsk");
 
   const Path old_path = task_store.GetPath(cursor_index);
+  if (StringIsEqual(newname, "Default"))
+    /* the internal name of the current task */
+    newname.clear();
+
   const auto name = AskTaskFileName(newname, old_path);
   if (name.empty())
     return;

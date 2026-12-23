@@ -445,10 +445,11 @@ InfoBoxArrangeWindow::DrawCard(Canvas &canvas, const PixelRect &rc,
   canvas.Select(*caption_font);
   PixelSize caption_size = canvas.CalcTextSize(caption);
   if (caption_size.width > text_rc.GetWidth()) {
-    caption_font = &UIGlobals::GetDialogLook().small_font;
+    if (look.preview_number_font.GetHeight() < caption_font->GetHeight())
+      caption_font = &look.preview_number_font;
     canvas.Select(*caption_font);
     caption_size = canvas.CalcTextSize(caption);
-    /* use the margin, too */
+    /* use the margin, too, and what is smaller */
     if (caption_size.width > text_rc.GetWidth()) {
       text_rc.left = rc.left + 1;
       text_rc.right = rc.right - 1;

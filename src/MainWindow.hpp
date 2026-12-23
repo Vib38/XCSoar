@@ -88,6 +88,9 @@ class MainWindow : public UI::SingleWindow {
    */
   WindowWidget *bottom_banner_widget = nullptr;
 
+  /** see SetBottomBannerVisible() */
+  bool bottom_banner_hidden = false;
+
   /**
    * A #Widget that is shown instead of the map.  The #GlueMapWindow
    * is hidden and the DrawThread is suspended while this attribute is

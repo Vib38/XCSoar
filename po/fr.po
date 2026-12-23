@@ -2643,7 +2643,7 @@ msgid "GoTo"
 msgstr "Aller à"
 
 msgid "Pan To"
-msgstr "Voir sur la carte"
+msgstr "Sur la carte"
 
 msgid "Waypoint"
 msgstr "Point"
@@ -14656,7 +14656,7 @@ msgstr "Aucun point : voir Paramètres, Fichiers."
 
 #: XCSoar Lite
 msgid "The ballast dump time is not known. Set it in \"Registration and masses\"."
-msgstr "La durée de vidange du ballast n'est pas connue. Réglez-la dans « Immatriculation et masses »."
+msgstr "La durée de vidange du ballast n'est pas connue. Réglez-la dans « Immatriculation et masses »."
 
 #: XCSoar Lite
 msgid "Reduced functionality"
@@ -14816,3 +14816,7 @@ msgstr "Pt préc."
 #: XCSoar Lite
 msgid "Not configured"
 msgstr "Non configuré"
+
+#: XCSoar Lite
+msgid "Only tasks can be renamed here."
+msgstr "Seuls les circuits peuvent être renommés ici."

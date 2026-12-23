@@ -33,7 +33,7 @@ SingleWindow::RemoveDialog([[maybe_unused]] WndForm *dialog) noexcept
 PixelRect
 SingleWindow::GetDialogRect(PixelRect rc) const noexcept
 {
-  rc.bottom -= std::min(dialog_bottom_margin, rc.GetHeight() / 2);
+  rc.bottom -= std::min(dialog_bottom_margin, rc.GetHeight() * 2 / 3);
   return rc;
 }
 

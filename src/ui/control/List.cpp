@@ -227,7 +227,11 @@ ListControl::UpdateRendererHeight() noexcept
     const Font *f = look.list.font;
     unsigned current_font_h = f ? f->GetHeight() : 0;
     if (current_font_h != last_list_font_height) {
-      new_height = current_font_h + 2 * Layout::GetTextPadding();
+      /* a renderer that does not tell its height: keep the
+         proportions, there may be two lines of text in a row */
+      new_height = last_list_font_height > 0
+        ? item_height * current_font_h / last_list_font_height
+        : current_font_h + 2 * Layout::GetTextPadding();
     } else {
       new_height = 0;
     }

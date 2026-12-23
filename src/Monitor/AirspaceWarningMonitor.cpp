@@ -199,7 +199,16 @@ protected:
     canvas.DrawClippedText({x, y}, width, name);
     y += int(look.bold_font.GetHeight());
     canvas.Select(look.small_font);
-    canvas.DrawClippedText({x, y}, width, details);
+    /* without room for all, leave out the last part rather than cut a
+       word */
+    StaticString<256> line(details);
+    while (canvas.CalcTextWidth(line) > width) {
+      char *const dot = strrchr(line.buffer(), '\xc2');
+      if (dot == nullptr || dot == line.buffer())
+        break;
+      *dot = '\0';
+    }
+    canvas.DrawClippedText({x, y}, width, line);
 
     ContainerWindow::OnPaint(canvas);
   }

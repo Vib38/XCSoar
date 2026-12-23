@@ -203,6 +203,12 @@ public:
   void Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept override;
 
   /* virtual methods from class List::Handler */
+  unsigned OnListResized() noexcept override {
+    /* the size of the fonts follows the size of the window */
+    const auto &look = UIGlobals::GetDialogLook();
+    return renderer.CalculateLayout(look);
+  }
+
   void OnPaintItem(Canvas &canvas, const PixelRect rc,
                    unsigned idx) noexcept override;
 

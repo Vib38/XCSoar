@@ -261,6 +261,12 @@ public:
   }
 
   /* virtual methods from ListItemRenderer */
+  unsigned OnListResized() noexcept override {
+    /* the size of the fonts follows the size of the window */
+    const auto &look = UIGlobals::GetDialogLook();
+    return row_renderer.CalculateLayout(*look.list.font_bold, look.small_font);
+  }
+
   void OnPaintItem(Canvas &canvas, const PixelRect rc,
                    unsigned idx) noexcept override;
 
