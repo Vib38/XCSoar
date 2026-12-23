@@ -181,6 +181,21 @@ PlaneEditWidget::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unuse
   row->SetEditCallback(EditWeGlideType);
   AddReadOnly(_("WeGlide Aircraft"), nullptr, "");
 
+  /* these come with the polar of the glider type */
+  SetExpertRow(TYPE);
+  SetExpertRow(HANDICAP);
+  SetExpertRow(WING_AREA);
+  SetExpertRow(MAX_SPEED);
+  if (plane.max_ballast <= 0) {
+    SetExpertRow(MAX_BALLAST);
+    SetExpertRow(DUMP_TIME);
+  }
+
+  if (!CommonInterface::GetComputerSettings().weglide.enabled) {
+    SetExpertRow(WEGLIDE_ID);
+    SetExpertRow(WEGLIDE_NAME);
+  }
+
   UpdateCaption();
   UpdatePolarButton();
   UpdateWeGlideName();

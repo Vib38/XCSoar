@@ -1929,7 +1929,7 @@ msgid "Wind Settings"
 msgstr "Réglages vent"
 
 msgid "Dump"
-msgstr "Largage"
+msgstr "Vider"
 
 msgid ""
 "Ballast dump time is 0 in plane profile.\n"
@@ -1951,7 +1951,7 @@ msgid "Ballast"
 msgstr "Ballast"
 
 msgid "Ballast of the glider. Press \"Dump/Stop\" to toggle count-down of the ballast volume according to the dump rate specified in the configuration settings."
-msgstr "Ballasts du planeur. Appuyez sur \"Larguez/Arrêtez\" pour lancer le décompte du volume des ballasts selon le taux de vidage spécifié dans les paramètres de configuration."
+msgstr "Eau dans les ballasts. \"Vider le ballast\" lance le décompte du volume, selon la durée de vidange indiquée dans la fiche du planeur."
 
 msgid "Bugs"
 msgstr "Moucherons"
@@ -12875,7 +12875,7 @@ msgstr ""
 "plus lourd que sa masse maximale au décollage."
 
 msgid "MTOW"
-msgstr "MTOW"
+msgstr "Masse max. au décollage"
 
 msgid "Maximum takeoff weight of the glider."
 msgstr "Masse maximale au décollage du planeur."
@@ -14576,3 +14576,9 @@ msgstr "masse à vide inconnue : choisissez-le à nouveau"
 
 msgid "Choose my glider"
 msgstr "Choisir mon planeur"
+
+msgid "In use"
+msgstr "Utilisé"
+
+msgid "Dump the ballast"
+msgstr "Vider le ballast"

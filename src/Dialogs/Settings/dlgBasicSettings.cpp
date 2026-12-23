@@ -39,12 +39,12 @@ using TemperatureValue = Temperature;
 enum ControlIndex {
   Crew,
   Ballast,
+  DumpButton,
   WingLoading,
   Bugs,
   QNH,
   Altitude,
   Temperature,
-  DumpButton,
 };
 
 class FlightSetupPanel final
@@ -135,20 +135,24 @@ private:
 void
 FlightSetupPanel::SetButtons()
 {
-  dump_button->SetEnabled(polar_settings.glide_polar_task.HasBallast());
+  const bool has_ballast = polar_settings.glide_polar_task.HasBallast();
+  dump_button->SetEnabled(has_ballast);
+  if (embedded)
+    SetRowAvailable(DumpButton, has_ballast);
 
   const ComputerSettings &settings = CommonInterface::GetComputerSettings();
   dump_button->SetCaption(settings.polar.ballast_timer_active
-                          ? _("Stop") : _("Dump"));
+                          ? _("Stop")
+                          : (embedded ? _("Dump the ballast") : _("Dump")));
 }
 
 void
 FlightSetupPanel::SetBallast()
 {
-  const bool ballastable = polar_settings.glide_polar_task.IsBallastable();
+  /* water in a glider without tanks is wrong, but must be seen */
+  const bool ballastable = polar_settings.glide_polar_task.IsBallastable() ||
+    polar_settings.glide_polar_task.HasBallast();
   SetRowAvailable(Ballast, ballastable);
-  if (embedded)
-    SetRowAvailable(DumpButton, ballastable);
   if (ballastable) {
     WndProperty &control = GetControl(Ballast);
     auto *df = dynamic_cast<DataFieldFloat *>(control.GetDataField());
@@ -228,7 +232,7 @@ FlightSetupPanel::ShowAltitude(double altitude)
     LoadValue(Altitude, altitude, UnitGroup::ALTITUDE);
   }
 
-  ShowRow(Altitude);
+  SetRowAvailable(Altitude, true);
 }
 
 void
@@ -243,7 +247,7 @@ FlightSetupPanel::RefreshAltitudeControl()
   else if (basic.baro_altitude_available)
     ShowAltitude(basic.baro_altitude);
   else
-    HideRow(Altitude);
+    SetRowAvailable(Altitude, false);
 }
 
 void
@@ -346,6 +350,13 @@ FlightSetupPanel::Prepare(ContainerWindow &parent,
            0, db*ceil(plane.max_ballast/db), db, false, 0,
            this);
 
+  if (embedded)
+    dump_button = AddButton(_("Dump the ballast"),
+                            [this](){ FlipBallastTimer(); });
+  else
+    /* the dialog has this button at the bottom */
+    AddDummy();
+
   WndProperty *wing_loading = AddFloat(_("Wing loading"),
                                        _("The current wing loading, calculated from the glider's empty weight, crew weight, and ballast. Shown in red when the glider is heavier than its MTOW."),
                                        "%.1f %s", "%.0f", 0,
@@ -398,9 +409,6 @@ FlightSetupPanel::Prepare(ContainerWindow &parent,
     df.SetUnits(Units::GetTemperatureName());
     wp->RefreshDisplay();
   }
-
-  if (embedded)
-    dump_button = AddButton(_("Dump"), [this](){ FlipBallastTimer(); });
 
   /* Started rather than waited for: the dialog opens on the value it
      has, and the field changes under the pilot only if an answer

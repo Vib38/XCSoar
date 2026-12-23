@@ -531,8 +531,12 @@ FindModelPath(const PolarStore::Item &item, bool &exists) noexcept
 static bool
 ActivatePlane(Path path, const char *name) noexcept
 {
-  if (LoadFile(path, false))
+  if (LoadFile(path, false)) {
+    /* the water stays in the other glider */
+    CommonInterface::SetComputerSettings().polar.ballast_timer_active = false;
+    ActionInterface::SetBallastLitres(0);
     return true;
+  }
 
   StaticString<256> text;
   text.Format(_("Activating plane \"%s\" failed."), name);
@@ -578,6 +582,9 @@ struct PlaneChoice {
 
   /** a built-in glider type, or nullptr */
   const PolarStore::Item *item = nullptr;
+
+  /** is this the glider which is used now? */
+  bool current = false;
 };
 
 class PlaneChoiceRenderer final : public TextRowListItemRenderer {
@@ -591,7 +598,10 @@ public:
                    unsigned i) noexcept override {
     const auto &choice = *list[i];
     if (choice.item == nullptr)
-      rc.right = row_renderer.DrawRightColumn(canvas, rc, _("My glider"));
+      rc.right = row_renderer.DrawRightColumn(canvas, rc,
+                                              choice.current
+                                              ? _("In use")
+                                              : _("My glider"));
     row_renderer.DrawTextRow(canvas, rc, choice.name.c_str());
   }
 };
@@ -608,12 +618,17 @@ public:
     if (!PlaneGlue::ReadFile(plane, path))
       return;
 
-    if (plane.registration.empty() && IsModel(plane, filename))
+    const bool current = IsCurrent(plane, path);
+    if (!current && plane.registration.empty() && IsModel(plane, filename))
       /* can be found by its type */
       return;
 
     PlaneChoice choice;
-    if (plane.registration.empty()) {
+    choice.current = current;
+    if (current && plane.registration.empty() && !plane.polar_name.empty() &&
+        !plane.polar_name.equals("Custom"))
+      choice.name = plane.polar_name.c_str();
+    else if (plane.registration.empty()) {
       std::string_view name{filename.c_str()};
       RemoveSuffix(name, std::string_view{".xcp"});
       choice.name = name;
@@ -630,6 +645,18 @@ public:
   }
 
 private:
+  static bool IsCurrent(const Plane &plane, Path path) noexcept {
+    if (Profile::GetPathIsEqual("PlanePath", path))
+      return true;
+
+    /* the profile may spell the same path differently */
+    const auto active = Profile::GetPath("PlanePath");
+    const Plane &used = CommonInterface::GetComputerSettings().plane;
+    return active != nullptr && active.GetBase() == path.GetBase() &&
+      used.registration == plane.registration &&
+      used.polar_name == plane.polar_name;
+  }
+
   static bool IsModel(const Plane &plane, Path filename) noexcept {
     for (const auto &i : PolarStore::GetAll())
       if (plane.polar_name.equals(i.name)) {
@@ -673,14 +700,14 @@ public:
  */
 static int
 PickPlane(PlaneChoiceRenderer &renderer,
-          unsigned n, unsigned cursor) noexcept
+          unsigned n) noexcept
 {
   const DialogLook &look = UIGlobals::GetDialogLook();
   const char *caption = _("Which glider?");
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
                       look, caption);
-  auto *widget = new PlanePickerWidget(n, cursor,
+  auto *widget = new PlanePickerWidget(n, 0,
                                        renderer.CalculateLayout(look),
                                        renderer, dialog, caption,
                                        nullptr, false);
@@ -707,7 +734,12 @@ ChangePlane() noexcept
   std::vector<PlaneChoice> choices;
   PlaneChoiceVisitor visitor(choices);
   VisitDataFiles(GetFileTypePatterns(FileType::PLANE), visitor);
+  /* the glider in use comes first, then those of the pilot, then all
+     types */
   std::sort(choices.begin(), choices.end(), [](const auto &a, const auto &b){
+    if (a.current != b.current)
+      return a.current;
+
     return StringCollate(a.name.c_str(), b.name.c_str()) < 0;
   });
 
@@ -718,7 +750,6 @@ ChangePlane() noexcept
     choices.emplace_back(std::move(choice));
   }
 
-  const Plane &plane = CommonInterface::GetComputerSettings().plane;
   StaticString<32> search;
   search.clear();
 
@@ -726,21 +757,9 @@ ChangePlane() noexcept
     const auto needle = NormalizeName(search.c_str());
 
     std::vector<const PlaneChoice *> list;
-    unsigned cursor = 0;
-    bool own = false;
-    for (const auto &i : choices) {
-      if (NormalizeName(i.name).find(needle) == std::string::npos)
-        continue;
-
-      if (i.path != nullptr && Profile::GetPathIsEqual("PlanePath", i.path)) {
-        cursor = list.size();
-        own = true;
-      } else if (!own && i.item != nullptr &&
-                 plane.polar_name.equals(i.item->name))
-        cursor = list.size();
-
-      list.push_back(&i);
-    }
+    for (const auto &i : choices)
+      if (NormalizeName(i.name).find(needle) != std::string::npos)
+        list.push_back(&i);
 
     if (list.empty()) {
       ShowMessageBox(_("No glider of this name."), _("Search"), MB_OK);
@@ -749,7 +768,7 @@ ChangePlane() noexcept
     }
 
     PlaneChoiceRenderer renderer(list);
-    const int result = PickPlane(renderer, list.size(), cursor);
+    const int result = PickPlane(renderer, list.size());
 
     if (result == mrExtra) {
       search.clear();
@@ -761,6 +780,9 @@ ChangePlane() noexcept
       return false;
 
     const auto &choice = *list[result];
+    if (choice.current)
+      return false;
+
     return choice.item != nullptr
       ? ActivateModel(*choice.item)
       : ActivatePlane(choice.path, choice.name.c_str());
