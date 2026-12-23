@@ -45,7 +45,10 @@ Display::Display()
   // Keep screen on (works on iOS, and maybe for other platforms)
   SDL_SetHint(SDL_HINT_IDLE_TIMER_DISABLED, "1");
 
-  if (HasTouchScreen())
+  /* XCSoar Lite: HasTouchScreen() is always true, to have the same
+     controls everywhere, so it does not tell whether there is a mouse;
+     only a phone has none */
+  if (IsAndroid() || IsIOS())
     SDL_ShowCursor (SDL_FALSE);
 
 #if defined(ENABLE_OPENGL)
