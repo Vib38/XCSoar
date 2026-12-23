@@ -171,9 +171,8 @@ TaskListPanel::OnPaintItem(Canvas &canvas, const PixelRect rc,
   const unsigned size = rc.GetHeight() * 5 / 8;
   const PixelPoint center{rc.left + int(rc.GetHeight()) / 2,
                           rc.GetCenter().y};
-  FillLiteRoundRect(canvas, PixelRect::Centered(center, {size, size}),
-                    size * 22 / 96, Color(0x16, 0x9a, 0x47));
-  DrawLiteIcon(canvas, LiteIcon::ROUTE, center, size * 13 / 20, COLOR_WHITE);
+  DrawLiteBadge(canvas, LiteIcon::ROUTE, center, size,
+                Color(0xa2, 0x1c, 0xaf));
 
   /* the usual suffix tells nothing */
   StaticString<256> name(task_store.GetName(DrawListIndex));

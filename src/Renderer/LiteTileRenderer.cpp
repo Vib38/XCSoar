@@ -862,6 +862,24 @@ DrawSwitch(Canvas &canvas, PixelRect rc, bool on) noexcept
 }
 
 void
+DrawLiteBadge(Canvas &canvas, LiteIcon icon, PixelPoint center,
+              unsigned size, Color color) noexcept
+{
+  const auto pale = [](unsigned c) {
+    return uint8_t(255 - (255 - c) * 13 / 100);
+  };
+
+  if (HasColors() && !IsDithered())
+    FillLiteRoundRect(canvas, PixelRect::Centered(center, {size, size}),
+                      size / 2,
+                      Color(pale(color.Red()), pale(color.Green()),
+                            pale(color.Blue())));
+
+  DrawLiteIcon(canvas, icon, center, size * 3 / 5,
+               HasColors() && !IsDithered() ? color : COLOR_BLACK);
+}
+
+void
 LiteRowRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
                             ButtonState state) const noexcept
 {
@@ -963,11 +981,7 @@ DrawLiteRow(Canvas &canvas, const PixelRect &rc, const LiteRow &row,
     const unsigned box = card.GetHeight() * 5 / 8;
     const PixelRect box_rc{content_rc.left, cy - int(box) / 2,
                            content_rc.left + int(box), cy + int(box) / 2};
-    const bool colours = HasColors() && !IsDithered();
-    if (colours)
-      FillLiteRoundRect(canvas, box_rc, box / 3, row.icon_background);
-    DrawLiteIcon(canvas, row.icon, box_rc.GetCenter(), box * 3 / 5,
-                 colours ? row.icon_color : COLOR_BLACK);
+    DrawLiteBadge(canvas, row.icon, box_rc.GetCenter(), box, row.icon_color);
     content_rc.left = box_rc.right + inset * 3 / 4;
   }
 

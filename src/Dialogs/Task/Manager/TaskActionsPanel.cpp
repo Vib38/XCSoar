@@ -141,8 +141,7 @@ TaskActionsPanel::AddAction(LiteIcon icon, Color color,
     row.title = title;
     row.detail = detail;
     row.icon = icon;
-    row.icon_color = COLOR_WHITE;
-    row.icon_background = enabled ? color : COLOR_LIGHT_GRAY;
+    row.icon_color = enabled ? color : COLOR_GRAY;
     row.trailing = enabled
       ? LiteRow::Trailing::CHEVRON
       : LiteRow::Trailing::NONE;
@@ -154,16 +153,16 @@ void
 TaskActionsPanel::Prepare([[maybe_unused]] ContainerWindow &_parent,
                           [[maybe_unused]] const PixelRect &rc) noexcept
 {
-  AddAction(LiteIcon::PLUS, Color(0x0e, 0x86, 0xc8), _("New Task"),
+  AddAction(LiteIcon::PLUS, Color(0x03, 0x69, 0xa1), _("New Task"),
             _("Start again from an empty task"),
             [this](){ OnNewTaskClicked(); });
   /* cannot communicate with real devices in simulator mode */
-  AddAction(LiteIcon::UPLOAD, Color(0xe0, 0x82, 0x0a), _("Declare"),
+  AddAction(LiteIcon::UPLOAD, Color(0xb4, 0x53, 0x09), _("Declare"),
             is_simulator()
             ? _("Not available in simulator mode")
             : _("Send the task to the FLARM or logger"),
             [this](){ OnDeclareClicked(); }, !is_simulator());
-  AddAction(LiteIcon::FOLDER, Color(0x16, 0x9a, 0x47), _("Browse"),
+  AddAction(LiteIcon::FOLDER, Color(0x15, 0x80, 0x3d), _("Browse"),
             _("Open, rename or delete a task"),
             [this](){ OnBrowseClicked(); });
   AddAction(LiteIcon::CHECK, COLOR_XCSOAR, _("Save"),
@@ -171,13 +170,13 @@ TaskActionsPanel::Prepare([[maybe_unused]] ContainerWindow &_parent,
             [this](){ SaveTask(); });
 
 #ifdef HAVE_ZXING
-  AddAction(LiteIcon::GRID, Color(0x5b, 0x6b, 0x82), _("Show QR Code"),
+  AddAction(LiteIcon::GRID, Color(0x47, 0x55, 0x69), _("Show QR Code"),
             _("Another pilot scans it to get your task"),
             [this](){ OnShowQRCodeClicked(); });
 #endif
 
   if (HaveQRScanner())
-    AddAction(LiteIcon::EYE, Color(0xb8, 0x2b, 0xc8), _("Scan QR Code"),
+    AddAction(LiteIcon::EYE, Color(0xa2, 0x1c, 0xaf), _("Scan QR Code"),
               _("Get the task of another pilot"),
               [this](){ OnScanQRCodeClicked(); });
 

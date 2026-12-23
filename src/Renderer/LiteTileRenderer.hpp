@@ -140,6 +140,14 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
              unsigned size, Color color) noexcept;
 
 /**
+ * Draw @p icon in @p color on a round, pale shade of that colour:
+ * the badge of a menu row.
+ */
+void
+DrawLiteBadge(Canvas &canvas, LiteIcon icon, PixelPoint center,
+              unsigned size, Color color) noexcept;
+
+/**
  * Fill @p rc with round corners of @p radius; with OpenGL, the
  * corners are anti-aliased.
  */

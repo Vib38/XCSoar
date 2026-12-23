@@ -133,23 +133,23 @@ GetBadgeColor(LiteIcon icon) noexcept
   switch (icon) {
   case LiteIcon::SHIELD:
   case LiteIcon::ZONE:
-    return Color(0xdc, 0x26, 0x26);
+    return Color(0xb9, 0x1c, 0x1c);
 
   case LiteIcon::FOLDER:
-    return Color(0x16, 0x9a, 0x47);
+    return Color(0x15, 0x80, 0x3d);
 
   case LiteIcon::MAP:
   case LiteIcon::PERSON:
-    return Color(0x0e, 0x86, 0xc8);
+    return Color(0x03, 0x69, 0xa1);
 
   case LiteIcon::RADAR:
-    return Color(0xe0, 0x82, 0x0a);
+    return Color(0xb4, 0x53, 0x09);
 
   case LiteIcon::GLOBE:
-    return Color(0xb8, 0x2b, 0xc8);
+    return Color(0xa2, 0x1c, 0xaf);
 
   default:
-    return Color(0x5b, 0x6b, 0x82);
+    return Color(0x47, 0x55, 0x69);
   }
 }
 
@@ -180,10 +180,8 @@ TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
     if (b.icon != LiteIcon::NONE) {
       /* a coloured badge, the family of the icons of the menu */
       const PixelPoint center{x + int(icon_size) / 2, cy};
-      const PixelRect badge = PixelRect::Centered(center, {icon_size, icon_size});
-      FillLiteRoundRect(canvas, badge, icon_size * 22 / 96,
-                        GetBadgeColor(b.icon));
-      DrawLiteIcon(canvas, b.icon, center, icon_size * 13 / 20, COLOR_WHITE);
+      DrawLiteBadge(canvas, b.icon, center, icon_size,
+                    GetBadgeColor(b.icon));
       x += int(icon_size + padding);
     }
 
