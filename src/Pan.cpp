@@ -19,21 +19,22 @@
 namespace {
 
 /**
- * Suspend weather overlays if needed and show the fullscreen map.
+ * Suspend weather overlays if needed and show the map.  XCSoar Lite
+ * keeps the InfoBoxes: the pilot still sees the altitude.
  * On failure, resumes weather if it was suspended.
  *
  * @param abort_if_already_panning  if true, treat an already-panning
  *                                  map as failure (EnterPan)
  */
 GlueMapWindow *
-PreparePanFullscreen(bool abort_if_already_panning) noexcept
+PreparePan(bool abort_if_already_panning) noexcept
 {
   const bool suspending_weather =
     PageActions::GetCurrentLayout().UsesSuspendableOverlay();
   if (suspending_weather)
     PageActions::SuspendWeatherOverlaysForPan();
 
-  GlueMapWindow *map = PageActions::ShowOnlyMap();
+  GlueMapWindow *map = PageActions::ShowMap();
   if (map == nullptr ||
       (abort_if_already_panning && map->IsPanning())) {
     if (suspending_weather)
@@ -44,11 +45,19 @@ PreparePanFullscreen(bool abort_if_already_panning) noexcept
   return map;
 }
 
+/** "Recentre" is there only while the map does not follow */
+void
+UpdateRecentreButton() noexcept
+{
+  CommonInterface::main_window->UpdateMapOverlayButtonLayout();
+}
+
 void
 FinishEnterPan() noexcept
 {
   InputEvents::setMode(InputEvents::MODE_DEFAULT);
   InputEvents::UpdatePan();
+  UpdateRecentreButton();
 }
 
 } // anonymous namespace
@@ -65,7 +74,7 @@ EnterPan()
 {
   assert(CommonInterface::main_window != nullptr);
 
-  GlueMapWindow *map = PreparePanFullscreen(true);
+  GlueMapWindow *map = PreparePan(true);
   if (map == nullptr)
     return;
 
@@ -78,7 +87,7 @@ PanTo(const GeoPoint &location)
 {
   assert(CommonInterface::main_window != nullptr);
 
-  GlueMapWindow *map = PreparePanFullscreen(false);
+  GlueMapWindow *map = PreparePan(false);
   if (map == nullptr)
     return false;
 
@@ -119,6 +128,7 @@ DisablePan()
   map->SetPan(false);
 
   InputEvents::UpdatePan();
+  UpdateRecentreButton();
   PageActions::ResumeWeatherOverlaysAfterPan();
 }
 
@@ -145,6 +155,7 @@ LeavePan()
     map->SetPan(false);
 
   InputEvents::UpdatePan();
+  UpdateRecentreButton();
   PageActions::Restore();
   PageActions::ResumeWeatherOverlaysAfterPan();
 }

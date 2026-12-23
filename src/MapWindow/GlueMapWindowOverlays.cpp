@@ -633,16 +633,6 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
   if (GetMapSettings().auto_zoom_enabled)
     buffer = "AUTO ";
 
-  switch (follow_mode) {
-  case FOLLOW_SELF:
-    break;
-
-  case FOLLOW_PAN:
-    buffer += _("Pan");
-    buffer += " ";
-    break;
-  }
-
   const UIState &ui_state = GetUIState();
   if (Basic().gps.replay) {
     if (backend_components != nullptr &&

@@ -82,6 +82,28 @@ GlueMapWindow::OnMouseDouble(PixelPoint p) noexcept
   return true;
 }
 
+void
+GlueMapWindow::StartFingerPan(const PixelPoint p) noexcept
+{
+  gestures.Finish();
+  arm_mapitem_list = false;
+
+  ::PanTo(visible_projection.GetGeoScreenCenter());
+  if (!IsPanning())
+    return;
+
+  /* start from here, or else the map would jump */
+  drag_mode = DRAG_PAN;
+  drag_projection = visible_projection;
+  drag_start = p;
+  drag_start_geopoint = drag_projection.ScreenToGeo(p);
+
+#ifdef ENABLE_OPENGL
+  kinetic_x.MouseDown(p.x);
+  kinetic_y.MouseDown(p.y);
+#endif
+}
+
 bool
 GlueMapWindow::OnMouseMove(PixelPoint p, unsigned keys) noexcept
 {
@@ -140,6 +162,13 @@ GlueMapWindow::OnMouseMove(PixelPoint p, unsigned keys) noexcept
 #endif
 
   case DRAG_GESTURE: {
+    /* XCSoar Lite has no finger gestures: the map follows the finger */
+    if (visible_projection.IsValid()) {
+      if ((unsigned)ManhattanDistance(drag_start, p) > Layout::Scale(12u))
+        StartFingerPan(p);
+      return true;
+    }
+
 #ifdef HAVE_VIBRATOR
     const char *old_gesture = gestures.GetGesture();
     const std::size_t old_length = old_gesture != nullptr
@@ -775,9 +804,6 @@ GlueMapWindow::OnPaint(Canvas &canvas) noexcept
 {
   MapWindow::OnPaint(canvas);
 
-  if (IsPanChromeVisible())
-    DrawCrossHairs(canvas);
-
   /* over the buffered map, so fading it out does not render the whole
      map again */
   DrawPageIndicator(canvas);
@@ -819,7 +845,7 @@ GlueMapWindow::OnPaintBuffer(Canvas &canvas) noexcept
 
   const auto layout = GetHudLayout();
   DrawMapScale(canvas, layout, render_projection);
-  if (IsPanChromeVisible() || DEBUG_ALL_MAP_OVERLAYS)
+  if (DEBUG_ALL_MAP_OVERLAYS)
     DrawPanInfo(canvas, layout);
 
 #ifdef ENABLE_OPENGL

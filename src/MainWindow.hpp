@@ -49,7 +49,7 @@ class MainWindow : public UI::SingleWindow {
   MenuBar *menu_bar = nullptr;
 
   ShowMenuButton *show_menu_button = nullptr;
-  ShowPanButton *show_pan_button = nullptr;
+  ShowRecentreButton *show_recentre_button = nullptr;
   ShowZoomButton *show_zoom_out_button = nullptr;
   ShowZoomButton *show_zoom_in_button = nullptr;
 
@@ -712,10 +712,10 @@ protected:
   PixelRect GetShowMenuButtonRect(const PixelRect rc) noexcept;
 
   /**
-   * The pan button sits on top of the "Menu" button.
+   * The "Recentre" button is in the middle, above the map scale.
    */
   [[gnu::pure]]
-  PixelRect GetShowPanButtonRect(const PixelRect rc) noexcept;
+  PixelRect GetShowRecentreButtonRect(const PixelRect rc) noexcept;
   PixelRect GetShowZoomButtonRect(const PixelRect rc,
                                   ShowZoomButton::Sign sign) noexcept;
 

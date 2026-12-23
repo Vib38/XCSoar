@@ -23,11 +23,16 @@ protected:
   bool OnClicked() noexcept override;
 };
 
-/* map overlay button which starts the pan mode (above "Menu") */
-class ShowPanButton : public Button {
+/* map overlay button which lets the map follow the aircraft again;
+   visible only after the map was moved */
+class ShowRecentreButton : public Button {
 public:
-  void Create(ContainerWindow &parent, const PixelRect &rc,
+  void Create(ContainerWindow &parent, const ButtonLook &look,
+              const PixelRect &rc,
               WindowStyle style=WindowStyle()) noexcept;
+
+  [[gnu::pure]]
+  static PixelSize GetSize(const ButtonLook &look) noexcept;
 
 protected:
   /* virtual methods from class ButtonWindow */

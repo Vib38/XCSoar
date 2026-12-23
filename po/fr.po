@@ -14583,11 +14583,5 @@ msgstr "Utilisé"
 msgid "Dump the ballast"
 msgstr "Vider le ballast"
 
-msgid "Back to the glider"
-msgstr "Retour"
-
-msgid "Map info"
-msgstr "Infos"
-
-msgid "Pan"
-msgstr "Panorama"
+msgid "Recentre"
+msgstr "Recentrer"

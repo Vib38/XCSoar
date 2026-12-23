@@ -215,15 +215,12 @@ InputEvents::drawButtons(Mode mode, bool full) noexcept
   CommonInterface::main_window->ShowMenu(menu, overlay_menu, full);
 
   GlueMapWindow *map = CommonInterface::main_window->GetMapIfActive();
-  if (map != nullptr) {
-    /* Only portrait pan mode covers the scale with a bottom menu. */
-    unsigned margin = 0;
-    if (mode != MODE_DEFAULT && map->IsPanning() && !Layout::landscape) {
-      PixelRect screen_rect = map->GetParentClientRect();
-      margin = MenuBar::GetButtonHeight(screen_rect.GetHeight(), true);
-    }
-    map->SetBottomMargin(margin);
-  }
+  if (map != nullptr)
+    /* the pan mode of XCSoar Lite has no menu at the bottom */
+    map->SetBottomMargin(0);
+
+  /* "Recentre" makes room for the menu */
+  CommonInterface::main_window->UpdateMapOverlayButtonLayout();
 }
 
 InputEvents::Mode

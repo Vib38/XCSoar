@@ -3,12 +3,13 @@
 
 #include "ShowButton.hpp"
 #include "Renderer/ButtonRenderer.hpp"
-#include "Renderer/SymbolButtonRenderer.hpp"
 #include "Renderer/LiteTileRenderer.hpp"
 #include "Renderer/CompassRenderer.hpp"
 #include "Look/ButtonLook.hpp"
 #include "Look/Colors.hpp"
+#include "Language/Language.hpp"
 #include "Screen/Layout.hpp"
+#include "ui/canvas/Canvas.hpp"
 #include "Asset.hpp"
 #include "ui/dim/Rect.hpp"
 #include "Input/InputEvents.hpp"
@@ -49,14 +50,6 @@ public:
   }
 };
 
-static std::unique_ptr<ButtonRenderer>
-MakeMapOverlaySymbolButton(const ButtonLook &look,
-                           const char *caption) noexcept
-{
-  return std::make_unique<ShowMapOverlayButtonRenderer>(
-    std::make_unique<SymbolButtonRenderer>(look, caption));
-}
-
 /**
  * A map button of XCSoar Lite: a small white badge like the
  * compass, in the corner of a larger touch area.
@@ -89,7 +82,9 @@ public:
     Badge(radius + int(std::max(Layout::ScaleFinePenWidth(1), 1u)),
           HasColors() ? Color(0xcb, 0xd5, 0xe1) : COLOR_BLACK);
     Badge(radius, pressed ? dark : COLOR_WHITE);
-    DrawLiteIcon(canvas, icon, center, Layout::Scale(15),
+    /* the signs of the zoom buttons fill less of their grid */
+    DrawLiteIcon(canvas, icon, center,
+                 Layout::Scale(icon == LiteIcon::MENU ? 15 : 20),
                  pressed ? COLOR_WHITE : dark);
   }
 };
@@ -105,19 +100,69 @@ ShowMenuButton::Create(ContainerWindow &parent,
                    std::make_unique<LiteMenuBadgeRenderer>(LiteIcon::MENU)));
 }
 
+/**
+ * A coloured capsule with an icon and a word: it has to be noticed, the
+ * map does not follow the aircraft.
+ */
+class RecentreRenderer final : public ButtonRenderer {
+  const ButtonLook &look;
+
+public:
+  explicit RecentreRenderer(const ButtonLook &_look) noexcept:look(_look) {}
+
+  unsigned GetMinimumButtonWidth() const noexcept override {
+    return ShowRecentreButton::GetSize(look).width;
+  }
+
+  void DrawButton(Canvas &canvas, const PixelRect &rc,
+                  ButtonState state) const noexcept override {
+    const bool pressed = state == ButtonState::PRESSED;
+    const int border = std::max(Layout::ScaleFinePenWidth(1), 1u);
+    const int radius = Layout::Scale(14);
+    const Color fill = !HasColors() || pressed ? COLOR_BLACK : COLOR_XCSOAR;
+
+    const PixelPoint center = rc.GetCenter();
+    PixelRect capsule{rc.left + border, center.y - radius,
+                      rc.right - border, center.y + radius};
+    PixelRect outer = capsule;
+    outer.Grow(border);
+    FillLiteRoundRect(canvas, outer, radius + border, COLOR_WHITE);
+    FillLiteRoundRect(canvas, capsule, radius, fill);
+
+    const int icon = Layout::Scale(15);
+    int x = capsule.left + Layout::Scale(10);
+    DrawLiteIcon(canvas, LiteIcon::LOCATE, {x + icon / 2, center.y}, icon,
+                 COLOR_WHITE);
+    x += icon + Layout::Scale(5);
+
+    canvas.Select(*look.font);
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(COLOR_WHITE);
+    canvas.DrawText({x, center.y - int(look.font->GetHeight()) / 2},
+                    _("Recentre"));
+  }
+};
+
+PixelSize
+ShowRecentreButton::GetSize(const ButtonLook &look) noexcept
+{
+  return {look.font->TextSize(_("Recentre")).width + Layout::Scale(42u),
+          std::max(Layout::GetMaximumControlHeight(), Layout::Scale(32u))};
+}
+
 void
-ShowPanButton::Create(ContainerWindow &parent, const PixelRect &rc,
-                      WindowStyle style) noexcept
+ShowRecentreButton::Create(ContainerWindow &parent, const ButtonLook &look,
+                           const PixelRect &rc, WindowStyle style) noexcept
 {
   Button::Create(parent, rc, style,
                  std::make_unique<ShowMapOverlayButtonRenderer>(
-                   std::make_unique<LiteMenuBadgeRenderer>(LiteIcon::LOUPE)));
+                   std::make_unique<RecentreRenderer>(look)));
 }
 
 bool
-ShowPanButton::OnClicked() noexcept
+ShowRecentreButton::OnClicked() noexcept
 {
-  InputEvents::eventPan("on");
+  InputEvents::eventPan("off");
   return true;
 }
 
@@ -129,14 +174,17 @@ ShowMenuButton::OnClicked() noexcept
 }
 
 void
-ShowZoomButton::Create(ContainerWindow &parent, const ButtonLook &look,
+ShowZoomButton::Create(ContainerWindow &parent,
+                       [[maybe_unused]] const ButtonLook &look,
                        const PixelRect &rc, Sign _sign,
                        WindowStyle style) noexcept
 {
   sign = _sign;
   Button::Create(parent, rc, style,
-                 MakeMapOverlaySymbolButton(look,
-                                          sign == Sign::ZOOM_IN ? "+" : "-"));
+                 std::make_unique<ShowMapOverlayButtonRenderer>(
+                   std::make_unique<LiteMenuBadgeRenderer>(sign == Sign::ZOOM_IN
+                                                           ? LiteIcon::PLUS
+                                                           : LiteIcon::MINUS)));
 }
 
 bool

@@ -28,10 +28,6 @@ GetItemIcon(const char *label) noexcept
     { "Peripherals"sv, LiteIcon::APP_DEVICES },
     { "Parameters"sv, LiteIcon::APP_SETTINGS },
     { "Close"sv, LiteIcon::APP_CLOSE },
-    { "Map info"sv, LiteIcon::INFO },
-    { "Zoom in"sv, LiteIcon::PLUS },
-    { "Zoom out"sv, LiteIcon::MINUS },
-    { "Back to the glider"sv, LiteIcon::SAILPLANE },
     { "Quit"sv, LiteIcon::APP_QUIT },
   };
 
@@ -66,10 +62,9 @@ SetLabelText(MenuBar &bar, unsigned index,
 void
 Set(MenuBar &bar, const Menu &menu, const Menu *overlay, bool full) noexcept
 {
-  /* only the menu and the pan mode of Lite have icons; the menus of XCSoar share some of
+  /* only the Lite menu has icons; the menus of XCSoar share some of
      its labels */
-  const bool icons = GetItemIcon(menu[13].label) == LiteIcon::APP_POINTS ||
-    GetItemIcon(menu[4].label) == LiteIcon::SAILPLANE;
+  const bool icons = GetItemIcon(menu[13].label) == LiteIcon::APP_POINTS;
 
   for (unsigned i = 0; i < menu.MAX_ITEMS; ++i) {
     const MenuItem &item = overlay != nullptr && (*overlay)[i].IsDefined()

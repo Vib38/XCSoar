@@ -121,21 +121,6 @@ public:
   }
 
 private:
-  /**
-   * Should pan chrome (crosshair, pan info) be drawn?  Hidden during
-   * an early multi-touch gesture that has not yet committed pan UI,
-   * so the crosshair is not painted at the pre-fullscreen map centre.
-   */
-  [[gnu::pure]]
-  bool IsPanChromeVisible() const noexcept {
-#ifdef HAVE_MULTI_TOUCH
-    if (GestureOwnsMap())
-      return IsPanning() &&
-        (multi_touch_pan_ui || multi_touch_was_panning);
-#endif
-    return IsPanning();
-  }
-
 #ifdef ENABLE_OPENGL
   KineticManager kinetic_x{std::chrono::milliseconds{700}};
   KineticManager kinetic_y{std::chrono::milliseconds{700}};
@@ -601,6 +586,12 @@ public:
   void UpdateDisplayMode() noexcept;
   void SetMapScale(double scale) noexcept;
   void SetFreeMapScale(double scale) noexcept;
+
+  /** Follow the aircraft again at the scale chosen while panning. */
+  void LeavePanScale() noexcept;
+
+  /** One finger moves the map: stop following the aircraft. */
+  void StartFingerPan(PixelPoint p) noexcept;
 
   /** Keep the current scale until this climb ends. */
   void HoldClimbZoom() noexcept;

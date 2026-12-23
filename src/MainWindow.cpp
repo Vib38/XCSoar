@@ -86,55 +86,6 @@ FitVarioLook(Look &look, const InfoBoxLayout::Layout &layout) noexcept
                                layout.control_size.width);
 }
 
-[[gnu::pure]]
-static PixelRect
-GetMapOverlayButtonRect(const PixelRect rc, int top) noexcept
-{
-  const unsigned padding = Layout::GetTextPadding();
-  const unsigned size = std::max(1u, Layout::GetMaximumControlHeight());
-
-  if (rc.top >= rc.bottom || rc.left >= rc.right)
-    return PixelRect(rc.left, rc.top, rc.left + int(size), rc.top + int(size));
-
-  int bottom = top + int(size);
-  if (bottom > rc.bottom)
-    top = rc.bottom - int(size);
-  if (top < rc.top)
-    top = rc.top;
-
-  int right = rc.right - int(padding);
-  int left = right - int(size);
-  if (left < rc.left) {
-    left = rc.left;
-    right = left + int(size);
-  }
-  if (right > rc.right)
-    right = rc.right;
-
-  bottom = top + int(size);
-  if (bottom <= top)
-    bottom = top + int(size);
-
-  return PixelRect(left, top, right, bottom);
-}
-
-/**
- * The width of the overlay button column in the top right corner, or 0
- * if there is none.
- */
-[[gnu::pure]]
-static unsigned
-GetMapOverlayTopRightWidth(const PixelRect rc) noexcept
-{
-  const UISettings &settings = CommonInterface::GetUISettings();
-
-  if (!settings.show_zoom_button)
-    return 0;
-
-  const PixelRect button_rc = GetMapOverlayButtonRect(rc, rc.top);
-  return unsigned(std::max(0, rc.right - button_rc.left));
-}
-
 /**
  * The "Menu" button of XCSoar Lite sits in the bottom right corner,
  * within reach of the thumb.
@@ -151,29 +102,28 @@ MainWindow::GetShowMenuButtonRect(const PixelRect rc) noexcept
 }
 
 PixelRect
-MainWindow::GetShowPanButtonRect(const PixelRect rc) noexcept
+MainWindow::GetShowRecentreButtonRect(const PixelRect rc) noexcept
 {
-  PixelRect result = GetShowMenuButtonRect(rc);
-  result.Offset(0, -int(result.GetHeight()));
-  return result;
+  const PixelSize size = ShowRecentreButton::GetSize(look->dialog.button);
+  const int left = rc.GetCenter().x - int(size.width) / 2;
+  const int bottom = rc.bottom - Layout::Scale(22);
+  return PixelRect(left, bottom - int(size.height),
+                   left + int(size.width), bottom);
 }
 
+/**
+ * The zoom buttons sit on top of the "Menu" button: "-" and above it
+ * "+".
+ */
 [[gnu::pure]]
 PixelRect
 MainWindow::GetShowZoomButtonRect(const PixelRect rc,
                                   ShowZoomButton::Sign sign) noexcept
 {
-  const unsigned padding = Layout::GetTextPadding();
-
-  int top = rc.top + int(padding);
-
-  if (sign == ShowZoomButton::Sign::ZOOM_OUT) {
-    const PixelRect zoom_in =
-      GetShowZoomButtonRect(rc, ShowZoomButton::Sign::ZOOM_IN);
-    top = zoom_in.bottom + int(padding);
-  }
-
-  return GetMapOverlayButtonRect(rc, top);
+  PixelRect result = GetShowMenuButtonRect(rc);
+  const int n = sign == ShowZoomButton::Sign::ZOOM_OUT ? 1 : 2;
+  result.Offset(0, -n * int(result.GetHeight()));
+  return result;
 }
 
 #ifdef ANDROID
@@ -604,11 +554,13 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
     if (overlay_buttons_active)
       show_menu_button->Move(GetShowMenuButtonRect(button_rc));
   }
-  if (show_pan_button != nullptr) {
-    show_pan_button->SetVisible(overlay_buttons_active);
-    show_pan_button->SetEnabled(overlay_buttons_active);
-    if (overlay_buttons_active)
-      show_pan_button->Move(GetShowPanButtonRect(button_rc));
+  if (show_recentre_button != nullptr) {
+    const bool visible = overlay_buttons_active && map->IsPanning() &&
+      InputEvents::IsDefault();
+    show_recentre_button->SetVisible(visible);
+    show_recentre_button->SetEnabled(visible);
+    if (visible)
+      show_recentre_button->Move(GetShowRecentreButtonRect(button_rc));
   }
   if (show_zoom_out_button != nullptr) {
     show_zoom_out_button->SetVisible(overlay_buttons_active);
@@ -631,12 +583,9 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
 #endif
 
   if (map != nullptr) {
-    /* keep the north arrow clear of the overlay buttons */
-    map->SetTopRightMargin(overlay_buttons_active
-                           ? GetMapOverlayTopRightWidth(button_rc)
-                           : 0);
+    map->SetTopRightMargin(0);
 
-    /* and the flight mode icon clear of the "Menu" button */
+    /* keep the flight mode icon clear of the "Menu" button */
     PixelSize bottom_right{0, 0};
     if (overlay_buttons_active && show_menu_button != nullptr) {
       const PixelRect menu_rc = GetShowMenuButtonRect(button_rc);
@@ -669,18 +618,23 @@ MainWindow::ReinitialiseMapOverlayButtons() noexcept
       show_menu_button->Create(*this, look->dialog.button,
                                     GetShowMenuButtonRect(map_area_rect));
     }
-    if (show_pan_button == nullptr) {
-      show_pan_button = new ShowPanButton();
-      show_pan_button->Create(*this, GetShowPanButtonRect(map_area_rect));
+    if (show_recentre_button == nullptr) {
+      WindowStyle hidden;
+      hidden.Hide();
+      show_recentre_button = new ShowRecentreButton();
+      show_recentre_button->Create(*this, look->dialog.button,
+                                   GetShowRecentreButtonRect(map_area_rect),
+                                   hidden);
     }
   } else if (show_menu_button != nullptr) {
     delete show_menu_button;
     show_menu_button = nullptr;
-    delete show_pan_button;
-    show_pan_button = nullptr;
+    delete show_recentre_button;
+    show_recentre_button = nullptr;
   }
 
-  if (settings.show_zoom_button) {
+  /* the zoom buttons always come with the "Menu" button */
+  if (settings.show_menu_button) {
     if (show_zoom_out_button == nullptr) {
       show_zoom_out_button = new ShowZoomButton();
       show_zoom_out_button->Create(*this, look->dialog.button,
@@ -872,8 +826,8 @@ MainWindow::Deinitialise() noexcept
 
   delete show_menu_button;
   show_menu_button = nullptr;
-  delete show_pan_button;
-  show_pan_button = nullptr;
+  delete show_recentre_button;
+  show_recentre_button = nullptr;
   delete show_zoom_out_button;
   show_zoom_out_button = nullptr;
   delete show_zoom_in_button;
@@ -1190,9 +1144,10 @@ MainWindow::ReinitialiseLayout_flarm(PixelRect rc,
   /* above the "Menu" button, which it would hide in the bottom right
      corner */
   if (CommonInterface::GetUISettings().show_menu_button) {
-    /* both buttons */
+    /* and above the zoom buttons */
     PixelRect menu_rc = GetShowMenuButtonRect(hud_rc);
-    menu_rc.top = GetShowPanButtonRect(hud_rc).top;
+    menu_rc.top = GetShowZoomButtonRect(hud_rc,
+                                        ShowZoomButton::Sign::ZOOM_IN).top;
     if (rc.OverlapsWith(menu_rc)) {
       const int bottom = menu_rc.top - int(Layout::GetTextPadding());
       rc.top -= rc.bottom - bottom;

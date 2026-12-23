@@ -385,9 +385,13 @@ DrawLiteIcon(Canvas &canvas, LiteIcon icon, PixelPoint center,
     g.Line(8.8f, 20, 15.2f, 20);
     break;
 
-  case LiteIcon::LOUPE:
-    g.Circle(10.2f, 10.2f, 6.7f);
-    g.Line(15.2f, 15.2f, 21, 21);
+  case LiteIcon::LOCATE:
+    g.Circle(12, 12, 6.5f);
+    g.Circle(12, 12, 1);
+    g.Line(12, 2, 12, 5.5f);
+    g.Line(12, 18.5f, 12, 22);
+    g.Line(2, 12, 5.5f, 12);
+    g.Line(18.5f, 12, 22, 12);
     break;
 
   case LiteIcon::POWER:

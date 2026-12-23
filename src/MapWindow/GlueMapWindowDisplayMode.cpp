@@ -55,6 +55,19 @@ OffsetHistory::GetAverage() const noexcept
 }
 
 void
+GlueMapWindow::LeavePanScale() noexcept
+{
+  if (switch_zoom_climb_pending ||
+      (last_display_mode == DisplayMode::CIRCLING &&
+       CommonInterface::GetMapSettings().circle_zoom_enabled))
+    /* a climb has its own zoom, and so has the glide after it */
+    RestoreMapScale();
+  else
+    /* the target of a zoom which is still in progress */
+    SetFreeMapScale(GetZoomStepScale());
+}
+
+void
 GlueMapWindow::SetPan(bool enable) noexcept
 {
   switch (follow_mode) {
@@ -73,10 +86,11 @@ GlueMapWindow::SetPan(bool enable) noexcept
     break;
   }
 
-  /* Pan keeps its own scale.  Circling zoom must not yank it; leaving
-     pan restores the saved circling/cruise scale. */
+  /* Pan keeps its own scale; circling zoom must not yank it.  XCSoar
+     Lite keeps this scale after "Recentre", except in a thermal, where
+     the map zooms to the circle by itself. */
   if (!enable)
-    RestoreMapScale();
+    LeavePanScale();
 
   FullRedraw();
 }
@@ -91,7 +105,7 @@ GlueMapWindow::TogglePan() noexcept
 
   case FOLLOW_PAN:
     follow_mode = FOLLOW_SELF;
-    RestoreMapScale();
+    LeavePanScale();
     break;
   }
 
