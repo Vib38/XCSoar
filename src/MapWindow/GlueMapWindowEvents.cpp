@@ -387,7 +387,7 @@ GlueMapWindow::OnMouseUp(PixelPoint p) noexcept
 
     /* Menu dismissal doesn't need a valid projection;
        dismiss on tap even when there is no GPS fix */
-    if (!InputEvents::IsDefault() && !IsPanning()) {
+    if (!InputEvents::IsDefault()) {
       InputEvents::HideMenu();
       return true;
     }
@@ -827,7 +827,7 @@ GlueMapWindow::OnPaintBuffer(Canvas &canvas) noexcept
 void
 GlueMapWindow::OnMapItemTimer() noexcept
 {
-  if (!InputEvents::IsDefault() && !IsPanning()) {
+  if (!InputEvents::IsDefault()) {
     InputEvents::HideMenu();
     return;
   }

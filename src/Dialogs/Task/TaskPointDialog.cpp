@@ -125,15 +125,18 @@ public:
 
 private:
   [[nodiscard]]
-  unsigned GetPropertiesFormHeight() noexcept {
+  unsigned GetPropertiesFormHeight(const PixelRect &rc) noexcept {
     if (!properties_widget.IsPrepared())
       return 0;
 
-    return properties_widget.Get()->GetMinimumSize().height;
+    /* rows as high as elsewhere, unless the map needs the space */
+    return rc.GetHeight() > rc.GetWidth()
+      ? properties_widget.Get()->GetMaximumSize().height
+      : properties_widget.Get()->GetMinimumSize().height;
   }
 
   Layout MakeLayout(const PixelRect &rc) noexcept {
-    return Layout(rc, look, GetPropertiesFormHeight());
+    return Layout(rc, look, GetPropertiesFormHeight(rc));
   }
 
   void MoveChildren(const Layout &layout) noexcept {

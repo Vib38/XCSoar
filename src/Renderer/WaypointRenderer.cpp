@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "WaypointRenderer.hpp"
+#include "Waypoint/DisplayName.hpp"
 #include "Renderer/MapWaypointDrawLimits.hpp"
 #include "WaypointRendererSettings.hpp"
 #include "WaypointIconRenderer.hpp"
@@ -146,15 +147,15 @@ protected:
 
     switch (settings.display_text_type) {
     case WaypointRendererSettings::DisplayTextType::NAME:
-      CopyTruncateString(buffer, buffer_size, way_point.name.c_str());
+      CopyTruncateString(buffer, buffer_size, GetWaypointDisplayName(way_point));
       break;
 
     case WaypointRendererSettings::DisplayTextType::FIRST_FIVE:
-      CopyTruncateString(buffer, buffer_size, way_point.name.c_str(), 5);
+      CopyTruncateString(buffer, buffer_size, GetWaypointDisplayName(way_point), 5);
       break;
 
     case WaypointRendererSettings::DisplayTextType::FIRST_THREE:
-      CopyTruncateString(buffer, buffer_size, way_point.name.c_str(), 3);
+      CopyTruncateString(buffer, buffer_size, GetWaypointDisplayName(way_point), 3);
       break;
 
     case WaypointRendererSettings::DisplayTextType::NONE:
@@ -162,7 +163,7 @@ protected:
       break;
 
     case WaypointRendererSettings::DisplayTextType::FIRST_WORD:
-      CopyTruncateString(buffer, buffer_size, way_point.name.c_str());
+      CopyTruncateString(buffer, buffer_size, GetWaypointDisplayName(way_point));
       char *tmp;
       tmp = strstr(buffer, " ");
       if (tmp != nullptr)
@@ -173,7 +174,7 @@ protected:
       if (!way_point.shortname.empty())
         CopyTruncateString(buffer, buffer_size, way_point.shortname.c_str());
       else
-        CopyTruncateString(buffer, buffer_size, way_point.name.c_str(), 5);
+        CopyTruncateString(buffer, buffer_size, GetWaypointDisplayName(way_point), 5);
       break;
 
     case WaypointRendererSettings::DisplayTextType::OBSOLETE_DONT_USE_NUMBER:

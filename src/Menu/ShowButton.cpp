@@ -233,3 +233,9 @@ ShowRotateButton::OnClicked() noexcept
 }
 
 #endif /* ANDROID */
+
+bool
+HasRoomForZoomButtons(unsigned map_height, unsigned button_height) noexcept
+{
+  return map_height >= CompassRenderer::GetSlotHeight() + 3 * button_height;
+}

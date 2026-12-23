@@ -36,9 +36,6 @@
 
 static unsigned task_list_serial;
 
-static bool
-ClearSuffix(char *p, const char *suffix);
-
 class TaskListPanel final
   : public ListWidget {
 
@@ -174,17 +171,11 @@ TaskListPanel::OnPaintItem(Canvas &canvas, const PixelRect rc,
   DrawLiteBadge(canvas, LiteIcon::ROUTE, center, size,
                 Color(0xa2, 0x1c, 0xaf));
 
-  /* the usual suffix tells nothing */
-  StaticString<256> name(task_store.GetName(DrawListIndex));
-  if (StringIsEqual(name, "Default.tsk"))
-    /* saved by XCSoar each time the task manager is closed */
-    name = _("Current task");
-  else
-    ClearSuffix(name.buffer(), ".tsk");
+  const auto name = GetTaskDisplayName(task_store.GetName(DrawListIndex));
 
   PixelRect text_rc = rc;
   text_rc.left += int(rc.GetHeight());
-  row_renderer.DrawTextRow(canvas, text_rc, name);
+  row_renderer.DrawTextRow(canvas, text_rc, name.c_str());
 }
 
 void
@@ -218,7 +209,7 @@ TaskListPanel::LoadTask()
 
   StaticString<1024> text;
   text.Format("%s\n(%s)", _("Load the selected task?"),
-              get_cursor_name());
+              GetTaskDisplayName(get_cursor_name()).c_str());
 
   if (const auto errors = orig->CheckTask(); !errors.IsEmpty()) {
     text.append("\n");
@@ -258,7 +249,8 @@ TaskListPanel::DeleteTask()
   const char *fname = task_store.GetName(cursor_index);
 
   StaticString<1024> text;
-  text.Format("%s\n(%s)", _("Delete the selected task?"), fname);
+  text.Format("%s\n(%s)", _("Delete the selected task?"),
+              GetTaskDisplayName(fname).c_str());
   if (ShowMessageBox(text.c_str(), _("Task Browser"),
                   MB_YESNO | MB_ICONQUESTION) != IDYES)
     return;
@@ -303,16 +295,16 @@ TaskListPanel::RenameTask()
 
   ClearSuffix(newname.buffer(), ".tsk");
 
-  if (!TextEntryDialog(newname))
+  const Path old_path = task_store.GetPath(cursor_index);
+  const auto name = AskTaskFileName(newname, old_path);
+  if (name.empty())
     return;
-
-  newname.append(".tsk");
 
   const auto tasks_path =
     MakeLocalPath(GetFileTypeDefaultDir(FileType::TASK).c_str());
-
-  File::Rename(task_store.GetPath(cursor_index),
-               AllocatedPath::Build(tasks_path, newname));
+  const auto new_path = AllocatedPath::Build(tasks_path, name.c_str());
+  if (new_path != old_path)
+    File::Replace(old_path, new_path);
 
   task_store.Scan(more);
   RefreshView();

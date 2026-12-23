@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "KeyboardWidget.hpp"
+#include "Language/Language.hpp"
 #include "Renderer/SymbolButtonRenderer.hpp"
 #include "Asset.hpp"
 #include "util/StringAPI.hxx"
@@ -65,7 +66,7 @@ KeyboardWidget::Prepare(ContainerWindow &parent, const PixelRect &rc) noexcept
     AddButton(parent, caption, *i);
   }
 
-  AddButton(parent, "Space", ' ');
+  AddButton(parent, C_("Keyboard", "Space"), ' ');
   AddButton(parent, ".", '.');
   AddButton(parent, "@", '@');
   AddButton(parent, "-", '-');
@@ -195,10 +196,10 @@ KeyboardWidget::MoveButtons(const PixelRect &rc)
 
   if (IsLandscape(rc)) {
     MoveSymbolKey(rc.GetTopLeft() + PixelSize(int(button_size.width) * 9,
-                                              int(Layout::Scale(160U))));
+                                              int(4 * button_size.height)));
     MoveButton(' ', rc.GetTopLeft() + PixelSize(int(Layout::Scale(80U)),
-                                                 int(Layout::Scale(160U))));
-    ResizeButton(' ', {Layout::Scale(93U), Layout::Scale(40U)});
+                                                 int(4 * button_size.height)));
+    ResizeButton(' ', {Layout::Scale(93U), button_size.height});
   } else {
     const int h = int(button_size.height);
     const int w = int(button_size.width);

@@ -159,10 +159,13 @@ TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
   canvas.SetBackgroundTransparent();
   const Font &title_font = *look.button.font;
   const Font &small_font = look.small_font;
-  const unsigned padding = 3 * Layout::GetTextPadding();
+  /* less space around the text when the columns are narrow */
+  const bool narrow = buttons.front().rc.GetWidth() <
+    14 * title_font.GetHeight();
+  const unsigned padding = (narrow ? 2 : 3) * Layout::GetTextPadding();
   const unsigned title_height = title_font.GetHeight();
   const unsigned text_height = title_height + small_font.GetLineSpacing();
-  const unsigned icon_size = std::min(title_height * 5 / 2,
+  const unsigned icon_size = std::min(title_height * (narrow ? 3 : 5) / 2,
                                       buttons.front().rc.GetHeight() * 3 / 4);
 
   for (unsigned i = 0; i < buttons.size(); ++i) {

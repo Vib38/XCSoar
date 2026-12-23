@@ -91,7 +91,7 @@ msgid ""
 "Racing task around turn points. Can also be used for FAI badge and record "
 "tasks. Allows all shapes of observation zones."
 msgstr ""
-"Circuit avec points de virage. Peut aussi être utilisée pour les insignes / "
+"Circuit avec points de virage. Peut aussi être utilisé pour les insignes / "
 "records FAI. Autorise toutes les zones d'observation."
 
 #, no-c-format
@@ -273,7 +273,7 @@ msgstr "Secteur de type BGA fixe"
 
 #, no-c-format
 msgid "BGA Enhanced Option Fixed Course sector"
-msgstr "Secteur de type BGA fixé avec options améliorées"
+msgstr "BGA fixe, options améliorées"
 
 #, no-c-format
 msgid "Turn point cylinder"
@@ -285,7 +285,7 @@ msgstr "Cylindre d'un mile de rayon."
 
 #, no-c-format
 msgid "Area cylinder"
-msgstr "zone cylindrique"
+msgstr "Zone cylindrique"
 
 #, no-c-format
 msgid "Area sector"
@@ -382,7 +382,7 @@ msgid "Registration"
 msgstr "Immatriculation"
 
 msgid "Comp. ID"
-msgstr "n° concours"
+msgstr "N° de concours"
 
 msgid "WeGlide Upload"
 msgstr "Téléversement sur WeGlide"
@@ -756,7 +756,7 @@ msgid "Ballast dump stopped"
 msgstr "Décharge de ballast arrêtée"
 
 msgid "Ballast dump time is 0 in plane profile"
-msgstr "Le temps de déversement du ballast est de 0 dans le profil plan"
+msgstr "La durée de vidange du ballast est de 0 dans la fiche du planeur"
 
 msgid "Ballast dump started"
 msgstr "Le déballast a commencé"
@@ -766,7 +766,7 @@ msgid "Ballast %"
 msgstr "Ballast %"
 
 msgid "Failed to save file."
-msgstr "Echec de la sauvegarde du fichier."
+msgstr "Échec de l'enregistrement du fichier."
 
 #, no-c-format
 msgid "Forecast temperature"
@@ -1048,7 +1048,7 @@ msgid "Plane profile created: {}"
 msgstr "Profil avion créé : {}"
 
 msgid "Loading Terrain File..."
-msgstr "Chargement du fichier de topographie…"
+msgstr "Chargement du relief…"
 
 msgid "Initialising"
 msgstr "Initialisation"
@@ -1101,7 +1101,7 @@ msgstr "Lecture de la liste de vol"
 
 #, no-c-format
 msgid "Disabled"
-msgstr "Désactivée"
+msgstr "Désactivé"
 
 msgid "BLE sensor"
 msgstr "Capteur BLE"
@@ -1152,7 +1152,7 @@ msgstr "Affichage du relief"
 
 #. create buttons
 msgid "OK"
-msgstr "Valider"
+msgstr "OK"
 
 #, no-c-format
 msgid "Yes"
@@ -1172,7 +1172,7 @@ msgid "Ignore"
 msgstr "Ignorer"
 
 msgid "Select"
-msgstr "Sélection"
+msgstr "Choisir"
 
 msgid "Help"
 msgstr "Aide"
@@ -1444,7 +1444,7 @@ msgid "Firmware version"
 msgstr "Version de firmware"
 
 msgid "Obstacle database"
-msgstr "Base de données d'obstacles"
+msgstr "Base d'obstacles"
 
 msgid "Flight state"
 msgstr "État de vol"
@@ -1934,9 +1934,7 @@ msgstr "Vider"
 msgid ""
 "Ballast dump time is 0 in plane profile.\n"
 "Open Plane configuration now?"
-msgstr ""
-"Le temps de déversement du ballast est de 0 dans le profil plan.\n"
-"Ouvrir la configuration du plan maintenant ?"
+msgstr "La durée de vidange du ballast est de 0 dans la fiche du planeur.\nOuvrir cette fiche maintenant ?"
 
 msgid "Flight Setup"
 msgstr "Préparer le vol"
@@ -2086,7 +2084,7 @@ msgstr "Pilote"
 
 #, no-c-format
 msgid "Airport"
-msgstr "Aéroport"
+msgstr "Aérodrome"
 
 msgid "Radio frequency"
 msgstr "Fréquence radio"
@@ -2182,7 +2180,7 @@ msgid "Task Speed"
 msgstr "Vitesse Circuit"
 
 msgid "Warnings"
-msgstr "Avertissements"
+msgstr "Alertes"
 
 msgid "Checklist"
 msgstr "Checklist"
@@ -2274,7 +2272,7 @@ msgid "Plane \"%s\" already exists. Overwrite it?"
 msgstr "Le planeur \"%s\" existe déjà. Le remplacer ?"
 
 msgid "Overwrite"
-msgstr "Écraser"
+msgstr "Remplacer"
 
 #, c-format
 msgid "Delete plane \"%s\"?"
@@ -2321,7 +2319,7 @@ msgid "List"
 msgstr "Liste"
 
 msgid "Import"
-msgstr "importer"
+msgstr "Importer"
 
 msgid "Reference Mass"
 msgstr "Masse de référence"
@@ -2338,7 +2336,7 @@ msgid "Load Polar From File"
 msgstr "Charge la polaire depuis le fichier"
 
 msgid "Plane Polar"
-msgstr "Polair du planeur"
+msgstr "Polaire du planeur"
 
 msgid "Download"
 msgstr "Télécharger"
@@ -2578,7 +2576,7 @@ msgstr "Piste"
 
 #, no-c-format
 msgid "Short Name"
-msgstr "Nom Fichier Court"
+msgstr "Nom court"
 
 msgid "Bearing and Distance"
 msgstr "Cap et distance"
@@ -2590,7 +2588,7 @@ msgid "Alt. diff. Safety MC"
 msgstr "Diff. Alt. MC sécurité"
 
 msgid "Alt. diff. Task MC"
-msgstr "Diff. Alt. MC act."
+msgstr "Diff. alt. MC réglé"
 
 #, no-c-format
 msgid "Required glide ratio"
@@ -2636,19 +2634,19 @@ msgid "Remove from Task"
 msgstr "Retirer du circuit"
 
 msgid "Set as New Home"
-msgstr "Définir comme nouveau point de départ"
+msgstr "Définir comme terrain de base"
 
 msgid "Pan to Waypoint"
-msgstr "Aller au point de virage"
+msgstr "Voir sur la carte"
 
 msgid "GoTo"
 msgstr "Aller à"
 
 msgid "Pan To"
-msgstr "Mode Panorama"
+msgstr "Voir sur la carte"
 
 msgid "Waypoint"
-msgstr "Balise"
+msgstr "Point"
 
 msgid "Delete waypoint?"
 msgstr "Supprimer le point de virage ?"
@@ -2760,7 +2758,7 @@ msgstr ""
 "au format UTM."
 
 msgid "Choose a filter or click here"
-msgstr "Choisir un filtre ou cliquer ici"
+msgstr "Aucun point proche : utilisez Rechercher"
 
 msgid "Select Waypoint"
 msgstr "Choisir un point"
@@ -3568,7 +3566,7 @@ msgid "Name of the pilot in command, recorded in the IGC flight log."
 msgstr "Nom du commandant de bord enregistré dans le journal de vol IGC."
 
 msgid "CoPilot name"
-msgstr "Nom du Copilote"
+msgstr "Nom du copilote"
 
 msgid "The co-pilot name recorded in the IGC flight log."
 msgstr "Nom du copilote enregistré dans le journal de vol IGC."
@@ -4907,7 +4905,7 @@ msgid "Clear all points?"
 msgstr "Supprimer tous les points ?"
 
 msgid "Task edit"
-msgstr "Editer le circuit"
+msgstr "Modifier le circuit"
 
 msgid "Add Turnpoint"
 msgstr "Ajouter un point"
@@ -4928,7 +4926,7 @@ msgid "Configure whether the start must be armed manually or automatically."
 msgstr "Configure si le départ doit être armé manuellement ou automatiquement."
 
 msgid "Score start exit"
-msgstr "Marquer la sortie"
+msgstr "Compter la sortie"
 
 msgid "Start open time"
 msgstr "Ouverture du départ"
@@ -4957,10 +4955,10 @@ msgstr ""
 "dessous de la hauteur de la ligne de départ."
 
 msgid "Task not saved"
-msgstr "Circuit non sauvegardé"
+msgstr "Circuit non enregistré"
 
 msgid "Create new task?"
-msgstr "Créer nouveau circuit ?"
+msgstr "Créer un nouveau circuit ?"
 
 msgid "Task New"
 msgstr "Nouveau circuit"
@@ -5048,7 +5046,7 @@ msgid "Enable Alternate Starts"
 msgstr "Activer départs alternatifs"
 
 msgid "Score exit"
-msgstr "Points en sortie"
+msgstr "Compter la sortie"
 
 msgid "Edit Alternates"
 msgstr "Modifier départs alternatifs"
@@ -5153,7 +5151,7 @@ msgstr ""
 "pivoter dans le sens antihoraire."
 
 msgid "ETE"
-msgstr "ETA"
+msgstr "Durée"
 
 msgid "Estimated time en-route to the next AAT target."
 msgstr "Durée estimée pour rejoindre le prochain point de l'AAT."
@@ -5503,11 +5501,11 @@ msgstr ""
 
 #, no-c-format
 msgid "Altitude GPS"
-msgstr "GPS d'altitude"
+msgstr "Altitude GPS"
 
 #, no-c-format
 msgid "Alt GPS"
-msgstr "GPS alternatif"
+msgstr "Alt. GPS"
 
 #, no-c-format
 msgid "Height AGL"
@@ -8740,7 +8738,7 @@ msgstr "Un ou plusieurs fichiers sélectionnés dépassent 250 Mo. Continuer ?"
 
 #, c-format
 msgid "'%s' already exists. Overwrite?"
-msgstr "'%s' existe déjà. Écraser ?"
+msgstr "« %s » existe déjà. Le remplacer ?"
 
 #, c-format
 msgid "Import canceled. Imported %u file(s)."
@@ -10958,7 +10956,7 @@ msgstr "Auto"
 
 #, no-c-format
 msgid "Disables map reach (terrain line and shade). Abort, alternates and landable arrival still use the Reach polar."
-msgstr "Désactive la zone d'atteinte sur la carte (ligne et ombrage du terrain). L'abort, les dégagements et l'arrivée sur terrains atterrissables utilisent toujours la polaire d'atteinte."
+msgstr "N'affiche pas la zone atteignable sur la carte. Les terrains atteignables restent calculés."
 
 #. Alternate Mode: Auto returns a MANUAL slot to the computed
 #. list. Pinning is Select as Alternate, which is always
@@ -12610,13 +12608,7 @@ msgstr ""
 "le MC du circuit, plus une ombre au-delà du sol avec la polaire de portée."
 
 msgid "The MacCready used for terrain reach, landable colours, abort and the Alternates list when Reach polar is Safety MC. Alternate InfoBoxes and waypoint Alt. diff. Safety MC always use this value. Speed-to-fly is not affected. Higher values treat fewer fields as reachable."
-msgstr ""
-"Le MacCready utilisé pour la portée sur le relief, les couleurs des atterri"
-"ssables, l'abandon et la liste des dégagements quand la polaire de portée e"
-"st le MC de sécurité. Les InfoBoxes de dégagement et l'écart d'altitude au "
-"MC de sécurité utilisent toujours cette valeur. La vitesse de finesse maxim"
-"ale n'est pas touchée. Des valeurs plus hautes traitent moins de champs com"
-"me atteignables."
+msgstr "Le MacCready utilisé pour savoir quels terrains sont atteignables, et pour leurs couleurs sur la carte. La vitesse à voler ne change pas. Plus la valeur est haute, moins de terrains sont jugés atteignables."
 
 msgid "No glide polar is configured, so no glide ratio can be shown. Select a plane first."
 msgstr ""
@@ -12905,13 +12897,13 @@ msgstr ""
 
 #, c-format
 msgid "%s ago"
-msgstr ""
+msgstr "il y a %s"
 
 msgid "At startup, download a newer copy of each file already on this device. The progress bar shows the download."
 msgstr ""
 
 msgid "Data files have been updated"
-msgstr ""
+msgstr "Fichiers mis à jour"
 
 msgid "No current contest entry."
 msgstr ""
@@ -12921,7 +12913,7 @@ msgid "Sign-in was denied."
 msgstr ""
 
 msgid "Unfinished flight detected. Restore flight settings?"
-msgstr ""
+msgstr "Vol interrompu détecté. Reprendre les réglages de ce vol ?"
 
 msgid "Sharing is not available."
 msgstr ""
@@ -12935,25 +12927,25 @@ msgid "Source"
 msgstr ""
 
 msgid "Starts"
-msgstr ""
+msgstr "Début"
 
 msgid "undefined"
-msgstr ""
+msgstr "non défini"
 
 msgid "Ends"
-msgstr ""
+msgstr "Fin"
 
 msgid "active"
-msgstr ""
+msgstr "active"
 
 msgid "inactive"
-msgstr ""
+msgstr "inactive"
 
 msgid ", dismissed"
-msgstr ""
+msgstr ", alertes coupées"
 
 msgid ", enabled"
-msgstr ""
+msgstr ", alertes actives"
 
 #, c-format
 msgid "Do you want to upload this flight to %s?"
@@ -14078,7 +14070,7 @@ msgstr "Rappeler dans %s"
 
 #: src/Monitor/AirspaceWarningMonitor.cpp
 msgid "No more alerts today"
-msgstr "Couper pour aujourd'hui"
+msgstr "Couper aujourd'hui"
 
 #: src/Formatter/AirspaceFormatter.cpp
 msgid "Restricted"
@@ -14645,3 +14637,162 @@ msgstr "Tous fichiers"
 #: XCSoar Lite
 msgid "Current task"
 msgstr "Circuit actuel"
+
+#: XCSoar Lite
+msgid "Distance to the best alternate landing location."
+msgstr "Distance du meilleur terrain de dégagement."
+
+#: XCSoar Lite
+msgid "Distance to the second-best alternate landing location."
+msgstr "Distance du deuxième meilleur terrain de dégagement."
+
+#: XCSoar Lite
+msgid "Some files could not be downloaded. Please check your internet connection."
+msgstr "Certains fichiers n'ont pas pu être téléchargés. Vérifiez votre connexion internet."
+
+#: XCSoar Lite
+msgid "No points. Choose your region in Settings, Files."
+msgstr "Aucun point : voir Paramètres, Fichiers."
+
+#: XCSoar Lite
+msgid "The ballast dump time is not known. Set it in \"Registration and masses\"."
+msgstr "La durée de vidange du ballast n'est pas connue. Réglez-la dans « Immatriculation et masses »."
+
+#: XCSoar Lite
+msgid "Reduced functionality"
+msgstr "Fonctions réduites"
+
+#: XCSoar Lite
+msgid "Fatal problem"
+msgstr "Panne grave"
+
+#: XCSoar Lite
+msgid "Firmware expired"
+msgstr "Logiciel FLARM périmé"
+
+#: XCSoar Lite
+msgid "Firmware update error"
+msgstr "Erreur de mise à jour du logiciel"
+
+#: XCSoar Lite
+msgid "Voltage Low"
+msgstr "Tension faible"
+
+#: XCSoar Lite
+msgid "UI error"
+msgstr "Erreur d'affichage"
+
+#: XCSoar Lite
+msgid "Audio error"
+msgstr "Erreur audio"
+
+#: XCSoar Lite
+msgid "ADC error"
+msgstr "Erreur ADC"
+
+#: XCSoar Lite
+msgid "SDCARD error"
+msgstr "Erreur de carte SD"
+
+#: XCSoar Lite
+msgid "LED error"
+msgstr "Erreur LED"
+
+#: XCSoar Lite
+msgid "EEPROM error"
+msgstr "Erreur EEPROM"
+
+#: XCSoar Lite
+msgid "GPIO error"
+msgstr "Erreur GPIO"
+
+#: XCSoar Lite
+msgid "General hardware error"
+msgstr "Panne matérielle"
+
+#: XCSoar Lite
+msgid "Transponder receiver Mode-C/S/ADS-B unserviceable"
+msgstr "Récepteur transpondeur/ADS-B hors service"
+
+#: XCSoar Lite
+msgid "GPS communication"
+msgstr "Communication GPS"
+
+#: XCSoar Lite
+msgid "Configuration of GPS module"
+msgstr "Configuration du GPS"
+
+#: XCSoar Lite
+msgid "GPS antenna"
+msgstr "Antenne GPS"
+
+#: XCSoar Lite
+msgid "RF communication"
+msgstr "Liaison radio"
+
+#: XCSoar Lite
+msgid "Another FLARM device with the same radio ID is being received"
+msgstr "Un autre FLARM émet avec le même identifiant"
+
+#: XCSoar Lite
+msgid "Wrong ICAO 24-bit address or radio ID"
+msgstr "Adresse OACI ou identifiant radio incorrect"
+
+#: XCSoar Lite
+msgid "Communication"
+msgstr "Communication"
+
+#: XCSoar Lite
+msgid "Flash memory"
+msgstr "Mémoire flash"
+
+#: XCSoar Lite
+msgid "Pressure sensor"
+msgstr "Capteur de pression"
+
+#: XCSoar Lite
+msgid "Obstacle database expired"
+msgstr "Base d'obstacles périmée"
+
+#: XCSoar Lite
+msgid "Flight recorder"
+msgstr "Enregistreur de vol"
+
+#: XCSoar Lite
+msgid "Engine-noise recording not possible"
+msgstr "Enregistrement du bruit moteur impossible"
+
+#: XCSoar Lite
+msgid "Invalid obstacle database license"
+msgstr "Licence de la base d'obstacles invalide"
+
+#: XCSoar Lite
+msgid "Generic error"
+msgstr "Erreur"
+
+#: XCSoar Lite
+msgid "Device is operated outside the designated region. The device does not work."
+msgstr "Appareil utilisé hors de sa région : il ne fonctionne pas."
+
+#: XCSoar Lite
+msgid "Range analyzer"
+msgstr "Analyse de portée"
+
+#: XCSoar Lite
+msgctxt "Setting"
+msgid "Required glide ratio"
+msgstr "Finesse"
+
+#: XCSoar Lite
+msgctxt "Waypoint name"
+msgid "Take-off"
+msgstr "Décollage"
+
+#: XCSoar Lite
+msgid "Please enter a name."
+msgstr "Veuillez saisir un nom."
+
+#: XCSoar Lite
+msgctxt "Keyboard"
+msgid "Space"
+msgstr "Espace"

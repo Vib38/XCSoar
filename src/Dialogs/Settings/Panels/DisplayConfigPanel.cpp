@@ -279,7 +279,13 @@ DisplayConfigPanel::Prepare(ContainerWindow &parent,
   wp_dpi->RefreshDisplay();
   SetExpertRow(CustomDPI);
 
-  if (Display::RotateSupported())
+#if defined(_WIN32) || defined(USE_X11)
+  /* the shape of the window decides */
+  constexpr bool can_rotate = false;
+#else
+  const bool can_rotate = Display::RotateSupported();
+#endif
+  if (can_rotate)
     AddEnum(_("Display orientation"),
             _("Rotate the display on devices that support it."),
             display_orientation_list,
@@ -422,9 +428,9 @@ DisplayConfigPanel::Save(bool &_changed) noexcept
                               ui_settings.display.cursor_size);
   CommonInterface::main_window->SetCursorSize(ui_settings.display.cursor_size);
 
-  changed |= SaveValue(CursorInverted, ProfileKeys::CursorInverted,
+  changed |= SaveValue(CursorInverted, ProfileKeys::CursorColorsInverted,
                        ui_settings.display.invert_cursor_colors);
-  CommonInterface::main_window->SetCursorInverted(
+  CommonInterface::main_window->SetCursorColorsInverted(
     ui_settings.display.invert_cursor_colors);
 #endif
 

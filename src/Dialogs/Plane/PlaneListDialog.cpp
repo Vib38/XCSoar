@@ -49,6 +49,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <utility>
 
 class PlaneListWidget final
   : public ListWidget {
@@ -859,9 +860,10 @@ ShowMyGlider() noexcept
                         new VScrollWidget(std::move(page), look));
     dialog.AddButton(_("Close"), mrOK);
 
-    my_glider_form = &dialog;
+    /* the page can be opened again on top of itself by a link */
+    WndForm *const previous = std::exchange(my_glider_form, &dialog);
     result = dialog.ShowModal();
-    my_glider_form = nullptr;
+    my_glider_form = previous;
   } while (result == mrPlaneChanged);
 }
 

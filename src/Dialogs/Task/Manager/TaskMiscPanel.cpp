@@ -23,6 +23,8 @@ TaskMiscPanel::ReClick() noexcept
 {
   if (GetCurrentIndex() > 0) {
     SetCurrent(PAGE_ACTIONS);
+    /* also if the map was enlarged */
+    dialog.RestoreTaskView();
     dialog.SetMapVisible(false);
   } else
     PagerWidget::ReClick();

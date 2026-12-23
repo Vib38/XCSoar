@@ -612,6 +612,9 @@ class NativeView extends SurfaceView
     /* load the Bitmap from the resource */
     BitmapFactory.Options opts = new BitmapFactory.Options();
     opts.inScaled = false;
+    /* the shaders apply the alpha channel; applying it here, too,
+       would give pale icons a dark rim */
+    opts.inPremultiplied = false;
 
     try {
       return BitmapFactory.decodeResource(resources, resourceId, opts);

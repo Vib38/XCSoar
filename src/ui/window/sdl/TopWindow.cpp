@@ -8,6 +8,8 @@
 #include "lib/fmt/RuntimeError.hxx"
 #include "util/UTF8.hpp"
 
+#include <algorithm>
+
 #include <SDL_hints.h>
 #include <SDL_video.h>
 #include <SDL_events.h>
@@ -204,6 +206,36 @@ TopWindow::CreateNative(const char *_text, PixelSize new_size,
     SDL_SetWindowMinimumSize(window, (int)min_size.width,
                              (int)min_size.height);
   }
+
+#ifdef _WIN32
+  /* SDL centres the window on the whole screen; a tall one would hide
+     its lower edge behind the task bar */
+  if (!full_screen) {
+    const int display = std::max(SDL_GetWindowDisplayIndex(window), 0);
+    SDL_Rect usable;
+    int top = 0, left = 0, bottom = 0, right = 0;
+    if (SDL_GetDisplayUsableBounds(display, &usable) == 0) {
+      SDL_GetWindowBordersSize(window, &top, &left, &bottom, &right);
+
+      int width, height;
+      SDL_GetWindowSize(window, &width, &height);
+      const int max_width = usable.w - left - right;
+      const int max_height = usable.h - top - bottom;
+      if (max_width > 0 && max_height > 0 &&
+          (width > max_width || height > max_height)) {
+        width = std::min(width, max_width);
+        height = std::min(height, max_height);
+        SDL_SetWindowSize(window, width, height);
+      }
+
+      SDL_SetWindowPosition(window,
+                            usable.x + left +
+                            std::max(max_width - width, 0) / 2,
+                            usable.y + top +
+                            std::max(max_height - height, 0) / 2);
+    }
+  }
+#endif
 
 #if defined(__MACOSX__) && __MACOSX__
   SDL_SysWMinfo *wm_info =

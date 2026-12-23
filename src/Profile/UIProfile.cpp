@@ -159,6 +159,12 @@ static constexpr std::string_view fixed_look_keys[] = {
   ProfileKeys::AppUseSWLandablesRendering,
   ProfileKeys::AppLandableRenderingScale,
   ProfileKeys::AppScaleRunwayLength,
+  ProfileKeys::EnableVarioBar,
+  ProfileKeys::FinalGlideBarDisplayMode,
+  ProfileKeys::EnableFinalGlideBarMC0,
+  ProfileKeys::UseFinalGlideDisplayMode,
+  ProfileKeys::Show95PercentRuleHelpers,
+  ProfileKeys::DetourCostMarker,
 };
 
 [[gnu::pure]]

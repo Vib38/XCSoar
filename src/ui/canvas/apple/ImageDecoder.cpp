@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The XCSoar Project
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 
@@ -67,6 +68,17 @@ CGImageToUncompressedImage(CGImageRef image) noexcept
   AtScopeExit(bitmap) { CFRelease(bitmap); };
 
   CGContextDrawImage(bitmap, CGRectMake(0, 0, width, height), image);
+
+  if (format == UncompressedImage::Format::RGBA) {
+    /* the renderer expects straight alpha; with premultiplied colours,
+       pale icons get a dark rim */
+    uint8_t *p = uncompressed.get();
+    for (std::size_t i = 0, n = std::size_t(width) * height; i < n;
+         ++i, p += 4)
+      if (const unsigned a = p[3]; a != 0 && a != 0xff)
+        for (unsigned c = 0; c < 3; ++c)
+          p[c] = uint8_t(std::min((p[c] * 255u + a / 2) / a, 255u));
+  }
 
   return UncompressedImage(format, row_size, width, height,
                            std::move(uncompressed));

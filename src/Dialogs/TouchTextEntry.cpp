@@ -49,9 +49,13 @@ ComputeTextEntryLayout(const PixelRect &rc, bool with_keyboard, bool with_paste,
     paste_width;
   const int editor_height = Layout::Scale(22);
   const int editor_bottom = padding + editor_height;
-  const int button_height = Layout::Scale(40);
   constexpr unsigned keyboard_rows = 5u;
   const int keyboard_top = editor_bottom + padding;
+  /* all rows must fit on a phone held horizontally */
+  const int button_height = with_keyboard
+    ? std::clamp((client_height - keyboard_top) / int(keyboard_rows),
+                 1, Layout::Scale(40))
+    : Layout::Scale(40);
   const int keyboard_height = with_keyboard
     ? int(keyboard_rows) * button_height
     : 0;

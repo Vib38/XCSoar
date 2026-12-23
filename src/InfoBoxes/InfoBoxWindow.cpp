@@ -156,7 +156,11 @@ InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
   text_rect.right -= padding;
   /* "2,4 m/s" in French, like the value */
   auto comment = data.comment;
-  UseLanguageDecimalSeparator(comment.buffer());
+  if (const char c = comment[0u];
+      (c >= '0' && c <= '9') || c == '+' || c == '-')
+    /* a number; but the names of fields and airspaces remain as they
+       are ("CTR ISTRES 1.1") */
+    UseLanguageDecimalSeparator(comment.buffer());
 
   const int width = canvas.CalcTextWidth(comment);
   const int x = std::max(text_rect.left,

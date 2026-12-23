@@ -20,6 +20,8 @@
 #include <cassert>
 #include <cstring>
 
+#include <string>
+
 /**
  * @return True if FAI shape
  */
@@ -79,6 +81,14 @@ OrderedTaskSummary(const OrderedTask *task, char *text, bool linebreaks)
   if (FAIShape || task->GetFactoryType() == TaskFactoryType::FAI_GENERAL)
     validation_errors = task->GetFactory().ValidateFAIOZs();
 
+  /* one error per line, but this is one line of text */
+  std::string errors = getTaskValidationErrors(validation_errors);
+  while (!errors.empty() && errors.back() == '\n')
+    errors.pop_back();
+  if (!linebreaks)
+    for (std::size_t i; (i = errors.find('\n')) != errors.npos;)
+      errors.replace(i, 1, ", ");
+
   char linebreak[3];
   if (linebreaks) {
     linebreak[0] = '\n';
@@ -97,7 +107,7 @@ OrderedTaskSummary(const OrderedTask *task, char *text, bool linebreaks)
       StringFormatUnsafe(text, "%s%s%s%s%.0f %s%s%s %.0f %s%s%s %.0f %s (%s)",
                          summary_shape,
                          validation_errors.IsEmpty() ? "" : " / ",
-                         validation_errors.IsEmpty() ? "" : getTaskValidationErrors(validation_errors),
+                         validation_errors.IsEmpty() ? "" : errors.c_str(),
                          linebreak,
                          (double)Units::ToUserDistance(stats.distance_nominal),
                          Units::GetDistanceName(),
@@ -114,7 +124,7 @@ OrderedTaskSummary(const OrderedTask *task, char *text, bool linebreaks)
       StringFormatUnsafe(text, "%s%s%s%s%s %.0f %s (%s)",
                          summary_shape,
                          validation_errors.IsEmpty() ? "" : " / ",
-                         validation_errors.IsEmpty() ? "" : getTaskValidationErrors(validation_errors),
+                         validation_errors.IsEmpty() ? "" : errors.c_str(),
                          linebreak,
                          _("dist."),
                          (double)Units::ToUserDistance(stats.distance_nominal),

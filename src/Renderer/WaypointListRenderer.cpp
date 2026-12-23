@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "WaypointListRenderer.hpp"
+#include "Waypoint/DisplayName.hpp"
 #include "Interface.hpp"
 #include "TwoTextRowsRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
@@ -81,12 +82,12 @@ Draw(Canvas &canvas, PixelRect rc,
 
   // Draw waypoint name
   if (!waypoint.shortname.empty()) {
-    const auto waypoint_title = waypoint.name +
+    const auto waypoint_title = std::string{GetWaypointDisplayName(waypoint)} +
       " (" + waypoint.shortname + ")";
     row_renderer.DrawFirstRow(canvas, rc, waypoint_title.c_str());
   }
   else {
-    row_renderer.DrawFirstRow(canvas, rc, waypoint.name.c_str());
+    row_renderer.DrawFirstRow(canvas, rc, GetWaypointDisplayName(waypoint));
   }
 }
 
@@ -162,11 +163,11 @@ WaypointListRenderer::Draw(Canvas &canvas, PixelRect rc,
 
   // Draw waypoint name
   if (!waypoint.shortname.empty()) {
-    const auto waypoint_title = waypoint.name +
+    const auto waypoint_title = std::string{GetWaypointDisplayName(waypoint)} +
       _(" (") + waypoint.shortname + ")";
     row_renderer.DrawFirstRow(canvas, rc, waypoint_title.c_str());
   }
   else {
-    row_renderer.DrawFirstRow(canvas, rc, waypoint.name.c_str());
+    row_renderer.DrawFirstRow(canvas, rc, GetWaypointDisplayName(waypoint));
   }
 }

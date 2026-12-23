@@ -197,6 +197,13 @@ void
 FlightSetupPanel::SetBallastTimer(bool active)
 {
   if (active && CommonInterface::GetComputerSettings().plane.dump_time == 0) {
+    if (embedded) {
+      /* the page with that setting is one button further up */
+      ShowMessageBox(_("The ballast dump time is not known. Set it in \"Registration and masses\"."),
+                     _("My glider"), MB_OK | MB_ICONEXCLAMATION);
+      return;
+    }
+
     if (ShowMessageBox(_("Ballast dump time is 0 in plane profile.\n"
                          "Open Plane configuration now?"),
                        _("Flight Setup"),
@@ -285,6 +292,7 @@ FlightSetupPanel::OnTimer()
       LoadValue(Crew, crew, UnitGroup::MASS);
   }
 
+  SetButtons();
   SetBallast();
 
   if (!GetControl(Bugs).HasFocus()) {

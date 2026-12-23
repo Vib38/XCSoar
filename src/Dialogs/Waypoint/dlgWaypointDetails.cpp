@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "WaypointDialogs.hpp"
+#include "Waypoint/DisplayName.hpp"
 #include "WaypointInfoWidget.hpp"
 #include "WaypointCommandsWidget.hpp"
 #include "Simulator.hpp"
@@ -943,7 +944,7 @@ WaypointDetailsWidget::InitCaption() noexcept
 {
   source_path = GetSourcePath();
 
-  base_caption.Format("%s: %s", _("Waypoint"), waypoint->name.c_str());
+  base_caption.Format("%s: %s", _("Waypoint"), GetWaypointDisplayName(*waypoint));
 
   if (source_path != nullptr) {
     const auto filename = source_path.GetBase();

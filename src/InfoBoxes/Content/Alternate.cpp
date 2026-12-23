@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "InfoBoxes/Content/Alternate.hpp"
+#include "Waypoint/DisplayName.hpp"
 #include "InfoBoxes/InfoBoxManager.hpp"
 #include "InfoBoxes/Data.hpp"
 #include "Interface.hpp"
@@ -118,7 +119,7 @@ GetAlternateInfoBoxValueColor(const ResolvedAlternateInfo& alternate) noexcept
 const char *
 GetShortFieldName(const Waypoint &waypoint) noexcept
 {
-  const char *name = waypoint.name.c_str();
+  const char *name = GetWaypointDisplayName(waypoint);
 
   {
     const char *const start = *name == '#' ? name + 1 : name;

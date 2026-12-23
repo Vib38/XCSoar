@@ -34,7 +34,8 @@ UISettings::SetDefaults() noexcept
 #else
   show_zoom_button = false;
 #endif
-  show_menu_button = HasTouchScreen();
+  /* XCSoar Lite: the way to everything else */
+  show_menu_button = true;
   maccready_stf_ias = false;
 
 #ifdef KOBO

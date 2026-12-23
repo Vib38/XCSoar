@@ -373,6 +373,13 @@ ShowRegionDialog(bool &later)
     if (dialog.ShowModal() != mrOK)
       continue;
 
+    if (dialog.GetWidget().GetSelection().empty()) {
+      /* the pilot wants no files: do not ask again at each start */
+      later = true;
+      return result;
+    }
+
+    bool failed = false;
     for (const auto *file : dialog.GetWidget().GetSelection()) {
       AllocatedPath path = nullptr;
 
@@ -382,7 +389,10 @@ ShowRegionDialog(bool &later)
           /* cancelled: keep what is complete */
           break;
       } catch (...) {
-        ShowError(std::current_exception(), file->GetName());
+        /* one message for all of them, below; the technical reason
+           is in the log file */
+        LogError(std::current_exception(), file->GetName());
+        failed = true;
         continue;
       }
 
@@ -400,6 +410,10 @@ ShowRegionDialog(bool &later)
         break;
       }
     }
+
+    if (failed)
+      ShowMessageBox(_("Some files could not be downloaded. Please check your internet connection."),
+                     _("Your region"), MB_OK | MB_ICONEXCLAMATION);
 
     return result;
   }

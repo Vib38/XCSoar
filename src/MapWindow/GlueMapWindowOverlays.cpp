@@ -21,6 +21,7 @@
 #include "Look/GestureLook.hpp"
 #include "Renderer/GestureRenderer.hpp"
 #include "Input/InputEvents.hpp"
+#include "Menu/ShowButton.hpp"
 #include "Renderer/MapScaleRenderer.hpp"
 #include "Look/Colors.hpp"
 #include "Asset.hpp"
@@ -150,7 +151,9 @@ GlueMapWindow::DrawGesture(Canvas &canvas) const noexcept
   mode.align = TextInBoxMode::Alignment::CENTER;
   mode.move_in_view = true;
 
-  TextInBox(canvas, label, {rc.GetCenter().x, rc.top + Layout::Scale(12)},
+  TextInBox(canvas, label, {rc.GetCenter().x,
+             /* below the heading tape */
+             rc.top + int(CompassRenderer::GetSlotHeight())},
             mode, rc);
 }
 
@@ -510,12 +513,18 @@ GlueMapWindow::DrawFinalGlide(Canvas &canvas,
       return;
   }
 
-  final_glide_bar_renderer.Draw(canvas, area, Calculated(),
+  /* "Menu", "-" and "+" are stacked there; the compass is above */
+  const unsigned button_height = bottom_right_margin.height;
+  const int n_buttons = HasRoomForZoomButtons(GetHudRect().GetHeight(),
+                                              button_height) ? 3 : 1;
+  const int bottom_limit = area.bottom - n_buttons * int(button_height);
+  PixelRect bar_area = area;
+  bar_area.top += int(CompassRenderer::GetSlotHeight());
+
+  final_glide_bar_renderer.Draw(canvas, bar_area, Calculated(),
                                 glide_settings,
                                 GetMapSettings().final_glide_bar_mc0_enabled,
-                                /* "Menu", "-" and "+" are stacked there */
-                                area.bottom -
-                                3 * int(bottom_right_margin.height));
+                                bottom_limit);
 #endif
 }
 

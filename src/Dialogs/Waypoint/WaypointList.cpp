@@ -692,7 +692,9 @@ WaypointListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
     // when there is no action row.
     assert(i == 0);
 
-    const auto *text = dialog_state.IsDefined() || way_points.IsEmpty()
+    const auto *text = way_points.IsEmpty()
+      ? _("No points. Choose your region in Settings, Files.")
+      : dialog_state.IsDefined()
       ? _("No Match!")
       : _("Choose a filter or click here");
     row_renderer.DrawFirstRow(canvas, rc, text);

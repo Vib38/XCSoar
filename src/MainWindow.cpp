@@ -186,7 +186,9 @@ GetBottomWidgetRect(const PixelRect &rc, const Widget *bottom_widget) noexcept
   const unsigned requested_height = bottom_widget->GetMinimumSize().height;
   unsigned height;
   if (requested_height > 0) {
-    const unsigned max_height = rc.GetHeight() / 2;
+    /* a widget that knows its size must not be cut off; the airspace
+       alert needs more than half of a low screen */
+    const unsigned max_height = rc.GetHeight() * 2 / 3;
     height = std::min(max_height, requested_height);
   } else {
     const unsigned recommended_height = rc.GetHeight() / 3;
@@ -564,17 +566,23 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
     if (visible)
       show_recentre_button->Move(GetShowRecentreButtonRect(button_rc));
   }
+
+  /* on a very low map, e.g. above an airspace alert, the zoom buttons
+     give way to the compass */
+  const bool zoom_buttons_active = overlay_buttons_active &&
+    HasRoomForZoomButtons(button_rc.GetHeight(),
+                          GetShowMenuButtonRect(button_rc).GetHeight());
   if (show_zoom_out_button != nullptr) {
-    show_zoom_out_button->SetVisible(overlay_buttons_active);
-    show_zoom_out_button->SetEnabled(overlay_buttons_active);
-    if (overlay_buttons_active)
+    show_zoom_out_button->SetVisible(zoom_buttons_active);
+    show_zoom_out_button->SetEnabled(zoom_buttons_active);
+    if (zoom_buttons_active)
       show_zoom_out_button->Move(GetShowZoomButtonRect(button_rc,
                                                        ShowZoomButton::Sign::ZOOM_OUT));
   }
   if (show_zoom_in_button != nullptr) {
-    show_zoom_in_button->SetVisible(overlay_buttons_active);
-    show_zoom_in_button->SetEnabled(overlay_buttons_active);
-    if (overlay_buttons_active)
+    show_zoom_in_button->SetVisible(zoom_buttons_active);
+    show_zoom_in_button->SetEnabled(zoom_buttons_active);
+    if (zoom_buttons_active)
       show_zoom_in_button->Move(GetShowZoomButtonRect(button_rc,
                                                       ShowZoomButton::Sign::ZOOM_IN));
   }
@@ -1374,14 +1382,17 @@ MainWindow::OnResize(PixelSize new_size) noexcept
                      CommonInterface::GetUISettings().custom_dpi,
                      CommonInterface::GetUISettings().viewing_distance);
 
+  /* fonts and symbols grow and shrink with the window; an open dialog
+     needs the new fonts before it calculates its layout */
+  const bool new_fonts = Layout::font_scale != old_font_scale &&
+    look != nullptr && map != nullptr;
+  if (new_fonts)
+    Initialise();
+
   SingleWindow::OnResize(new_size);
 
-  if (Layout::font_scale != old_font_scale && look != nullptr &&
-      map != nullptr) {
-    /* fonts and symbols grow and shrink with the window */
-    Initialise();
+  if (new_fonts)
     ReinitialiseLook();
-  }
 
   ReinitialiseLayout();
 

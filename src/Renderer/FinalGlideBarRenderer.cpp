@@ -76,6 +76,10 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   /* the bar and its value must stay above the zoom buttons */
   const int value_height = int(look.font->GetHeight()) + 2 * Layout::Scale(2);
   const int available = (bottom_limit - rc.top) / 2 - value_height;
+  if (available < Layout::Scale(10))
+    /* no room for a bar that says something */
+    return;
+
   const int max_length = std::clamp(available, 1,
                                     std::max(int(rc.GetHeight() * 23 / 100), 1));
   const int y0 = std::min((rc.top + rc.bottom) / 2,

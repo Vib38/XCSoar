@@ -52,8 +52,13 @@ private:
     GetShapeEditor().SetPolarShape(shape);
   }
 
+  const char *GetPolarDisplayName() const noexcept {
+    return plane.polar_name.equals("Custom")
+      ? _("Custom polar") : plane.polar_name.c_str();
+  }
+
   void UpdatePolarLabel() noexcept {
-    SetText(NAME, plane.polar_name);
+    SetText(NAME, GetPolarDisplayName());
   }
 
   void UpdateInvalidLabel() noexcept;
@@ -102,7 +107,7 @@ void
 PlanePolarWidget::Prepare([[maybe_unused]] ContainerWindow &parent,
                           [[maybe_unused]] const PixelRect &rc) noexcept
 {
-  AddReadOnly(_("Name"), nullptr, plane.polar_name);
+  AddReadOnly(_("Name"), nullptr, GetPolarDisplayName());
 
   Add(std::make_unique<TextWidget>());
   SetRowVisible(INVALID, false);
@@ -223,7 +228,9 @@ bool
 dlgPlanePolarShowModal(Plane &_plane) noexcept
 {
   StaticString<128> caption;
-  caption.Format("%s: %s", _("Plane Polar"), _plane.registration.c_str());
+  caption = _("Plane Polar");
+  if (!_plane.registration.empty())
+    caption.AppendFormat(": %s", _plane.registration.c_str());
 
   const DialogLook &look = UIGlobals::GetDialogLook();
   TWidgetDialog<PlanePolarWidget>

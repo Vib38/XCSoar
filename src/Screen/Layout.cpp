@@ -9,6 +9,10 @@
 
 #include <algorithm>
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+
 namespace Layout {
 
 bool landscape = false;
@@ -144,7 +148,9 @@ Initialise(PixelSize new_size, UnsignedPoint2D dpi,
         UseCloseView(new_size, dpi, viewing_distance));
 }
 
-#if defined(_WIN32) || (defined(USE_X11) && !defined(KOBO))
+#if defined(_WIN32) || defined(USE_WAYLAND) || \
+  (defined(USE_X11) && !defined(KOBO)) || \
+  (defined(__APPLE__) && !TARGET_OS_IPHONE)
 /* a window on a desktop computer */
 #define LITE_WINDOW_IS_PHONE
 

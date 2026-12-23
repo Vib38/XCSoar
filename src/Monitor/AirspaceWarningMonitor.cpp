@@ -110,7 +110,7 @@ private:
   [[gnu::pure]]
   unsigned GetColumns(unsigned width) const noexcept {
     const unsigned n = buttons.size();
-    return width >= n * Layout::Scale(130u) ? n : 2;
+    return width >= n * Layout::Scale(115u) ? n : 2;
   }
 
   [[gnu::pure]]

@@ -10,6 +10,7 @@
 #include "SoaringScoringTasksPanel.hpp"
 #include "TaskClosePanel.hpp"
 #include "../TaskDialogs.hpp"
+#include "../dlgTaskHelpers.hpp"
 #include "UIGlobals.hpp"
 #include "Look/MapLook.hpp"
 #include "Look/DialogLook.hpp"
@@ -34,8 +35,6 @@
 #include "BackendComponents.hpp"
 #include "DataComponents.hpp"
 #include "net/http/Features.hpp"
-
-#include <string_view>
 
 #ifdef HAVE_HTTP
 #include "net/client/SoaringScoring/Account.hpp"
@@ -205,11 +204,8 @@ TaskManagerDialog::UpdateCaption()
     title = _("Task Manager");
   else {
     /* the tabs below tell where we are; the name must fit */
-    std::string_view name{task->GetName().c_str()};
-    if (name.ends_with(".tsk"))
-      name.remove_suffix(4);
-
-    title.Format("%s: %.*s", _("Task"), int(name.size()), name.data());
+    title.Format("%s: %s", _("Task"),
+                 GetTaskDisplayName(task->GetName().c_str()).c_str());
   }
 
   dialog.SetCaption(title);
@@ -305,6 +301,7 @@ TaskManagerDialog::Revert()
   auto &renderer = (TaskMapButtonRenderer &)task_view.GetRenderer();
   renderer.SetTask(task.get());
   modified = false;
+  UpdateCaption();
 }
 
 void

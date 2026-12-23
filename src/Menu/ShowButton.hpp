@@ -73,3 +73,14 @@ protected:
   bool OnClicked() noexcept override;
 };
 #endif
+
+/**
+ * Is there room for the zoom buttons between the compass and the
+ * "Menu" button?
+ *
+ * @param map_height the height of the map area
+ * @param button_height the height of one button
+ */
+[[gnu::pure]]
+bool
+HasRoomForZoomButtons(unsigned map_height, unsigned button_height) noexcept;

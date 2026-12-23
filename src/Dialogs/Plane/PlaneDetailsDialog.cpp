@@ -90,7 +90,10 @@ PlaneEditWidget::UpdateCaption() noexcept
     return;
 
   StaticString<128> tmp;
-  tmp.Format("%s: %s", _("Plane Details"), GetValueString(REGISTRATION));
+  tmp = _("Plane Details");
+  if (const char *registration = GetValueString(REGISTRATION);
+      registration != nullptr && *registration != '\0')
+    tmp.AppendFormat(": %s", registration);
   dialog->SetCaption(tmp);
 }
 
@@ -100,7 +103,9 @@ PlaneEditWidget::UpdatePolarButton() noexcept
   const char *caption = _("Polar");
   StaticString<64> buffer;
   if (!plane.polar_name.empty()) {
-    buffer.Format("%s: %s", caption, plane.polar_name.c_str());
+    buffer.Format("%s: %s", caption,
+                  plane.polar_name.equals("Custom")
+                  ? _("Custom polar") : plane.polar_name.c_str());
     caption = buffer;
   }
 
@@ -188,7 +193,9 @@ PlaneEditWidget::Prepare([[maybe_unused]] ContainerWindow &parent, [[maybe_unuse
   SetExpertRow(MAX_SPEED);
   if (plane.max_ballast <= 0) {
     SetExpertRow(MAX_BALLAST);
-    SetExpertRow(DUMP_TIME);
+    if (plane.dump_time > 0)
+      /* without a value, the ballast cannot be dumped */
+      SetExpertRow(DUMP_TIME);
   }
 
   if (!CommonInterface::GetComputerSettings().weglide.enabled) {
