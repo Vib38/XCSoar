@@ -191,6 +191,16 @@ Display::SetForcedDPI([[maybe_unused]] unsigned x_dpi, [[maybe_unused]] unsigned
 #endif
 }
 
+bool
+Display::IsForcedDPI() noexcept
+{
+#ifndef ANDROID
+  return forced_dpi.x > 0 && forced_dpi.y > 0;
+#else
+  return false;
+#endif
+}
+
 #ifdef HAVE_DPI_DETECTION
 
 void

@@ -144,11 +144,39 @@ Initialise(PixelSize new_size, UnsignedPoint2D dpi,
         UseCloseView(new_size, dpi, viewing_distance));
 }
 
+#if defined(_WIN32) || (defined(USE_X11) && !defined(KOBO))
+/* a window on a desktop computer */
+#define LITE_WINDOW_IS_PHONE
+
+/**
+ * XCSoar Lite: a window on a computer shows what a phone would show,
+ * only larger or smaller.  With the density of the monitor, the same
+ * window would look different on each computer.
+ *
+ * The reference is a phone of 1080 x 2340 pixels with 420 dpi.
+ */
+[[gnu::const]]
+static unsigned
+GetPhoneDPI(PixelSize size) noexcept
+{
+  return std::max(std::min(size.width, size.height) * 420u / 1080u, 48u);
+}
+#endif
+
 void
 Initialise(const UI::Display &display, PixelSize new_size,
            unsigned ui_scale, unsigned custom_dpi,
            ViewingDistance viewing_distance) noexcept
 {
+#ifdef LITE_WINDOW_IS_PHONE
+  if (custom_dpi == 0 && !Display::IsForcedDPI() &&
+      new_size.width > 0 && new_size.height > 0) {
+    const unsigned dpi = GetPhoneDPI(new_size);
+    Apply(new_size, {dpi, dpi}, ui_scale, HasTouchScreen(), true);
+    return;
+  }
+#endif
+
   const auto dpi = Display::GetDPI(display, custom_dpi);
   const auto size = GetDisplaySize(display, new_size);
   Apply(new_size, dpi, ui_scale, HasTouchScreen(),

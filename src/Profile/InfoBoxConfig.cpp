@@ -15,28 +15,10 @@
 
 using namespace InfoBoxFactory;
 
-static void
-GetV60InfoBoxManagerConfig(const ProfileMap &map, InfoBoxSettings &settings)
-{
-  char profileKey[16];
-
-  assert(settings.MAX_PANELS >= 4);
-  strcpy(profileKey, "Info");
-
-  for (unsigned i = 0; i < InfoBoxSettings::Panel::MAX_CONTENTS; ++i) {
-    const int n = StringFormat(profileKey + 4, sizeof(profileKey) - 4, "%u", i);
-    if (n < 0 || static_cast<size_t>(n) >= sizeof(profileKey) - 4)
-      continue;
-
-    unsigned int temp = 0;
-    if (map.Get(profileKey, temp)) {
-      settings.panels[0].contents[i] = (Type)( temp       & 0xFF);
-      settings.panels[1].contents[i] = (Type)((temp >> 8) & 0xFF);
-      settings.panels[2].contents[i] = (Type)((temp >> 16) & 0xFF);
-      settings.panels[3].contents[i] = (Type)((temp >> 24) & 0xFF);
-    }
-  }
-}
+/* XCSoar Lite keeps its InfoBoxes under names of its own
+   ("LiteBoxPanel...", "LiteBoxGeometry"): it starts with its own ones
+   even with the profile of an existing XCSoar, and changing them does
+   not touch those of XCSoar. */
 
 /**
  * One profile value per line. An empty line is not written, and a
@@ -47,7 +29,7 @@ FormatTextKey(char *buffer, std::size_t size,
               unsigned panel, unsigned slot,
               const char *which) noexcept
 {
-  const int n = StringFormat(buffer, size, "InfoBoxPanel%u%s%u",
+  const int n = StringFormat(buffer, size, "LiteBoxPanel%u%s%u",
                              panel, which, slot);
   return n >= 0 && static_cast<std::size_t>(n) < size;
 }
@@ -168,13 +150,12 @@ Profile::Load(const ProfileMap &map, InfoBoxSettings &settings)
 
   map.GetEnum(ProfileKeys::AppInfoBoxBorder, settings.border_style);
 
-  GetV60InfoBoxManagerConfig(map, settings);
   char profileKey[32];
   for (unsigned i = 0; i < settings.MAX_PANELS; ++i) {
     InfoBoxSettings::Panel &panel = settings.panels[i];
 
     if (i >= settings.PREASSIGNED_PANELS) {
-      const int n = StringFormat(profileKey, sizeof(profileKey), "InfoBoxPanel%uName", i);
+      const int n = StringFormat(profileKey, sizeof(profileKey), "LiteBoxPanel%uName", i);
       if (n >= 0 && static_cast<size_t>(n) < sizeof(profileKey))
         map.Get(profileKey, panel.name);
 
@@ -191,7 +172,7 @@ Profile::Load(const ProfileMap &map, InfoBoxSettings &settings)
 
     {
       const int n = StringFormat(profileKey, sizeof(profileKey),
-                                 "InfoBoxPanel%uGeometry", i);
+                                 "LiteBoxPanel%uGeometry", i);
       if (n >= 0 && static_cast<size_t>(n) < sizeof(profileKey)) {
         unsigned tmp_geometry = panel.geometry;
         if (map.Get(profileKey, tmp_geometry) && tmp_geometry <= UINT8_MAX)
@@ -200,7 +181,7 @@ Profile::Load(const ProfileMap &map, InfoBoxSettings &settings)
     }
 
     for (unsigned j = 0; j < panel.MAX_CONTENTS; ++j) {
-      const int n = StringFormat(profileKey, sizeof(profileKey), "InfoBoxPanel%uBox%u", i, j);
+      const int n = StringFormat(profileKey, sizeof(profileKey), "LiteBoxPanel%uBox%u", i, j);
       if (n < 0 || static_cast<size_t>(n) >= sizeof(profileKey))
         continue;
 
@@ -224,20 +205,20 @@ Profile::Save(ProfileMap &map,
   char profileKey[32];
 
   if (index >= InfoBoxSettings::PREASSIGNED_PANELS) {
-    const int n = StringFormat(profileKey, sizeof(profileKey), "InfoBoxPanel%uName", index);
+    const int n = StringFormat(profileKey, sizeof(profileKey), "LiteBoxPanel%uName", index);
     if (n >= 0 && static_cast<size_t>(n) < sizeof(profileKey))
       map.Set(profileKey, panel.name);
   }
 
   {
     const int n = StringFormat(profileKey, sizeof(profileKey),
-                               "InfoBoxPanel%uGeometry", index);
+                               "LiteBoxPanel%uGeometry", index);
     if (n >= 0 && static_cast<size_t>(n) < sizeof(profileKey))
       map.Set(profileKey, static_cast<unsigned>(panel.geometry));
   }
 
   for (unsigned j = 0; j < panel.MAX_CONTENTS; ++j) {
-    const int n = StringFormat(profileKey, sizeof(profileKey), "InfoBoxPanel%uBox%u", index, j);
+    const int n = StringFormat(profileKey, sizeof(profileKey), "LiteBoxPanel%uBox%u", index, j);
     if (n >= 0 && static_cast<size_t>(n) < sizeof(profileKey))
       map.Set(profileKey, panel.contents[j]);
 

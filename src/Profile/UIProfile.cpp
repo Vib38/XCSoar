@@ -9,6 +9,11 @@
 #include "PageProfile.hpp"
 #include "UnitsConfig.hpp"
 #include "UISettings.hpp"
+#include "LiteDefaults.hpp"
+
+#include <algorithm>
+#include <iterator>
+#include <string_view>
 
 namespace Profile {
   static void Load(const ProfileMap &map, DisplaySettings &settings);
@@ -23,7 +28,11 @@ namespace Profile {
 void
 Profile::Load(const ProfileMap &map, DisplaySettings &settings)
 {
+#if !defined(_WIN32) && !defined(USE_X11)
+  /* the window on a computer has the shape the user gives it; the
+     orientation in the profile of a phone would turn its content */
   map.GetEnum(ProfileKeys::MapOrientation, settings.orientation);
+#endif
   map.Get(ProfileKeys::CursorSize, settings.cursor_size);
   map.Get(ProfileKeys::CursorColorsInverted, settings.invert_cursor_colors);
   map.Get(ProfileKeys::FullScreen, settings.full_screen);
@@ -108,9 +117,87 @@ Profile::Load(const ProfileMap &map, SoundSettings &settings)
   Load(map, settings.vario);
 }
 
-void
-Profile::Load(const ProfileMap &map, UISettings &settings)
+/**
+ * What XCSoar Lite looks like is not up to the profile: these settings
+ * have no switch in its menu, and a profile that comes from XCSoar
+ * would otherwise hide the buttons, change the size of the symbols or
+ * bring back pages, with no way for the pilot to undo it.
+ */
+static constexpr std::string_view fixed_look_keys[] = {
+  ProfileKeys::ShowMenuButton,
+  ProfileKeys::ShowZoomButton,
+  ProfileKeys::CustomDPI,
+  ProfileKeys::ViewingDistance,
+  ProfileKeys::AppDialogTabStyle,
+  ProfileKeys::AppStatusMessageAlignment,
+  ProfileKeys::AppInfoBoxColors,
+  ProfileKeys::AppInfoBoxBorder,
+  ProfileKeys::InfoBoxTitleScale,
+  ProfileKeys::InfoBoxAreaStretch,
+  ProfileKeys::StatusBar,
+  ProfileKeys::MapShiftBias,
+  ProfileKeys::GliderScreenPosition,
+  ProfileKeys::PagesDistinctZoom,
+  ProfileKeys::TerrainRamp,
+  ProfileKeys::SlopeShadingType,
+  ProfileKeys::TerrainContrast,
+  ProfileKeys::TerrainBrightness,
+  ProfileKeys::TerrainContours,
+  ProfileKeys::DisplayTrackBearing,
+  ProfileKeys::FadeTraffic,
+  ProfileKeys::SnailTrail,
+  ProfileKeys::TrailDrift,
+  ProfileKeys::SnailType,
+  ProfileKeys::SnailWidthScale,
+  ProfileKeys::AircraftSymbol,
+  ProfileKeys::WindArrowStyle,
+  ProfileKeys::DistanceRingsEnabled,
+  ProfileKeys::WaypointLabelSelection,
+  ProfileKeys::WaypointLabelStyle,
+  ProfileKeys::MapWaypointIconScale,
+  ProfileKeys::AppIndLandable,
+  ProfileKeys::AppUseSWLandablesRendering,
+  ProfileKeys::AppLandableRenderingScale,
+  ProfileKeys::AppScaleRunwayLength,
+};
+
+[[gnu::pure]]
+static bool
+IsFixedLook(std::string_view key) noexcept
 {
+  /* "Page0Layout" etc. */
+  if (key.size() > 5 && key.starts_with("Page") &&
+      key[4] >= '0' && key[4] <= '9')
+    return true;
+
+  return std::find(std::begin(fixed_look_keys), std::end(fixed_look_keys),
+                   key) != std::end(fixed_look_keys);
+}
+
+/**
+ * The profile, with the look of XCSoar Lite.  The profile itself
+ * remains as it is, because XCSoar may be using it, too.
+ */
+static ProfileMap
+WithLiteLook(const ProfileMap &src) noexcept
+{
+  ProfileMap map;
+  for (const auto &[key, value] : src)
+    if (!IsFixedLook(key))
+      map.Set(key, value.c_str());
+
+  for (const auto &i : lite_profile_defaults)
+    if (IsFixedLook(i.key))
+      map.Set(i.key, i.value);
+
+  return map;
+}
+
+void
+Profile::Load(const ProfileMap &profile, UISettings &settings)
+{
+  const ProfileMap map = WithLiteLook(profile);
+
   Load(map, settings.display);
 
   map.Get(ProfileKeys::MenuTimeout, settings.menu_timeout);

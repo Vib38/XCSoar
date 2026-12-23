@@ -57,7 +57,7 @@ Profile::Load(const ProfileMap &map, MapSettings &settings)
     map.GetEnum(ProfileKeys::SkyLinesTrafficMapMode,
                 settings.online_traffic_map_mode);
 
-  settings.waypoint.LoadFromProfile();
+  settings.waypoint.LoadFromProfile(map);
 
   Load(map, settings.airspace);
 

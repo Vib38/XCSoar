@@ -164,7 +164,8 @@ static inline bool
 HasTouchScreen() noexcept
 {
   return CommandLine::ApplyTouchInputOverride(
-    IsAndroid() || IsKobo() || IsIOS());
+    /* XCSoar Lite: the same controls on a computer as on a phone */
+    true);
 }
 #endif
 

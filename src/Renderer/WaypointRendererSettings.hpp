@@ -7,6 +7,8 @@
 
 #include <cstdint>
 
+class ProfileMap;
+
 struct WaypointRendererSettings {
   /** What type of text to draw next to the waypoint icon */
   enum class DisplayTextType : uint8_t {
@@ -75,5 +77,5 @@ struct WaypointRendererSettings {
     map_waypoint_icon_scale = 100;
   }
 
-  void LoadFromProfile() noexcept;
+  void LoadFromProfile(const ProfileMap &map) noexcept;
 };

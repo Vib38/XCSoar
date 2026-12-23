@@ -79,4 +79,11 @@ GetSizeForDPI(const UI::Display &display) noexcept;
 UnsignedPoint2D
 GetDPI(const UI::Display &display, unsigned custom_dpi=0) noexcept;
 
+/**
+ * Was the DPI value given on the command line?
+ */
+[[gnu::pure]]
+bool
+IsForcedDPI() noexcept;
+
 }

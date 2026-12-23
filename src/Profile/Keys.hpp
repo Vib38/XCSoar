@@ -254,7 +254,7 @@ constexpr std::string_view FontTeamCodeFont = "TeamCodeFont";
 constexpr std::string_view Show95PercentRuleHelpers = "Show95PercentRuleHelpers";
 
 constexpr std::string_view UseFinalGlideDisplayMode = "UseFinalGlideDisplayMode";
-constexpr std::string_view InfoBoxGeometry = "InfoBoxGeometry";
+constexpr std::string_view InfoBoxGeometry = "LiteBoxGeometry";
 constexpr std::string_view InfoBoxTitleScale = "InfoBoxTitleScale";
 
 constexpr std::string_view FlarmSideData = "FlarmRadarSideData";

@@ -1368,12 +1368,20 @@ MainWindow::OnMessage(HWND hWnd, UINT message,
 void
 MainWindow::OnResize(PixelSize new_size) noexcept
 {
+  const auto old_font_scale = Layout::font_scale;
   Layout::Initialise(GetDisplay(), new_size,
                      CommonInterface::GetUISettings().GetPercentScale(),
                      CommonInterface::GetUISettings().custom_dpi,
                      CommonInterface::GetUISettings().viewing_distance);
 
   SingleWindow::OnResize(new_size);
+
+  if (Layout::font_scale != old_font_scale && look != nullptr &&
+      map != nullptr) {
+    /* fonts and symbols grow and shrink with the window */
+    Initialise();
+    ReinitialiseLook();
+  }
 
   ReinitialiseLayout();
 

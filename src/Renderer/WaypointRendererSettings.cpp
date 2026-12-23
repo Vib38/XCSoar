@@ -2,15 +2,14 @@
 // Copyright The XCSoar Project
 
 #include "WaypointRendererSettings.hpp"
-#include "Profile/Profile.hpp"
+#include "Profile/Keys.hpp"
+#include "Profile/Map.hpp"
 
 void
-WaypointRendererSettings::LoadFromProfile() noexcept
+WaypointRendererSettings::LoadFromProfile(const ProfileMap &map) noexcept
 {
-  using namespace Profile;
-
   // NOTE: WaypointLabelSelection must be loaded after this code
-  GetEnum(ProfileKeys::DisplayText, display_text_type);
+  map.GetEnum(ProfileKeys::DisplayText, display_text_type);
   if (display_text_type == DisplayTextType::OBSOLETE_DONT_USE_NAMEIFINTASK) {
     // pref migration. The migrated value of DisplayTextType and
     // WaypointLabelSelection will not be written to the config file
@@ -24,13 +23,13 @@ WaypointRendererSettings::LoadFromProfile() noexcept
 
   // NOTE: DisplayTextType must be loaded before this code
   //       due to pref migration dependencies!
-  GetEnum(ProfileKeys::WaypointLabelSelection, label_selection);
-  GetEnum(ProfileKeys::WaypointArrivalHeightDisplay, arrival_height_display);
-  GetEnum(ProfileKeys::WaypointLabelStyle, landable_render_mode);
+  map.GetEnum(ProfileKeys::WaypointLabelSelection, label_selection);
+  map.GetEnum(ProfileKeys::WaypointArrivalHeightDisplay, arrival_height_display);
+  map.GetEnum(ProfileKeys::WaypointLabelStyle, landable_render_mode);
 
-  GetEnum(ProfileKeys::AppIndLandable, landable_style);
-  Get(ProfileKeys::AppUseSWLandablesRendering, vector_landable_rendering);
-  Get(ProfileKeys::AppScaleRunwayLength, scale_runway_length);
-  Get(ProfileKeys::AppLandableRenderingScale, landable_rendering_scale);
-  Get(ProfileKeys::MapWaypointIconScale, map_waypoint_icon_scale);
+  map.GetEnum(ProfileKeys::AppIndLandable, landable_style);
+  map.Get(ProfileKeys::AppUseSWLandablesRendering, vector_landable_rendering);
+  map.Get(ProfileKeys::AppScaleRunwayLength, scale_runway_length);
+  map.Get(ProfileKeys::AppLandableRenderingScale, landable_rendering_scale);
+  map.Get(ProfileKeys::MapWaypointIconScale, map_waypoint_icon_scale);
 }

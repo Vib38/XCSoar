@@ -46,8 +46,12 @@ GetButtonPosition(unsigned i, PixelRect rc)
          flatten the tiles of a large or a square window */
       height = std::clamp(width * 9 / 10, height,
                           std::max(height, screen_height / 4));
-    else
+    else {
       height = std::max(1u, screen_height / 4);
+      /* on a nearly square map, a quarter is too narrow for the
+         labels */
+      width = std::max(width, std::min(screen_width / 3, height * 5 / 4));
+    }
 
     if (i < 19) {
       rc.left = all.right - int((3 - (i - 10) % 3) * width);

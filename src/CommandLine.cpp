@@ -23,8 +23,9 @@
 #endif
 
 namespace CommandLine {
-  unsigned width = IsKobo() ? 600 : 640;
-  unsigned height = IsKobo() ? 800 : 480;
+  /* XCSoar Lite: the shape of a phone */
+  unsigned width = IsKobo() ? 600 : 400;
+  unsigned height = IsKobo() ? 800 : 867;
 
 #ifdef HAVE_CMDLINE_FULLSCREEN
   bool full_screen = false;

@@ -389,15 +389,15 @@ TestInfoBoxCustomText()
 
     Profile::Save(map, panel, 7);
 
-    ok1(map.Get("InfoBoxPanel7Title0") != nullptr &&
-        StringIsEqual(map.Get("InfoBoxPanel7Title0"), "Page"));
-    ok1(map.Get("InfoBoxPanel7Value0") != nullptr &&
-        StringIsEqual(map.Get("InfoBoxPanel7Value0"), "Cruise"));
-    ok1(map.Get("InfoBoxPanel7Comment0") != nullptr &&
-        StringIsEqual(map.Get("InfoBoxPanel7Comment0"), "one more thing"));
+    ok1(map.Get("LiteBoxPanel7Title0") != nullptr &&
+        StringIsEqual(map.Get("LiteBoxPanel7Title0"), "Page"));
+    ok1(map.Get("LiteBoxPanel7Value0") != nullptr &&
+        StringIsEqual(map.Get("LiteBoxPanel7Value0"), "Cruise"));
+    ok1(map.Get("LiteBoxPanel7Comment0") != nullptr &&
+        StringIsEqual(map.Get("LiteBoxPanel7Comment0"), "one more thing"));
 
     /* a slot without text does not add a value */
-    ok1(map.Get("InfoBoxPanel7Title1") == nullptr);
+    ok1(map.Get("LiteBoxPanel7Title1") == nullptr);
 
     InfoBoxSettings settings;
     settings.SetDefaults();
@@ -411,7 +411,7 @@ TestInfoBoxCustomText()
   /* a missing line stays empty */
   {
     ProfileMap map;
-    map.Set("InfoBoxPanel7Title0", "only a title");
+    map.Set("LiteBoxPanel7Title0", "only a title");
 
     InfoBoxSettings settings;
     settings.SetDefaults();
