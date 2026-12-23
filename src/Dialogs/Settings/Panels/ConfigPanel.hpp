@@ -6,7 +6,6 @@
 #include <functional>
 
 class Button;
-class CheckBoxControl;
 
 namespace ConfigPanel {
 /**
@@ -26,5 +25,9 @@ BorrowExtraButton(unsigned i, const char *caption,
                   std::function<void()> callback) noexcept;
 void ReturnExtraButton(unsigned i);
 
-CheckBoxControl &GetExpertCheckbox() noexcept;
+/**
+ * Call this after borrowing or returning a button outside of Show()
+ * and Hide().
+ */
+void RelayoutExtraButtons() noexcept;
 };

@@ -757,24 +757,15 @@ PageListWidget::ActionIndex() const noexcept
       return i;
   }
 
-  if (ConfigPanel::HasExtraButtons() &&
-      ConfigPanel::GetExpertCheckbox().HasFocus())
-    return 4;
-
   return -1;
 }
 
 bool
 PageListWidget::FocusAction(int from, bool down) noexcept
 {
-  const int last = ConfigPanel::HasExtraButtons() ? 4 : 3;
+  constexpr int last = 3;
   const int step = down ? 1 : -1;
   for (int i = from + step; i >= 0 && i <= last; i += step) {
-    if (i == 4) {
-      ConfigPanel::GetExpertCheckbox().SetFocus();
-      return true;
-    }
-
     Button *b = ActionButton(i);
     if (b != nullptr && b->IsVisible() && b->IsEnabled()) {
       b->SetFocus();

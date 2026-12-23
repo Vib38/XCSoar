@@ -14284,7 +14284,7 @@ msgstr "Terrains"
 
 #: XCSoar Lite
 msgid "Map orientation"
-msgstr "Orientation carte"
+msgstr "Orientation"
 
 #: XCSoar Lite
 msgid "On the map"

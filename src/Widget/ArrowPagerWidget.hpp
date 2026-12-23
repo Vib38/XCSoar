@@ -53,6 +53,9 @@ private:
    */
   const std::unique_ptr<Widget> extra;
 
+  /** the area of the whole widget, see Relayout() */
+  PixelRect whole_position{};
+
   Button previous_button, next_button;
   Button close_button;
 
@@ -102,6 +105,15 @@ public:
   }
 
   /* virtual methods from Widget */
+  /**
+   * Lay out again, because the "extra" widget wants more or less
+   * room than before.
+   */
+  void Relayout() noexcept {
+    if (whole_position.GetWidth() > 0)
+      Move(whole_position);
+  }
+
   PixelSize GetMinimumSize() const noexcept override;
   PixelSize GetMaximumSize() const noexcept override;
   void Initialise(ContainerWindow &parent, const PixelRect &rc) noexcept override;

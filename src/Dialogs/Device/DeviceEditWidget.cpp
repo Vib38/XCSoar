@@ -452,13 +452,11 @@ DeviceEditWidget::Prepare(ContainerWindow &parent,
              _("Tells XCSoar to use settings "
                "like the MacCready value, bugs and ballast from the device."),
              config.sync_from_device, this);
-  SetExpertRow(SyncFromDevice);
 
   AddBoolean(_("Sync. to device"),
              _("Tells XCSoar to send settings "
                "like the MacCready value, bugs and ballast to the device."),
              config.sync_to_device, this);
-  SetExpertRow(SyncToDevice);
 
   AddBoolean(C_("Setting", "Emit GPGGA/GPRMC"),
              _("Tells XCSoar to send its current GPS position to the "
@@ -467,7 +465,6 @@ DeviceEditWidget::Prepare(ContainerWindow &parent,
                "the same line. Changes take effect after reconnecting "
                "the device."),
              config.send_position, this);
-  SetExpertRow(SendPosition);
 
   DataFieldEnum *polar_sync_df = new DataFieldEnum(this);
   FillPolarSync(*polar_sync_df,
@@ -493,7 +490,6 @@ DeviceEditWidget::Prepare(ContainerWindow &parent,
   AddBoolean("K6Bt",
              _("Whether you use a K6Bt to connect the device."),
              config.k6bt, this);
-  SetExpertRow(K6Bt);
 
   UpdateVisibilities();
 }

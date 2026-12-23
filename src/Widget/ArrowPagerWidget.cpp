@@ -71,10 +71,12 @@ ArrowPagerWidget::Layout::Layout(const ButtonLook &look, PixelRect rc,
 
     /* "extra" gets another row */
 
-    if (extra_widget != nullptr) {
+    if (extra_widget != nullptr &&
+        extra_widget->GetMaximumSize().height > 0) {
       extra = main.BottomAligned(button_height);
       main = rc.RemainingAboveSafe(extra);
-    }
+    } else
+      extra = PixelRect{};
   }
 }
 
@@ -110,6 +112,7 @@ void
 ArrowPagerWidget::Prepare(ContainerWindow &parent,
                           const PixelRect &rc) noexcept
 {
+  whole_position = rc;
   const Layout layout(look, rc, extra.get());
   PagerWidget::Prepare(parent, layout.main);
 
@@ -159,6 +162,7 @@ ArrowPagerWidget::WireHorizontalSwipeToPages() noexcept
 void
 ArrowPagerWidget::Show(const PixelRect &rc) noexcept
 {
+  whole_position = rc;
   const Layout layout(look, rc, extra.get());
   PagerWidget::Show(layout.main);
 
@@ -188,6 +192,7 @@ ArrowPagerWidget::Hide() noexcept
 void
 ArrowPagerWidget::Move(const PixelRect &rc) noexcept
 {
+  whole_position = rc;
   const Layout layout(look, rc, extra.get());
   PagerWidget::Move(layout.main);
 

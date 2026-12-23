@@ -71,7 +71,10 @@ Profile::Load(const ProfileMap &map, DialogSettings &settings)
 {
   map.GetEnum(ProfileKeys::AppTextInputStyle, settings.text_input_style);
   map.GetEnum(ProfileKeys::AppDialogTabStyle, settings.tab_style);
-  map.Get(ProfileKeys::UserLevel, settings.expert);
+
+  /* XCSoar Lite has no expert mode: a setting is either visible or
+     hidden.  UserLevel is ignored, or a profile of XCSoar would switch
+     to menus without a way back. */
 }
 
 void

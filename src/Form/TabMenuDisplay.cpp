@@ -163,10 +163,22 @@ void
 TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
 {
   canvas.SetBackgroundTransparent();
-  canvas.Select(*look.button.font);
-
-  const unsigned font_height = look.button.font->GetHeight();
+  /* names are never cut: if the longest one is too wide, all of them
+     are smaller */
   const unsigned padding = 2 * Layout::GetTextPadding();
+  const Font *font = look.button.font;
+  for (const auto &b : buttons) {
+    const unsigned needed = 9 * padding / 4 + font->GetHeight() * 9 / 5 +
+      font->TextSize(b.caption).width;
+    if (needed > b.rc.GetWidth()) {
+      font = &look.small_font_bold;
+      break;
+    }
+  }
+
+  canvas.Select(*font);
+
+  const unsigned font_height = font->GetHeight();
   const unsigned icon_size = font_height * 9 / 5;
 
   for (unsigned i = 0; i < buttons.size(); ++i) {

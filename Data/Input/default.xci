@@ -1252,8 +1252,8 @@ location=9
 # -------------
 
 # XCSoar Lite: every item does something at once, there are no
-# sub-menus.  In expert mode, "All menus" replaces "Quit" and opens the
-# menus of XCSoar, below as mode=AllMenus.
+# sub-menus.  The menus of XCSoar are below as mode=AllMenus, for input
+# files that want them.
 #
 # Locations 10 to 18 are a grid of three by three, 19 is the corner far
 # from the thumb.  "Close" lies where the menu button was, so that a
@@ -1313,13 +1313,6 @@ event=Device list
 event=Mode default
 label=Peripherals
 location=16
-
-mode=Menu.Expert
-type=key
-data=APP4
-event=Mode AllMenus
-label=All\nmenus
-location=19
 
 # -------------
 # mode=AllMenus

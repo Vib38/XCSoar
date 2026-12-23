@@ -29,7 +29,6 @@ GetItemIcon(const char *label) noexcept
     { "Parameters"sv, LiteIcon::APP_SETTINGS },
     { "Close"sv, LiteIcon::APP_CLOSE },
     { "Quit"sv, LiteIcon::APP_QUIT },
-    { "All\nmenus"sv, LiteIcon::APP_MENUS },
   };
 
   if (label == nullptr)

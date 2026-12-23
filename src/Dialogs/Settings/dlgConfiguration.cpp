@@ -105,17 +105,9 @@ static unsigned current_page;
 /** Menu page to show when Configuration opens. */
 static std::unique_ptr<Widget> (*initial_page)() = nullptr;
 
-/**
- * The Expert box was toggled: the menu now has other pages, and must
- * be built again as soon as it is visible.
- */
-static bool rebuild_menu;
-
 // TODO: eliminate global variables
 static ArrowPagerWidget *pager;
 
-/** Closes the dialog, to open it again with the new menu. */
-static WidgetDialog *config_dialog;
 
 /**
  * XCSoar Lite: a page that only the Expert box reveals.
@@ -345,9 +337,6 @@ FindConfigPageTitle(std::unique_ptr<Widget> (*load)()) noexcept
   return _("Configuration");
 }
 
-static void
-OnUserLevel(bool expert) noexcept;
-
 class ConfigurationExtraButtons final
   : public NullWidget {
   /** Landscape stacks up to this many page actions above Previous. */
@@ -355,9 +344,9 @@ class ConfigurationExtraButtons final
 
   const DialogLook &look;
 
-  CheckBoxControl expert;
   Button buttons[MAX_EXTRA_BUTTONS];
   bool borrowed[MAX_EXTRA_BUTTONS] = {};
+  bool visible = false;
 
   PixelRect position{};
 
@@ -377,10 +366,6 @@ public:
     return buttons[number - 1];
   }
 
-  CheckBoxControl &GetExpert() noexcept {
-    return expert;
-  }
-
   void Borrow(unsigned number, const char *caption,
               std::function<void()> callback) noexcept {
     assert(number >= 1 && number <= MAX_EXTRA_BUTTONS);
@@ -388,7 +373,7 @@ public:
     borrowed[i] = true;
     buttons[i].SetMenuCaption(look.button, caption);
     buttons[i].SetCallback(std::move(callback));
-    if (expert.IsDefined())
+    if (buttons[0].IsDefined())
       Apply(position);
   }
 
@@ -403,9 +388,13 @@ public:
 protected:
   /* virtual methods from Widget */
   PixelSize GetMinimumSize() const noexcept override {
+    if (std::none_of(std::begin(borrowed), std::end(borrowed),
+                     [](bool b){ return b; }))
+      /* no room wasted if the page has no buttons */
+      return { 0, 0 };
+
     const unsigned height = ::Layout::GetMaximumControlHeight();
-    unsigned width = CheckBoxControl::GetMinimumWidth(look, height,
-                                                      _("Expert"));
+    unsigned width = 0;
     const ButtonLook &button_look = look.button;
     const char *const captions[] = {
       C_("Button", "Add"),
@@ -424,29 +413,30 @@ protected:
                const PixelRect &rc) noexcept override {
     position = rc;
 
-    expert.CreateInDialogForm(parent, look, _("Expert"), rc,
-                              [](bool value){ OnUserLevel(value); });
-
     WindowStyle style;
     style.Hide();
     style.TabStop();
 
     /* High index first so child order matches the stack, top to
        bottom.  Up then walks v → ^ → Delete → Add. */
+    /* without borrowed buttons, there is no room yet; but a window
+       must not be created empty */
+    const int size = ::Layout::GetMaximumControlHeight();
+    const PixelRect initial = rc.left >= rc.right || rc.top >= rc.bottom ? PixelRect{0, 0, size, size} : rc;
+
     for (unsigned n = MAX_EXTRA_BUTTONS; n > 0; --n)
-      buttons[n - 1].Create(parent, look.button, "", rc, style);
+      buttons[n - 1].Create(parent, look.button, "", initial, style);
 
     Apply(rc);
   }
 
   void Show(const PixelRect &rc) noexcept override {
-    expert.SetState(CommonInterface::GetUISettings().dialog.expert);
-    expert.Show();
+    visible = true;
     Apply(rc);
   }
 
   void Hide() noexcept override {
-    expert.FastHide();
+    visible = false;
     for (auto &button : buttons)
       button.FastHide();
   }
@@ -459,7 +449,7 @@ protected:
 void
 ConfigurationExtraButtons::Apply(const PixelRect &rc) noexcept
 {
-  if (!expert.IsDefined())
+  if (!buttons[0].IsDefined())
     return;
 
   position = rc;
@@ -478,50 +468,42 @@ ConfigurationExtraButtons::Apply(const PixelRect &rc) noexcept
   };
 
   if (!stack) {
-    /* Portrait: Expert | button 2 | button 1. */
-    PixelRect expert_rc = rc, middle = rc, right = rc;
-    expert_rc.right = middle.left =
-      (unsigned)(rc.left * 2 + rc.right) / 3;
-    middle.right = right.left =
-      (unsigned)(rc.left + rc.right * 2) / 3;
-    if (expert_rc.left < expert_rc.right)
-      expert.Move(expert_rc);
-    place(1, middle);
-    place(0, right);
+    /* Portrait: button 2 | button 1, or one of them alone. */
+    if (borrowed[0] && borrowed[1]) {
+      const auto [left, right] = rc.VerticalSplit();
+      place(1, left);
+      place(0, right);
+    } else {
+      place(0, rc);
+      place(1, rc);
+    }
   } else {
-    PixelRect expert_rc = rc;
-    expert_rc.bottom = expert_rc.top + (int)h;
-    if (expert_rc.bottom > rc.bottom)
-      expert_rc.bottom = rc.bottom;
-    if (expert_rc.top < expert_rc.bottom)
-      expert.Move(expert_rc);
-
     unsigned count = 0;
     for (unsigned n = 0; n < MAX_EXTRA_BUTTONS; ++n)
       if (borrowed[n])
         ++count;
 
-    const int room = rc.bottom - expert_rc.bottom;
+    const int room = rc.GetHeight();
     unsigned slot = h;
     if (count > 0 && room > 0 && room < (int)(count * h))
       slot = std::max(1u, unsigned(room) / count);
 
     int bottom = rc.bottom;
     for (unsigned n = 0; n < MAX_EXTRA_BUTTONS; ++n) {
-      if (!borrowed[n] || bottom <= expert_rc.bottom)
+      if (!borrowed[n] || bottom <= rc.top)
         continue;
 
       PixelRect br = rc;
       br.bottom = bottom;
       br.top = bottom - (int)slot;
-      if (br.top < expert_rc.bottom)
-        br.top = expert_rc.bottom;
+      if (br.top < rc.top)
+        br.top = rc.top;
       bottom = br.top;
       place(n, br);
     }
   }
 
-  if (!expert.IsVisible())
+  if (!visible)
     return;
 
   for (unsigned n = 0; n < MAX_EXTRA_BUTTONS; ++n) {
@@ -562,30 +544,11 @@ ConfigPanel::ReturnExtraButton(unsigned i)
   extra.Return(i);
 }
 
-CheckBoxControl &
-ConfigPanel::GetExpertCheckbox() noexcept
+void
+ConfigPanel::RelayoutExtraButtons() noexcept
 {
-  assert(pager != nullptr);
-
-  auto &extra = (ConfigurationExtraButtons &)pager->GetExtra();
-  return extra.GetExpert();
-}
-
-static void
-OnUserLevel(bool expert) noexcept
-{
-  CommonInterface::SetUISettings().dialog.expert = expert;
-
-  /* Keep Profile I/O out of this checkbox callback (pager is mid-
-     relayout). Persist UserLevel when the dialog closes instead. */
-
-  rebuild_menu = true;
-
-  if (pager->GetCurrentIndex() == 0)
-    config_dialog->SetModalResult(mrOK);
-  else
-    /* a settings page: update its rows now, and the menu later */
-    pager->PagerWidget::Move(pager->GetPosition());
+  if (pager != nullptr)
+    pager->Relayout();
 }
 
 /**
@@ -616,8 +579,8 @@ OnPageFlipped(WidgetDialog &dialog, TabMenuDisplay &menu)
                                ? _("Close")
                                : _("Back"));
 
-  if (rebuild_menu && pager->GetCurrentIndex() == 0)
-    dialog.SetModalResult(mrOK);
+  /* the new page may have more or less buttons than the old one */
+  pager->Relayout();
 }
 
 void
@@ -646,8 +609,8 @@ dlgConfigurationShowPage(std::unique_ptr<Widget> (*page)())
   SystemConfiguration();
 }
 
-static void
-ShowConfiguration()
+void
+dlgConfigurationShowModal()
 {
   const DialogLook &look = UIGlobals::GetDialogLook();
 
@@ -656,14 +619,10 @@ ShowConfiguration()
      panel crashes in BorrowExtraButton(). */
   AtScopeExit() {
     pager = nullptr;
-    config_dialog = nullptr;
   };
-
-  rebuild_menu = false;
 
   WidgetDialog dialog(WidgetDialog::Full{}, UIGlobals::GetMainWindow(),
                       look, IsExpert() ? _("Configuration") : _("Parameters"));
-  config_dialog = &dialog;
 
   pager = new ArrowPagerWidget(look.button,
                                [&dialog](){ OnCloseClicked(dialog); },
@@ -710,41 +669,11 @@ ShowConfiguration()
     return true;
   });
 
-  const int result = dialog.ShowModal();
+  dialog.ShowModal();
 
   /* save page number for next time this dialog is opened */
-  current_page = rebuild_menu ? 0 : menu.GetCursor();
+  current_page = menu.GetCursor();
 
-  /* Persist Expert only on OK. Missing UserLevel means beginner —
-     write "1" when enabling Expert; remove the key when returning to
-     beginner (do not leave UserLevel=0 cruft) (#1793). */
-  bool expert_changed = false;
-  if (result == mrOK) {
-    const bool expert = CommonInterface::GetUISettings().dialog.expert;
-    if (expert) {
-      bool profile_expert = false;
-      Profile::Get(ProfileKeys::UserLevel, profile_expert);
-      if (!profile_expert) {
-        Profile::Set(ProfileKeys::UserLevel, true);
-        expert_changed = true;
-      }
-    } else if (Profile::Exists(ProfileKeys::UserLevel)) {
-      Profile::Remove(ProfileKeys::UserLevel);
-      expert_changed = true;
-    }
-  }
-
-  if (dialog.GetChanged() || expert_changed)
+  if (dialog.GetChanged())
     Profile::Save();
-}
-
-void
-dlgConfigurationShowModal()
-{
-  do {
-    ShowConfiguration();
-
-    /* the page that was asked for has been shown */
-    initial_page = nullptr;
-  } while (rebuild_menu);
 }

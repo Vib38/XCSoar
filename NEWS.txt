@@ -1,8 +1,9 @@
 Version 7.47 - not yet released
 * XCSoar Lite
-  - menu without sub-menus; the menus of XCSoar stay in expert mode
+  - menu without sub-menus
   - first launch asks for the country and installs its files
-  - settings for experts are hidden, unless they affect safety
+  - no expert mode: rarely used settings are hidden, unless they affect
+    safety and were changed
   - InfoBoxes with the distance to the alternates
   - airspace list opens with the nearest airspaces
 * glide computer

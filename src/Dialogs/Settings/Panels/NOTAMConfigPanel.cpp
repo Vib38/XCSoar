@@ -443,6 +443,7 @@ NOTAMConfigPanel::OnModified(DataField &df) noexcept
   if (IsDataField(ENABLE_NOTAM, df)) {
     UpdateVisibility();
     UpdateButtons();
+    ConfigPanel::RelayoutExtraButtons();
 
     const auto &enabled_field =
       static_cast<const DataFieldBoolean &>(df);
