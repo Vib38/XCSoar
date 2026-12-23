@@ -25,14 +25,14 @@ namespace HeadingTapeRenderer {
  * @param rc the space the scale may use; it hangs from the top
  * @param center_x the screen column of the centre mark, normally the
  * aircraft symbol
- * @param center_y the screen row of the capsule, the one of the north
- * arrow
+ * @param capsule_top the top edge of the capsule, level with the one
+ * of the north arrow
  * @param on_course whether the track was on course on the last
  * frame; updated, for the hysteresis between on and off course
  */
 void
 Draw(Canvas &canvas, const MapLook &look, const PixelRect &rc,
-     int center_x, int center_y,
+     int center_x, int capsule_top,
      const NMEAInfo &basic, const DerivedInfo &calculated,
      bool &on_course) noexcept;
 

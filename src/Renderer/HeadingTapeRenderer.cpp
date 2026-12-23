@@ -61,6 +61,14 @@ DrawHangingMark(Canvas &canvas, int x, int top, int half_width,
 
 #ifdef ENABLE_OPENGL
 
+/** as thin as readable: it hides the landables below */
+[[gnu::const]]
+int
+GetCapsuleHalfHeight() noexcept
+{
+  return Layout::Scale(5.5f);
+}
+
 /**
  * A white capsule like the buttons on the map.  The dark mark in the
  * middle is the track, the coloured knob is the task point, and the
@@ -72,7 +80,7 @@ DrawCapsule(Canvas &canvas, const PixelPoint center, const int half_width,
             const Color task_color) noexcept
 {
   const float s = Layout::Scale(1.f);
-  const int half_height = Layout::Scale(7);
+  const int half_height = GetCapsuleHalfHeight();
 
   const auto Capsule = [&](int grow, Color color) {
     FillLiteRoundRect(canvas,
@@ -99,11 +107,13 @@ DrawCapsule(Canvas &canvas, const PixelPoint center, const int half_width,
   }
   dots.Draw(Color(0x94, 0xa3, 0xb8));
 
-  RoundLines knob;
+  RoundLines knob, mark;
+  mark.AddSegment(P(0, -3), P(0, 3), s);
 
   if (on_course) {
-    knob.AddSegment(P(-2), P(2), 4 * s);
+    knob.AddSegment(P(-2.5), P(2.5), 3.5f * s);
     knob.Draw(Color(0x16, 0xa3, 0x4a));
+    mark.Draw(COLOR_TEXT);
     return;
   }
 
@@ -113,16 +123,14 @@ DrawCapsule(Canvas &canvas, const PixelPoint center, const int half_width,
   /* its round end must not show on the other side of the mark */
   const auto knob_position = P(pinned);
   auto band_start = P(0);
-  band_start.x += std::copysign(std::min(2 * s, std::fabs(knob_position.x -
+  band_start.x += std::copysign(std::min(1.7f * s, std::fabs(knob_position.x -
                                                           band_start.x)),
                                 float(pinned));
 
   RoundLines band;
-  band.AddSegment(band_start, knob_position, 2 * s);
+  band.AddSegment(band_start, knob_position, 1.7f * s);
   band.Draw(task_color.WithAlpha(0x50));
 
-  RoundLines mark;
-  mark.AddSegment(P(0, -4), P(0, 4), 1.1f * s);
   mark.Draw(COLOR_TEXT);
 
   if (std::fabs(delta) > SPAN_DEGREES) {
@@ -132,10 +140,10 @@ DrawCapsule(Canvas &canvas, const PixelPoint center, const int half_width,
     const auto Q = [&](float x, float y) {
       return FloatPoint2D(tip.x + side * x * s, tip.y + y * s);
     };
-    knob.AddSegment(Q(-1.5f, -4), Q(2.5f, 0), 1.5f * s);
-    knob.AddSegment(Q(2.5f, 0), Q(-1.5f, 4), 1.5f * s);
+    knob.AddSegment(Q(-1, -3), Q(2, 0), 1.3f * s);
+    knob.AddSegment(Q(2, 0), Q(-1, 3), 1.3f * s);
   } else
-    knob.AddDot(knob_position, 4 * s);
+    knob.AddDot(knob_position, 3.5f * s);
   knob.Draw(task_color);
 }
 
@@ -146,7 +154,7 @@ DrawCapsule(Canvas &canvas, const PixelPoint center, const int half_width,
 void
 HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
                           const PixelRect &rc, const int center_x,
-                          [[maybe_unused]] const int center_y,
+                          [[maybe_unused]] const int capsule_top,
                           const NMEAInfo &basic,
                           const DerivedInfo &calculated,
                           bool &on_course) noexcept
@@ -179,7 +187,8 @@ HeadingTapeRenderer::Draw(Canvas &canvas, const MapLook &look,
 
 #ifdef ENABLE_OPENGL
   if (HasColors() && !IsDithered()) {
-    DrawCapsule(canvas, {center_x, center_y},
+    DrawCapsule(canvas,
+                {center_x, capsule_top + GetCapsuleHalfHeight()},
                 std::min(half_width, int(Layout::Scale(90))),
                 delta, on_course, look.task.bearing_brush.GetColor());
     return;
