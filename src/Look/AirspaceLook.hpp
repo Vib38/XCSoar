@@ -25,9 +25,6 @@ struct AirspaceClassLook {
 
   Pen border_pen;
 
-  /** for an airspace far above or below the aircraft */
-  Pen far_pen;
-
   void Initialise(const AirspaceClassRendererSettings &settings);
 };
 

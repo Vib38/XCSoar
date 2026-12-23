@@ -34,13 +34,6 @@ AirspaceClassLook::Initialise(const AirspaceClassRendererSettings &settings)
 
   solid_brush.Create(fill_color);
 
-#ifdef ENABLE_OPENGL
-  far_pen.Create(Layout::ScalePenWidth(1),
-                 Color(settings.border_color).WithAlpha(110));
-#else
-  far_pen.Create(Layout::ScalePenWidth(1), Color(settings.border_color));
-#endif
-
   if (settings.border_width != 0)
     border_pen.Create(Layout::ScalePenWidth(settings.border_width),
                       Color(settings.border_color));
@@ -59,7 +52,7 @@ AirspaceLook::Initialise(const AirspaceRendererSettings &settings,
 {
   Reinitialise(settings);
 
-  thick_pen.Create(Layout::ScalePenWidth(8), COLOR_BLACK);
+  thick_pen.Create(Layout::ScalePenWidth(10), COLOR_BLACK);
 
   intercept_icon.LoadResource(IDB_AIRSPACEI_ALL);
 
