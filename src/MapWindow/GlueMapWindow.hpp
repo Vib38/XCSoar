@@ -590,9 +590,6 @@ public:
   /** Follow the aircraft again at the scale chosen while panning. */
   void LeavePanScale() noexcept;
 
-  /** One finger moves the map: stop following the aircraft. */
-  void StartFingerPan(PixelPoint p) noexcept;
-
   /** Keep the current scale until this climb ends. */
   void HoldClimbZoom() noexcept;
 
