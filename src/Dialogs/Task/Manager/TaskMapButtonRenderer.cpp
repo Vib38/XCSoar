@@ -4,7 +4,10 @@
 #include "TaskMapButtonRenderer.hpp"
 #include "Renderer/LiteTileRenderer.hpp"
 #include "Engine/Task/Ordered/OrderedTask.hpp"
+#include "Engine/Task/Ordered/Points/OrderedTaskPoint.hpp"
 #include "Formatter/UserUnits.hpp"
+#include "Projection/ChartProjection.hpp"
+#include "util/StaticString.hxx"
 #include "Gauge/TaskView.hpp"
 #include "Language/Language.hpp"
 #include "Look/Colors.hpp"
@@ -81,6 +84,67 @@ DrawEmptyTask(Canvas &canvas, const PixelRect &rc) noexcept
 }
 
 /**
+ * A small badge next to each point, to match the map with the list:
+ * the first letter of "Start" and "Finish", and numbers in between.
+ */
+static void
+DrawPointBadges(Canvas &canvas, const PixelRect &rc,
+                const OrderedTask &task) noexcept
+{
+  /* the same projection as PaintTask() */
+  const ChartProjection projection(rc, task.GetTaskProjection(), 1);
+  const Font &font = UIGlobals::GetDialogLook().small_font;
+  const unsigned size = font.GetHeight() * 5 / 4;
+  const PixelPoint middle = rc.GetCenter();
+
+  const auto first_letter = [](const char *text) {
+    StaticString<8> s(text);
+    s.Truncate(1);
+    return s;
+  };
+
+  canvas.Select(font);
+  canvas.SetBackgroundTransparent();
+  canvas.SetTextColor(COLOR_WHITE);
+
+  const unsigned n = task.TaskSize();
+  for (unsigned i = 0; i < n; ++i) {
+    const auto &tp = task.GetPoint(i);
+    StaticString<8> text;
+    if (tp.GetType() == TaskPointType::START) {
+      text = first_letter(C_("Lite task", "Start"));
+      if (n > 1 &&
+          task.GetPoint(n - 1).GetType() == TaskPointType::FINISH &&
+          task.GetPoint(n - 1).GetLocation() == tp.GetLocation())
+        text.AppendFormat("/%s",
+                          first_letter(C_("Lite task", "Finish")).c_str());
+    } else if (tp.GetType() == TaskPointType::FINISH) {
+      if (task.GetPoint(0).GetLocation() == tp.GetLocation())
+        /* already on the badge of the start */
+        continue;
+      text = first_letter(C_("Lite task", "Finish"));
+    } else
+      text.Format("%u", i);
+
+    /* away from the middle, beside the legs */
+    const PixelPoint p = projection.GeoToScreen(tp.GetLocation());
+    const unsigned text_width = canvas.CalcTextWidth(text);
+    const unsigned width = std::max(size, text_width + size / 2);
+    const int dx = int(width / 2 + size / 4) * (p.x < middle.x ? -1 : 1);
+    const int dy = int(size / 2) * (p.y < middle.y ? -1 : 1);
+    const PixelPoint c{
+      std::clamp(p.x + dx, rc.left + int(width / 2), rc.right - int(width / 2)),
+      std::clamp(p.y + dy, rc.top + int(size / 2), rc.bottom - int(size / 2)),
+    };
+
+    FillLiteRoundRect(canvas, PixelRect::Centered(c, {width, size}),
+                      size / 2, COLOR_XCSOAR);
+    canvas.DrawText({c.x - int(text_width) / 2, c.y - int(font.GetHeight()) / 2},
+                    text);
+  }
+}
+
+/**
  * The length of the task, large, in a corner of the map.
  */
 static void
@@ -144,6 +208,7 @@ TaskMapButtonRenderer::DrawButton(Canvas &canvas, const PixelRect &rc,
       DrawEmptyTask(buffer, map_rc);
     else {
       DrawTask(buffer, map_rc, look, *task);
+      DrawPointBadges(buffer, map_rc, *task);
       DrawDistance(buffer, map_rc, *task);
     }
 

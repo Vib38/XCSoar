@@ -14633,3 +14633,15 @@ msgstr "Point"
 #: XCSoar Lite
 msgid "Symmetric Sector"
 msgstr "Secteur symétrique"
+
+#: XCSoar Lite
+msgid "Tasks only"
+msgstr "Circuits seuls"
+
+#: XCSoar Lite
+msgid "All files"
+msgstr "Tous fichiers"
+
+#: XCSoar Lite
+msgid "Current task"
+msgstr "Circuit actuel"

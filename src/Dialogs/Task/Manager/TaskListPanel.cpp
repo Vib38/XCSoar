@@ -26,6 +26,7 @@
 #include "ui/canvas/Canvas.hpp"
 #include "util/StaticString.hxx"
 #include "Engine/Task/Ordered/OrderedTask.hpp"
+#include "util/StringAPI.hxx"
 #include "util/StringCompare.hxx"
 #include "UIGlobals.hpp"
 #include "Components.hpp" // for way_points
@@ -78,11 +79,17 @@ public:
     buttons = &_buttons;
   }
 
+  /** what the button will show */
+  const char *GetMoreCaption() const noexcept {
+    return more ? _("Tasks only") : _("All files");
+  }
+
   void CreateButtons(ButtonPanel &buttons) {
     buttons.Add(_("Load"), [this](){ LoadTask(); });
     buttons.Add(_("Rename"), [this](){ RenameTask(); });
     buttons.Add(C_("Button", "Delete"), [this](){ DeleteTask(); });
-    more_button = buttons.Add(more ? _("Less") : _("More"), [this](){ OnMoreClicked(); });
+    more_button = buttons.Add(GetMoreCaption(), [this](){ OnMoreClicked(); });
+    buttons.Add(_("Back"), [this](){ dialog.BackToManage(); });
     buttons.EnableCursorSelection();
   }
 
@@ -170,7 +177,11 @@ TaskListPanel::OnPaintItem(Canvas &canvas, const PixelRect rc,
 
   /* the usual suffix tells nothing */
   StaticString<256> name(task_store.GetName(DrawListIndex));
-  ClearSuffix(name.buffer(), ".tsk");
+  if (StringIsEqual(name, "Default.tsk"))
+    /* saved by XCSoar each time the task manager is closed */
+    name = _("Current task");
+  else
+    ClearSuffix(name.buffer(), ".tsk");
 
   PixelRect text_rc = rc;
   text_rc.left += int(rc.GetHeight());
@@ -313,7 +324,7 @@ TaskListPanel::OnMoreClicked()
 {
   more = !more;
 
-  more_button->SetCaption(more ? _("Less") : _("More"));
+  more_button->SetCaption(GetMoreCaption());
 
   task_store.Scan(more);
   RefreshView();

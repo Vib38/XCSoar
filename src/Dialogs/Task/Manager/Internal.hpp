@@ -79,6 +79,13 @@ public:
     ShowTaskView(task.get());
   }
 
+  /**
+   * From the list of saved tasks back to the actions.
+   */
+  void BackToManage() noexcept {
+    PagerWidget::ClickPage(manage_tab);
+  }
+
   void SwitchToEditTab();
   void SwitchToPropertiesPanel();
 
