@@ -410,6 +410,10 @@ FlightSetupPanel::Prepare(ContainerWindow &parent,
     wp->RefreshDisplay();
   }
 
+  /* only for the thermal ceiling on the analysis page, and only with a
+     temperature probe */
+  SetExpertRow(Temperature);
+
   /* Started rather than waited for: the dialog opens on the value it
      has, and the field changes under the pilot only if an answer
      turns up.  Nothing happens at all when one was already fetched
