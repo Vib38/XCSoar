@@ -33,6 +33,5 @@ namespace WaypointListRenderer
             const TwoTextRowsRenderer &row_renderer,
             const WaypointLook &look,
             const WaypointRendererSettings &settings,
-            WaypointReachability reachable=WaypointReachability::INVALID,
-     bool blocked=false);
+            WaypointReachability reachable=WaypointReachability::INVALID);
 }

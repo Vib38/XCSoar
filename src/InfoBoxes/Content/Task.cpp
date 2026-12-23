@@ -303,15 +303,9 @@ SetValueFromAltDiff(InfoBoxData &data, const TaskStats &task_stats,
   auto altitude_difference =
     solution.SelectAltitudeDifference(settings.task.glide);
   data.SetValueFromArrival(altitude_difference);
-
-  const bool blocked =
-    CommonInterface::Calculated().terrain_warning_location.IsValid();
-  data.arrival = altitude_difference >= 0 && !blocked
+  data.arrival = altitude_difference >= 0
     ? InfoBoxData::Arrival::REACHABLE
     : InfoBoxData::Arrival::UNREACHABLE;
-  if (blocked)
-    /* the red cross on the map, in a word */
-    data.SetComment(C_("InfoBox", "terrain"));
 }
 
 void

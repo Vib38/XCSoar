@@ -121,8 +121,7 @@ WaypointListRenderer::Draw(Canvas &canvas, PixelRect rc,
                            const TwoTextRowsRenderer &row_renderer,
                            const WaypointLook &look,
                            const WaypointRendererSettings &settings,
-                           WaypointReachability reachable,
-                           bool blocked)
+                           WaypointReachability reachable)
 {
   const unsigned padding = Layout::GetTextPadding();
   const unsigned line_height = rc.GetHeight();
@@ -153,10 +152,6 @@ WaypointListRenderer::Draw(Canvas &canvas, PixelRect rc,
   buffer.Format("%s  ·  %s %s",
                 FormatUserDistanceSmart(distance).c_str(),
                 C_("Landable", "arrival"), alt);
-
-  if (blocked)
-    /* the red cross on the map, in a word */
-    buffer.AppendFormat("  ·  %s", C_("InfoBox", "terrain"));
 
   if (waypoint.radio_frequency.IsDefined()) {
     waypoint.radio_frequency.Format(radio, ARRAY_SIZE(radio));

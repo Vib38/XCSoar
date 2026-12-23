@@ -76,11 +76,7 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
 
   const int length = BarLength(altitude_difference, max_length);
 
-  /* above final glide, but terrain is in the way: green would
-     contradict the cross */
-  const bool blocked = calculated.terrain_warning_location.IsValid();
-
-  const Brush &brush = altitude_difference > 0 && !blocked
+  const Brush &brush = altitude_difference > 0
     ? look.brush_above
     : (calculated.common_stats.landable_reachable
        ? look.brush_below_landable
@@ -91,7 +87,7 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   /* the bar at MacCready 0, lighter, behind the current one */
   if (final_glide_bar_mc0_enabled &&
       altitude_difference0 != altitude_difference) {
-    const Brush &brush0 = altitude_difference0 > 0 && !blocked
+    const Brush &brush0 = altitude_difference0 > 0
       ? look.brush_above_mc0
       : (calculated.common_stats.landable_reachable
          ? look.brush_below_landable_mc0
@@ -118,7 +114,8 @@ FinalGlideBarRenderer::Draw(Canvas &canvas, const PixelRect &rc,
   int cross_sign = 0;
   if (!total.IsAchievable())
     cross_sign = 1;
-  if (blocked && altitude_difference > 0)
+  if (calculated.terrain_warning_location.IsValid() &&
+      altitude_difference > 0)
     cross_sign = -1;
 
   if (cross_sign != 0) {
