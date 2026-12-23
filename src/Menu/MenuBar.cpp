@@ -40,7 +40,13 @@ GetButtonPosition(unsigned i, PixelRect rc)
        from it */
     const PixelRect all = rc;
     width = std::max(1u, screen_width / (portrait ? 3u : 4u));
-    if (!portrait)
+    if (portrait)
+      /* the same proportions on every screen: the height for the
+         classic buttons is limited by the resolution, and would
+         flatten the tiles of a large or a square window */
+      height = std::clamp(width * 9 / 10, height,
+                          std::max(height, screen_height / 4));
+    else
       height = std::max(1u, screen_height / 4);
 
     if (i < 19) {
