@@ -333,7 +333,9 @@ TerrainDisplayConfigPanel::Prepare(ContainerWindow &parent,
   GetDataField(TerrainContours).SetListener(this);
   SetExpertRow(TerrainContours);
 
-  have_terrain_preview = data_components->terrain != nullptr;
+  /* it shows the effect of settings that XCSoar Lite hides */
+  have_terrain_preview = data_components->terrain != nullptr &&
+    CommonInterface::GetUISettings().dialog.expert;
   if (have_terrain_preview) {
     AddSpacer();
 

@@ -787,9 +787,28 @@ public:
 private:
   static void SetProfile(std::string_view profile_key, unsigned value) noexcept;
 
-protected:
+public:
   [[gnu::pure]]
   unsigned GetRecommendedCaptionWidth() const noexcept;
+
+  /**
+   * Make the captions at least this wide, to align the values with
+   * those of another form.
+   */
+  void SetMinimumCaptionWidth(unsigned width) noexcept {
+    minimum_caption_width = width;
+  }
+
+  /**
+   * Hide the lines between the rows, because the form is part of a
+   * page that has titles.
+   */
+  void HideSpacers() noexcept;
+
+private:
+  unsigned minimum_caption_width = 0;
+
+protected:
 
   void NextControlRect(PixelRect &rc, unsigned height) noexcept {
     assert(IsDefined());

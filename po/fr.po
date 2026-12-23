@@ -2984,27 +2984,27 @@ msgstr "Centre en bas"
 
 #, no-c-format
 msgid "Top left (avoid InfoBoxes)"
-msgstr "En haut à gauche (hors des InfoBoxes)"
+msgstr "En haut à gauche, dégagé"
 
 #, no-c-format
 msgid "Top right (avoid InfoBoxes)"
-msgstr "En haut à droite (hors des InfoBoxes)"
+msgstr "En haut à droite, dégagé"
 
 #, no-c-format
 msgid "Bottom left (avoid InfoBoxes)"
-msgstr "En bas à gauche (hors des InfoBoxes)"
+msgstr "En bas à gauche, dégagé"
 
 #, no-c-format
 msgid "Bottom right (avoid InfoBoxes)"
-msgstr "En bas à droite (hors des InfoBoxes)"
+msgstr "En bas à droite, dégagé"
 
 #, no-c-format
 msgid "Center top (avoid InfoBoxes)"
-msgstr "Centre en haut (hors des InfoBoxes)"
+msgstr "Centre en haut, dégagé"
 
 #, no-c-format
 msgid "Center bottom (avoid InfoBoxes)"
-msgstr "Centre en bas (hors des InfoBoxes)"
+msgstr "Centre en bas, dégagé"
 
 #, no-c-format
 msgid "Disable thermal assistant."
@@ -3495,7 +3495,7 @@ msgid "Dark mode"
 msgstr "Mode sombre"
 
 msgid "InfoBox geometry"
-msgstr "Mise en page des InfoBoxes"
+msgstr "Disposition"
 
 msgid ""
 "A list of possible InfoBox layouts. Do some trials to find the best for your "
@@ -10917,7 +10917,7 @@ msgstr "Écran"
 
 #, no-c-format
 msgid "Layout"
-msgstr "Agencement"
+msgstr "Affichage"
 
 #, no-c-format
 msgid "System Services"
@@ -14224,7 +14224,7 @@ msgstr "haute définition, plus lourde"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "These files will be installed. You can change them later in Settings, Site Files."
-msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Paramètres, Cartes."
+msgstr "Ces fichiers vont être installés. Vous pourrez les changer plus tard dans Paramètres, Cartes et fichiers."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "None for this country"
@@ -14240,7 +14240,7 @@ msgstr "Terrains"
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "The list of files could not be downloaded. Connect to the internet and choose your region in Settings, Site Files."
-msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Paramètres, Cartes."
+msgstr "La liste des fichiers n'a pas pu être téléchargée. Connectez-vous à internet et choisissez votre région dans Paramètres, Cartes et fichiers."
 
 #: src/Dialogs/RegionDialog.cpp
 msgid "Your region"
@@ -14272,7 +14272,7 @@ msgstr "Général"
 
 #: XCSoar Lite
 msgid "Maps and files"
-msgstr "Cartes"
+msgstr "Cartes et fichiers"
 
 #: XCSoar Lite
 msgid "Safety"
@@ -14398,3 +14398,102 @@ msgstr "Paramètres"
 #: XCSoar Lite
 msgid "Airspaces nearby"
 msgstr "Espaces aériens proches"
+
+msgid "Choose the airspace types"
+msgstr "Choisir les types affichés"
+
+msgid "Heights and MacCready"
+msgstr "Hauteurs et MacCready"
+
+msgid "Region, points, airspaces"
+msgstr "Région, points, espaces aériens"
+
+msgid "Heights, MacCready, reach"
+msgstr "Hauteurs, MC, zone atteignable"
+
+msgid "Display, warnings, NOTAM"
+msgstr "Affichage, alertes, NOTAM"
+
+msgid "Orientation, fields, terrain, wave"
+msgstr "Orientation, terrains, relief, onde"
+
+msgid "InfoBoxes, text size"
+msgstr "InfoBoxes, taille du texte"
+
+msgid "FLARM and sound"
+msgstr "FLARM et son"
+
+msgid "Radar, spoken alerts, vario"
+msgstr "Radar, alertes parlées, vario"
+
+msgid "Name, WeGlide"
+msgstr "Nom, WeGlide"
+
+msgid "Language and WiFi"
+msgstr "Langue et WiFi"
+
+msgid "Language, units, WiFi"
+msgstr "Langue, unités, adresse IP"
+
+msgid "8 Split"
+msgstr "8, réparties"
+
+msgid "10 Split"
+msgstr "10, réparties"
+
+msgid "12 Split in 3 rows"
+msgstr "12, sur 3 rangées"
+
+msgid "15 Split in 3 rows"
+msgstr "15, sur 3 rangées"
+
+msgid "18 Split in 3 rows"
+msgstr "18, sur 3 rangées"
+
+msgid "8 Bottom or Right"
+msgstr "8 en bas ou à droite"
+
+msgid "8 Bottom + Vario (Portrait)"
+msgstr "8 en bas + vario (vertical)"
+
+msgid "8 Top or Left"
+msgstr "8 en haut ou à gauche"
+
+msgid "8 Top + Vario (Portrait)"
+msgstr "8 en haut + vario (vertical)"
+
+msgid "9 Right + Vario (Landscape)"
+msgstr "9 à droite + vario (horizontal)"
+
+msgid "9 Left + Right + Vario (Landscape)"
+msgstr "9 à gauche et à droite + vario (horizontal)"
+
+msgid "12 Left + 3 Right Vario (Landscape)"
+msgstr "12 à gauche + 3 à droite, vario (horizontal)"
+
+msgid "5 Right (Square)"
+msgstr "5 à droite (carré)"
+
+msgid "10 Bottom or Right"
+msgstr "10 en bas ou à droite"
+
+msgid "12 Bottom or Right"
+msgstr "12 en bas ou à droite"
+
+msgid "10 Top or Left"
+msgstr "10 en haut ou à gauche"
+
+msgid "12 Top or Left"
+msgstr "12 en haut ou à gauche"
+
+msgid "16 Right (Landscape)"
+msgstr "16 à droite (horizontal)"
+
+msgid "24 Bottom or Right"
+msgstr "24 en bas ou à droite"
+
+msgid "4 Top or Left"
+msgstr "4 en haut ou à gauche"
+
+msgid "4 Bottom or Right"
+msgstr "4 en bas ou à droite"

@@ -44,6 +44,8 @@ TabMenuDisplay::InitMenu(const TabMenuGroup groups[],
       page_button.main_menu_index = main_menu_index;
       page_button.caption = gettext(p->menu_caption);
       page_button.icon = p->icon;
+      page_button.description = p->description != nullptr
+        ? gettext(p->description) : nullptr;
 
       /* Wrap panel in VScrollWidget for automatic scrolling when needed */
       auto panel = p->Load();
@@ -102,12 +104,12 @@ TabMenuDisplay::UpdateFlatLayout() noexcept
   const auto window_size = GetSize();
   const unsigned gap = Layout::Scale(4u);
   const unsigned n = std::max(GetNumPages(), 1u);
-  const unsigned columns = window_size.width > window_size.height ? 4 : 2;
+  const unsigned columns = window_size.width > window_size.height ? 2 : 1;
   const unsigned rows = (n + columns - 1) / columns;
 
   const unsigned width = (window_size.width - gap) / columns;
   const unsigned height =
-    std::min(Layout::GetMaximumControlHeight() * 5 / 4,
+    std::min(Layout::GetMaximumControlHeight() * 3 / 2,
              (window_size.height - gap) / rows);
 
   main_menu_buttons[0].rc = {0, 0, 0, 0};
@@ -122,8 +124,7 @@ TabMenuDisplay::UpdateFlatLayout() noexcept
 }
 
 /**
- * One colour for each kind of setting: files and flight, map, screen,
- * sound and traffic, services.
+ * One colour for each kind of setting.
  */
 [[gnu::const]]
 static Color
@@ -134,24 +135,17 @@ GetBadgeColor(LiteIcon icon) noexcept
   case LiteIcon::ZONE:
     return Color(0xdc, 0x26, 0x26);
 
-  case LiteIcon::MOUNTAIN:
-  case LiteIcon::LANDABLE:
-  case LiteIcon::REACH:
+  case LiteIcon::MAP:
     return Color(0x16, 0x9a, 0x47);
 
-  case LiteIcon::GO:
   case LiteIcon::EYE:
-  case LiteIcon::WAVE:
   case LiteIcon::PERSON:
     return Color(0x0e, 0x86, 0xc8);
 
   case LiteIcon::RADAR:
-  case LiteIcon::BELL:
-  case LiteIcon::INFO:
     return Color(0xe0, 0x82, 0x0a);
 
-  case LiteIcon::UPLOAD:
-  case LiteIcon::CLOUD:
+  case LiteIcon::GLOBE:
     return Color(0xb8, 0x2b, 0xc8);
 
   default:
@@ -163,23 +157,13 @@ void
 TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
 {
   canvas.SetBackgroundTransparent();
-  /* names are never cut: if the longest one is too wide, all of them
-     are smaller */
-  const unsigned padding = 2 * Layout::GetTextPadding();
-  const Font *font = look.button.font;
-  for (const auto &b : buttons) {
-    const unsigned needed = 9 * padding / 4 + font->GetHeight() * 9 / 5 +
-      font->TextSize(b.caption).width;
-    if (needed > b.rc.GetWidth()) {
-      font = &look.small_font_bold;
-      break;
-    }
-  }
-
-  canvas.Select(*font);
-
-  const unsigned font_height = font->GetHeight();
-  const unsigned icon_size = font_height * 9 / 5;
+  const Font &title_font = *look.button.font;
+  const Font &small_font = look.small_font;
+  const unsigned padding = 3 * Layout::GetTextPadding();
+  const unsigned title_height = title_font.GetHeight();
+  const unsigned text_height = title_height + small_font.GetLineSpacing();
+  const unsigned icon_size = std::min(title_height * 5 / 2,
+                                      buttons.front().rc.GetHeight() * 3 / 4);
 
   for (unsigned i = 0; i < buttons.size(); ++i) {
     const auto &b = buttons[i];
@@ -203,10 +187,20 @@ TabMenuDisplay::PaintFlat(Canvas &canvas) const noexcept
       x += int(icon_size + padding);
     }
 
+    const PixelRect text_rc{x, b.rc.top, b.rc.right - int(padding), b.rc.bottom};
+    int y = cy - int(b.description != nullptr ? text_height : title_height) / 2;
+
+    canvas.Select(title_font);
     canvas.SetTextColor(selected ? COLOR_WHITE : COLOR_BLACK);
-    canvas.DrawClippedText({x, cy - int(font_height) / 2},
-                           {x, b.rc.top, b.rc.right, b.rc.bottom},
-                           b.caption);
+    canvas.DrawClippedText({x, y}, text_rc, b.caption);
+
+    if (b.description != nullptr) {
+      y += int(title_height + (small_font.GetLineSpacing() -
+                               small_font.GetHeight()));
+      canvas.Select(small_font);
+      canvas.SetTextColor(selected ? COLOR_WHITE : Color(0x47, 0x55, 0x69));
+      canvas.DrawClippedText({x, y}, text_rc, b.description);
+    }
   }
 }
 

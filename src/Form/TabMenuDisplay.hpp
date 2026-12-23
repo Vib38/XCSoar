@@ -31,6 +31,7 @@ class TabMenuDisplay final : public PaintWindow
     unsigned main_menu_index;
     const char *caption;
     LiteIcon icon;
+    const char *description;
 
     PixelRect rc;
 

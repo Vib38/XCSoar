@@ -116,15 +116,6 @@ AirspaceConfigPanel::ShowWarningControls(bool visible)
 void
 AirspaceConfigPanel::Show(const PixelRect &rc) noexcept
 {
-  if (CommonInterface::GetUISettings().dialog.expert)
-    ConfigPanel::BorrowExtraButton(1, _("Colours"), [](){
-      dlgAirspaceShowModal(true);
-    });
-
-  ConfigPanel::BorrowExtraButton(2, _("Filter"), [](){
-    dlgAirspaceShowModal(false);
-  });
-
   RowFormWidget::Show(rc);
 }
 
@@ -132,8 +123,6 @@ void
 AirspaceConfigPanel::Hide() noexcept
 {
   RowFormWidget::Hide();
-  ConfigPanel::ReturnExtraButton(1);
-  ConfigPanel::ReturnExtraButton(2);
 }
 
 void
@@ -239,6 +228,10 @@ AirspaceConfigPanel::Prepare(ContainerWindow &parent,
       ShowAirspaceListDialog(*data_components->airspaces,
                              backend_components->GetAirspaceWarnings());
     });
+
+  AddButton(_("Choose the airspace types"), [](){
+    dlgAirspaceShowModal(false);
+  });
 
   ShowDisplayControls(renderer.altitude_mode);
   ShowWarningControls(computer.enable_warnings);

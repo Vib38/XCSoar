@@ -19,6 +19,9 @@ struct TabMenuPage {
 
   /** XCSoar Lite: for the menu without groups */
   LiteIcon icon = LiteIcon::NONE;
+
+  /** XCSoar Lite: what is in there, in small text */
+  const char *description = nullptr;
 };
 
 struct TabMenuGroup {

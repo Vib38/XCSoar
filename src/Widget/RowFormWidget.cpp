@@ -221,6 +221,14 @@ RowFormWidget::~RowFormWidget() noexcept
 }
 
 void
+RowFormWidget::HideSpacers() noexcept
+{
+  for (auto &i : rows)
+    if (dynamic_cast<const HLine *>(i.window.get()) != nullptr)
+      i.available = false;
+}
+
+void
 RowFormWidget::SetRowAvailable(unsigned i, bool available) noexcept
 {
   Row &row = rows[i];
@@ -364,7 +372,8 @@ RowFormWidget::UpdateLayout() noexcept
      determine the minimum total height */
   unsigned min_height = 0;
   unsigned n_elastic = 0;
-  int caption_width = -1;
+  int caption_width = minimum_caption_width > 0
+    ? int(minimum_caption_width) : -1;
 
   for (const auto &i : rows) {
     if (!i.IsAvailable(expert))

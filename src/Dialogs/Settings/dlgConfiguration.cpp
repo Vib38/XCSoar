@@ -24,6 +24,7 @@
 #include "Panels/LoggerConfigPanel.hpp"
 #include "Panels/AirspaceConfigPanel.hpp"
 #include "Dialogs/InternalLink.hpp"
+#include "Panels/ConfigGroup.hpp"
 #include "Panels/SiteConfigPanel.hpp"
 #include "Panels/MapDisplayConfigPanel.hpp"
 #include "Panels/WaypointDisplayConfigPanel.hpp"
@@ -240,42 +241,105 @@ IsCloudEnabled() noexcept
 }
 #endif
 
+static std::unique_ptr<Widget>
+CreateLiteSafetyPage()
+{
+  return CreateConfigGroup({
+    { nullptr, CreateSafetyFactorsConfigPanel },
+    { N_("Terrain reach"), CreateRouteConfigPanel },
+  });
+}
+
+static std::unique_ptr<Widget>
+CreateLiteAirspacePage()
+{
+  return CreateConfigGroup({
+    { nullptr, CreateAirspaceConfigPanel },
+#ifdef HAVE_HTTP
+    { nullptr, CreateNOTAMConfigPanel },
+#endif
+  });
+}
+
+static std::unique_ptr<Widget>
+CreateLiteMapPage()
+{
+  return CreateConfigGroup({
+    { N_("Orientation"), CreateMapDisplayConfigPanel },
+    { N_("On the map"), CreateSymbolsConfigPanel },
+    { N_("Fields and points"), CreateWaypointDisplayConfigPanel },
+    { N_("Terrain"), CreateTerrainDisplayConfigPanel },
+    { N_("Wave"), CreateGlideComputerConfigPanel },
+  });
+}
+
+static std::unique_ptr<Widget>
+CreateLiteScreenPage()
+{
+  return CreateConfigGroup({
+    { N_("InfoBoxes"), CreateInfoBoxesConfigPanel },
+    { N_("Layout"), CreateLayoutConfigPanel },
+    { nullptr, CreateDisplayConfigPanel },
+  });
+}
+
+static std::unique_ptr<Widget>
+CreateLiteTrafficPage()
+{
+  return CreateConfigGroup({
+    { "FLARM", CreateTrafficConfigPanel },
+#ifdef HAVE_PCM_PLAYER
+    { N_("Sound"), CreateAudioConfigPanel },
+#endif
+  });
+}
+
+static std::unique_ptr<Widget>
+CreateLitePilotPage()
+{
+  return CreateConfigGroup({
+    { nullptr, CreateLoggerConfigPanel },
+    { "WeGlide", CreateWeGlideConfigPanel },
+#ifdef HAVE_TRACKING
+    { "XCSoar Cloud", CreateCloudConfigPanel, IsCloudEnabled },
+#endif
+  });
+}
+
+static std::unique_ptr<Widget>
+CreateLiteGeneralPage()
+{
+  return CreateConfigGroup({
+    { nullptr, CreateInterfaceConfigPanel },
+    { nullptr, CreateUnitsConfigPanel },
+    /* shows the IP address, which Condor on a PC asks for */
+    { "WiFi", CreateNetworkConfigPanel },
+  });
+}
+
 /**
- * XCSoar Lite: all pages for pilots who are no experts, on one
- * screen.
+ * XCSoar Lite: all settings, on eight pages.
  *
- * The rule on the order of pages above applies here, too: those with
- * unit-dependent fields come before Units.
+ * The rule on the order of pages above applies here, too: Units come
+ * last, after all unit-dependent fields.
  */
 static constexpr TabMenuPage lite_pages[] = {
-  { N_("Maps and files"), CreateSiteConfigPanel, nullptr, LiteIcon::MAP },
-  { N_("Safety"), CreateSafetyFactorsConfigPanel, nullptr, LiteIcon::SHIELD },
-  { N_("Airspaces"), CreateAirspaceConfigPanel, nullptr, LiteIcon::ZONE },
-  { N_("Terrain"), CreateTerrainDisplayConfigPanel, nullptr, LiteIcon::MOUNTAIN },
-  { N_("Fields and points"), CreateWaypointDisplayConfigPanel, nullptr, LiteIcon::LANDABLE },
-  { N_("Map orientation"), CreateMapDisplayConfigPanel, nullptr, LiteIcon::GO },
-  { N_("On the map"), CreateSymbolsConfigPanel, nullptr, LiteIcon::EYE },
-  { N_("FLARM radar"), CreateTrafficConfigPanel, nullptr, LiteIcon::RADAR },
-#ifdef HAVE_HTTP
-  { NC_("Setting", "NOTAM"), CreateNOTAMConfigPanel, nullptr, LiteIcon::INFO },
-#endif
-  { N_("Terrain reach"), CreateRouteConfigPanel, nullptr, LiteIcon::REACH },
-  { N_("Wave"), CreateGlideComputerConfigPanel, nullptr, LiteIcon::WAVE },
-  { N_("InfoBoxes"), CreateInfoBoxesConfigPanel, nullptr, LiteIcon::GRID },
-  { N_("Text size"), CreateLayoutConfigPanel, nullptr, LiteIcon::TEXT },
-#ifdef HAVE_PCM_PLAYER
-  { N_("Sound"), CreateAudioConfigPanel, nullptr, LiteIcon::BELL },
-#endif
-  { N_("Pilot"), CreateLoggerConfigPanel, nullptr, LiteIcon::PERSON },
-  { "WeGlide", CreateWeGlideConfigPanel, nullptr, LiteIcon::UPLOAD },
-#ifdef HAVE_TRACKING
-  { "XCSoar Cloud", CreateCloudConfigPanel, IsCloudEnabled, LiteIcon::CLOUD },
-#endif
-  { N_("Language"), CreateInterfaceConfigPanel, nullptr, LiteIcon::GLOBE },
-  { N_("Units"), CreateUnitsConfigPanel, nullptr, LiteIcon::RULER },
-  { N_("Screen"), CreateDisplayConfigPanel, nullptr, LiteIcon::SCREEN },
-  /* shows the IP address, which Condor on a PC asks for */
-  { "WiFi", CreateNetworkConfigPanel, nullptr, LiteIcon::WIFI },
+  { N_("Maps and files"), CreateSiteConfigPanel, nullptr, LiteIcon::MAP,
+    N_("Region, points, airspaces") },
+  { N_("Safety"), CreateLiteSafetyPage, nullptr, LiteIcon::SHIELD,
+    N_("Heights, MacCready, reach") },
+  { N_("Airspaces"), CreateLiteAirspacePage, nullptr, LiteIcon::ZONE,
+    N_("Display, warnings, NOTAM") },
+  { N_("Map"), CreateLiteMapPage, nullptr, LiteIcon::EYE,
+    N_("Orientation, fields, terrain, wave") },
+  { N_("Screen"), CreateLiteScreenPage, nullptr, LiteIcon::GRID,
+    N_("InfoBoxes, text size") },
+  { N_("FLARM and sound"), CreateLiteTrafficPage, nullptr, LiteIcon::RADAR,
+    N_("Radar, spoken alerts, vario") },
+  { N_("Pilot"), CreateLitePilotPage, nullptr, LiteIcon::PERSON,
+    N_("Name, WeGlide") },
+  { N_("Language and WiFi"), CreateLiteGeneralPage, nullptr, LiteIcon::GLOBE,
+    N_("Language, units, WiFi") },
   { nullptr, nullptr }
 };
 

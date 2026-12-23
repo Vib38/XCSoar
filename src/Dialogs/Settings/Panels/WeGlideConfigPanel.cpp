@@ -47,9 +47,9 @@ private:
 void
 WeGlideConfigPanel::SetEnabled(bool enabled) noexcept
 {
-  SetRowEnabled(WeGlideAutomaticUpload, enabled);
-  SetRowEnabled(WeGlidePilotBirthDate, enabled);
-  SetRowEnabled(WeGlidePilotID, enabled);
+  SetRowAvailable(WeGlideAutomaticUpload, enabled);
+  SetRowAvailable(WeGlidePilotBirthDate, enabled);
+  SetRowAvailable(WeGlidePilotID, enabled);
 }
 
 void
