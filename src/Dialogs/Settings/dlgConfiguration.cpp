@@ -279,7 +279,6 @@ CreateLiteScreenPage()
   return CreateConfigGroup({
     { nullptr, CreateInfoBoxesConfigPanel },
     { nullptr, CreateLayoutConfigPanel },
-    { nullptr, CreateGaugesConfigPanel },
     { nullptr, CreateDisplayConfigPanel },
   });
 }
