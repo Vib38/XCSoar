@@ -623,7 +623,10 @@ DeviceListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
   StaticString<256> text("A: ");
   text[0u] += idx;
 
-  if (config.UsesDriver()) {
+  if (config.UsesDriver() && port_name[0] == '\0' &&
+      config.driver_name.empty()) {
+    text.append(_("Not configured"));
+  } else if (config.UsesDriver()) {
     const char *driver_name = FindDriverDisplayName(config.driver_name);
 
     text.AppendFormat(_("%s on %s"), driver_name, port_name);

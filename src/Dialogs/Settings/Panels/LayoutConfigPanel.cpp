@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "LayoutConfigPanel.hpp"
+#include "Form/DataField/Listener.hpp"
 #include "Profile/Keys.hpp"
 #include "Profile/Profile.hpp"
 #include "Form/DataField/Enum.hpp"
@@ -77,7 +78,7 @@ static constexpr StaticEnumChoice infobox_border_list[] = {
   nullptr
 };
 
-class LayoutConfigPanel final : public RowFormWidget {
+class LayoutConfigPanel final : public RowFormWidget, DataFieldListener {
   /** Geometry when this panel was opened; restored if Settings is cancelled. */
   InfoBoxSettings::Geometry original_geometry{};
   bool saved = false;
@@ -90,6 +91,16 @@ public:
   void Unprepare() noexcept override;
   bool Leave() noexcept override;
   bool Save(bool &changed) noexcept override;
+
+private:
+  /* virtual methods from class DataFieldListener */
+  void OnModified(DataField &df) noexcept override {
+    /* the InfoBox editor is on the same page; it shall show the new
+       layout */
+    if (IsDataField(AppInfoBoxGeom, df))
+      SaveValueEnum(AppInfoBoxGeom,
+                    CommonInterface::SetUISettings().info_boxes.geometry);
+  }
 };
 
 void
@@ -129,7 +140,8 @@ LayoutConfigPanel::Prepare(ContainerWindow &parent,
 
   AddEnum(_("InfoBoxes"),
           _("A list of possible InfoBox layouts. Do some trials to find the best for your screen size."),
-          info_box_geometry_list, (unsigned)ui_settings.info_boxes.geometry);
+          info_box_geometry_list, (unsigned)ui_settings.info_boxes.geometry,
+          this);
 
   AddInteger(_("InfoBox title size"), _("Zoom factor for InfoBox title and comment text"),
              "%d %%", "%d", 50, 150, 5,

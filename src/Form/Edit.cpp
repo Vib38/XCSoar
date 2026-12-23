@@ -473,6 +473,9 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
         tsize = canvas.CalcTextSize(value.c_str());
       } else
         canvas.Select(look.text_font);
+    } else if (int(tsize.width) > avail) {
+      canvas.Select(look.small_font);
+      tsize = canvas.CalcTextSize(value.c_str());
     }
 
     const int text_width = tsize.width;
@@ -487,7 +490,10 @@ WndProperty::OnPaint(Canvas &canvas) noexcept
 
     const int y = visible_edit_rc.top +
       (control_height - int(canvas.GetFontHeight())) / 2;
-    canvas.TextAutoClipped({x - shift, y}, value.c_str());
+    if (shift == 0 && text_width > avail)
+      canvas.DrawClippedText({x, y}, avail, value.c_str());
+    else
+      canvas.TextAutoClipped({x - shift, y}, value.c_str());
   }
 }
 

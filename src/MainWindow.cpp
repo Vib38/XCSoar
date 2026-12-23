@@ -570,6 +570,8 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
   /* on a very low map, e.g. above an airspace alert, the zoom buttons
      give way to the compass */
   const bool zoom_buttons_active = overlay_buttons_active &&
+    /* the menu covers them only partly */
+    InputEvents::IsDefault() &&
     HasRoomForZoomButtons(button_rc.GetHeight(),
                           GetShowMenuButtonRect(button_rc).GetHeight());
   if (show_zoom_out_button != nullptr) {
@@ -2097,6 +2099,18 @@ MainWindow::SetBottomBannerWidget(WindowWidget *_widget) noexcept
   LayoutMapArea();
   map->FullRedraw();
 
+  UpdateMapOverlayButtonLayout();
+}
+
+void
+MainWindow::SetBottomBannerVisible(bool visible) noexcept
+{
+  if (bottom_banner_widget == nullptr || map == nullptr)
+    return;
+
+  bottom_banner_widget->GetWindow().SetVisible(visible);
+  LayoutMapArea();
+  map->FullRedraw();
   UpdateMapOverlayButtonLayout();
 }
 

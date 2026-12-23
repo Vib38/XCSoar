@@ -433,14 +433,27 @@ InfoBoxArrangeWindow::DrawCard(Canvas &canvas, const PixelRect &rc,
   canvas.Select(look.preview_number_font);
   const PixelSize number_size = canvas.CalcTextSize(number_text);
 
-  canvas.Select(look.title_font_bold);
-  const PixelSize caption_size = canvas.CalcTextSize(caption);
-
   /* keep the text off the hairline and the rounded corners */
   PixelRect text_rc = rc;
   text_rc.Grow(-(int)look.preview_padding);
   if (text_rc.GetWidth() <= 0 || text_rc.GetHeight() <= 0)
     text_rc = rc;
+
+  /* a long caption is rather smaller than cut off: "Dist. Dgmt1" and
+     "Dist. Dgmt2" differ only at the end */
+  const Font *caption_font = &look.title_font_bold;
+  canvas.Select(*caption_font);
+  PixelSize caption_size = canvas.CalcTextSize(caption);
+  if (caption_size.width > text_rc.GetWidth()) {
+    caption_font = &UIGlobals::GetDialogLook().small_font;
+    canvas.Select(*caption_font);
+    caption_size = canvas.CalcTextSize(caption);
+    /* use the margin, too */
+    if (caption_size.width > text_rc.GetWidth()) {
+      text_rc.left = rc.left + 1;
+      text_rc.right = rc.right - 1;
+    }
+  }
 
   /* both lines are clipped to that inset, so a long caption does not
      run out into the backdrop; if they do not fit at all, they start
@@ -456,7 +469,7 @@ InfoBoxArrangeWindow::DrawCard(Canvas &canvas, const PixelRect &rc,
 
   y += number_size.height;
 
-  canvas.Select(look.title_font_bold);
+  canvas.Select(*caption_font);
   canvas.DrawClippedText({std::max(text_rc.left,
                                    text_rc.CenteredTopLeft(caption_size).x), y},
                          text_rc, caption);

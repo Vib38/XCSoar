@@ -200,8 +200,9 @@ AirspaceDetailsWidget::Prepare([[maybe_unused]] ContainerWindow &parent,
   }
 
   AddReadOnly(_("Class"), nullptr,
-              AirspaceFormatter::GetClassShort(*airspace));
-  AddReadOnly(_("Type"), nullptr, AirspaceFormatter::GetType(*airspace));
+              gettext(AirspaceFormatter::GetClassShort(*airspace)));
+  AddReadOnly(_("Type"), nullptr,
+              gettext(AirspaceFormatter::GetType(*airspace)));
 
   AirspaceFormatter::FormatAltitude(buffer.data(), airspace->GetTop());
   AddReadOnly(_("Top"), nullptr, buffer);

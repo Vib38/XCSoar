@@ -256,6 +256,21 @@ DisplayConfigPanel::OnModified(DataField &df) noexcept
 #endif
 }
 
+/**
+ * Is there an orientation to choose?
+ */
+[[gnu::const]]
+static bool
+CanRotate() noexcept
+{
+#if defined(_WIN32) || defined(USE_X11)
+  /* the shape of the window decides */
+  return false;
+#else
+  return Display::RotateSupported();
+#endif
+}
+
 void
 DisplayConfigPanel::Prepare(ContainerWindow &parent,
                             const PixelRect &rc) noexcept
@@ -279,13 +294,7 @@ DisplayConfigPanel::Prepare(ContainerWindow &parent,
   wp_dpi->RefreshDisplay();
   SetExpertRow(CustomDPI);
 
-#if defined(_WIN32) || defined(USE_X11)
-  /* the shape of the window decides */
-  constexpr bool can_rotate = false;
-#else
-  const bool can_rotate = Display::RotateSupported();
-#endif
-  if (can_rotate)
+  if (CanRotate())
     AddEnum(_("Display orientation"),
             _("Rotate the display on devices that support it."),
             display_orientation_list,
@@ -373,7 +382,7 @@ DisplayConfigPanel::Save(bool &_changed) noexcept
     }
   }
 
-  if (Display::RotateSupported() &&
+  if (CanRotate() &&
       SaveValueEnum(Orientation, ProfileKeys::MapOrientation,
                     ui_settings.display.orientation)) {
     changed = true;

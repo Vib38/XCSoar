@@ -16,6 +16,18 @@
 #include "util/StaticString.hxx"
 #include "util/Macros.hpp"
 
+/**
+ * Does the short name tell more than the name?  Not "LFMR" for "LFMR
+ * Barcelonnette", nor the internal name of the take-off point.
+ */
+[[gnu::pure]]
+static bool
+HasExtraShortName(const Waypoint &waypoint) noexcept
+{
+  return !waypoint.shortname.empty() &&
+    waypoint.name.find(waypoint.shortname) == waypoint.name.npos;
+}
+
 typedef StaticString<256u> Buffer;
 
 static void
@@ -81,7 +93,7 @@ Draw(Canvas &canvas, PixelRect rc,
   row_renderer.DrawSecondRow(canvas, rc, buffer);
 
   // Draw waypoint name
-  if (!waypoint.shortname.empty()) {
+  if (HasExtraShortName(waypoint)) {
     const auto waypoint_title = std::string{GetWaypointDisplayName(waypoint)} +
       " (" + waypoint.shortname + ")";
     row_renderer.DrawFirstRow(canvas, rc, waypoint_title.c_str());
@@ -162,7 +174,7 @@ WaypointListRenderer::Draw(Canvas &canvas, PixelRect rc,
   row_renderer.DrawSecondRow(canvas, rc, buffer);
 
   // Draw waypoint name
-  if (!waypoint.shortname.empty()) {
+  if (HasExtraShortName(waypoint)) {
     const auto waypoint_title = std::string{GetWaypointDisplayName(waypoint)} +
       _(" (") + waypoint.shortname + ")";
     row_renderer.DrawFirstRow(canvas, rc, waypoint_title.c_str());

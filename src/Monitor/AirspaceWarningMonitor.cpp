@@ -47,6 +47,8 @@
 #include <algorithm>
 
 #include <array>
+#include <string>
+#include <cstring>
 
 /**
  * The alert at the bottom of the map: a coloured header that says what
@@ -319,6 +321,14 @@ class AirspaceWarningWidget final
                   FormatTimespanSmart(std::chrono::seconds{config.acknowledgement_time},
                                       2).c_str());
 
+    if (char *space = strrchr(remind.buffer(), ' ')) {
+      /* no line break between the number and its unit */
+      const std::string unit{space + 1};
+      *space = '\0';
+      remind.append("\xc2\xa0");
+      remind.append(unit.c_str());
+    }
+
     w.AddButton(remind, LiteIcon::CLOCK, COLOR_WHITE, Style::PRIMARY,
                 [this]{ Acknowledge(); });
 
@@ -330,7 +340,15 @@ class AirspaceWarningWidget final
        same place, so it is not offered here, but behind "Details" */
     w.AddButton(_("Details"), LiteIcon::INFO,
                 COLOR_TEXT_SECONDARY, Style::LIGHT,
-                [this]{ dlgAirspaceWarningsShowModal(manager); });
+                [this]{
+                  /* the list shows the same airspace, and on a low
+                     screen its buttons need the room */
+                  auto &main_window = *CommonInterface::main_window;
+                  main_window.SetBottomBannerVisible(false);
+                  dlgAirspaceWarningsShowModal(manager);
+                  /* this object may be gone by now */
+                  main_window.SetBottomBannerVisible(true);
+                });
   }
 
 public:

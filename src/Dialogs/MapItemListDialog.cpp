@@ -449,7 +449,7 @@ MapItemListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
   if (warning_status.HasStatus()) {
     /* Reserve a status column only when the main text still has room. */
     const int needed =
-      AirspaceWarningStatusWidth(*dialog_look.list.font);
+      AirspaceWarningStatusWidth(dialog_look.small_font_bold);
     const int min_main = Layout::Scale(80);
     if ((int)rc.GetWidth() > needed + min_main) {
       const auto split = rc.VerticalSplit(rc.right - needed);
@@ -463,7 +463,7 @@ MapItemListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
                 &CommonInterface::Basic().flarm.traffic);
 
   if (show_status)
-    DrawAirspaceWarningStatus(canvas, *dialog_look.list.font,
+    DrawAirspaceWarningStatus(canvas, dialog_look.small_font_bold,
                               status_rc, warning_status);
 
   if ((settings.item_list.add_arrival_altitude &&

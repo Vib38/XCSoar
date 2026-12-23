@@ -1748,7 +1748,7 @@ msgid "ADSB vertical range"
 msgstr "Portée verticale ADSB"
 
 msgid "Ack Day"
-msgstr "Couper pour aujourd'hui"
+msgstr "Couper aujourd'hui"
 
 msgid "Settings"
 msgstr "Réglages"
@@ -2034,7 +2034,7 @@ msgid "Configuration"
 msgstr "Configuration"
 
 msgid "InfoBox"
-msgstr "InfoBoxe"
+msgstr "InfoBox"
 
 msgid "Copy Set"
 msgstr "Copier le jeu"
@@ -2410,7 +2410,7 @@ msgid "Max. height gain"
 msgstr "Gain d'alt. max."
 
 msgid "Near"
-msgstr "A proximité de"
+msgstr "Proche"
 
 #, no-c-format
 msgid "Disconnected"
@@ -3849,11 +3849,11 @@ msgstr "En ligne droite"
 
 #, no-c-format
 msgid "Turning"
-msgstr "Contourne"
+msgstr "En contournant"
 
 #. Spacer
 msgid "Reach mode"
-msgstr "Zone affichée"
+msgstr "Calcul de la zone"
 
 msgid ""
 "How calculations are performed of the reach of the glider with respect to "
@@ -3873,7 +3873,7 @@ msgstr "Polaire pour zone d'atteinte"
 
 #, no-c-format
 msgid "Terrain line"
-msgstr "Courbe de niveau"
+msgstr "Contour de la zone"
 
 #, no-c-format
 msgid "Terrain shade"
@@ -3885,14 +3885,14 @@ msgstr "Ligne de travail"
 
 #, no-c-format
 msgid "Working line, terrain line"
-msgstr "Ligne actuelle, ligne au terrain"
+msgstr "Ligne de travail, contour"
 
 #, no-c-format
 msgid "Working line, terrain shade"
 msgstr "Ligne de travail, ombrage du relief"
 
 msgid "Reach display"
-msgstr "Aff. Zone atteignable"
+msgstr "Affichage sur la carte"
 
 msgid "Arrival height"
 msgstr "Hauteur d'arrivée"
@@ -4703,7 +4703,7 @@ msgstr "Plané en considérant le relief"
 
 #, no-c-format
 msgid "Arrival height considering terrain avoidance. Requires \"Reach mode: Turning\" in \"Glide Computer > Route\" settings."
-msgstr "Hauteur d'arrivée prenant en considération le relief. Nécessite l'utilisation du paramètre \"Mode de la zone atteignable : Contourne\" dans les paramètres \"Config. > Options Système > Calculateur de vol > Route\"."
+msgstr "Hauteur d'arrivée qui tient compte du relief. Demande « Calcul de la zone : En contournant » dans Paramètres, Sécurité."
 
 #, no-c-format
 msgid "Straight & terrain glide"
@@ -4711,7 +4711,7 @@ msgstr "Plané selon relief et direct"
 
 #, no-c-format
 msgid "Both arrival heights are displayed. Requires \"Reach mode: Turning\" in \"Glide Computer > Route\" settings."
-msgstr "Deux hauteurs d'arrivée. Nécessite l'utilisation du paramètre \"Contourne\" pour \"Mode de la zone atteignable\" dans le sous menu Config. > Options Système > Calculateur de vol > Itinéraire."
+msgstr "Affiche les deux hauteurs d'arrivée. Demande « Calcul de la zone : En contournant » dans Paramètres, Sécurité."
 
 #, no-c-format
 msgid "Required GR & terrain glide"
@@ -4719,7 +4719,7 @@ msgstr "Plané selon relief et direct requis"
 
 #, no-c-format
 msgid "Both Required glide ratio and terrain avoidance height are displayed. Requires \"Reach mode: Turning\" in \"Glide Computer > Route\" settings."
-msgstr "La finesse requise et la hauteur d'évitement du terrain sont toutes deux affichées. . Nécessite l'utilisation du paramètre \"Mode de la zone atteignable : Contourne\" dans les paramètres \"Config. > Options Système > Calculateur de vol > Route\"."
+msgstr "Affiche la finesse nécessaire et la hauteur d'arrivée avec relief. Demande « Calcul de la zone : En contournant » dans Paramètres, Sécurité."
 
 msgid "Determines how arrival height is displayed in waypoint labels"
 msgstr "Définit comment la hauteur d'arrivée est affichée dans les étiquettes des points de virage"
@@ -5197,7 +5197,7 @@ msgid "Now"
 msgstr "Maintenant"
 
 msgid "Reset"
-msgstr "Reset"
+msgstr "Effacer"
 
 msgid "METAR and TAF"
 msgstr "METAR et TAF"
@@ -7145,7 +7145,7 @@ msgstr ""
 
 #, no-c-format
 msgid "Home altitude difference"
-msgstr "Différence d'altitude prochain waypoint"
+msgstr "Différence d'altitude terrain de base"
 
 #, no-c-format
 msgid "Home AltD"
@@ -7171,7 +7171,7 @@ msgstr ""
 
 #, no-c-format
 msgid "Alternate 1 altitude difference"
-msgstr "Différence d'altitude prochain waypoint"
+msgstr "Différence d'altitude dégagement 1"
 
 #, no-c-format
 msgid "Altn 1 AltD"
@@ -7179,7 +7179,7 @@ msgstr "Dgmt 1"
 
 #, no-c-format
 msgid "Alternate 2 altitude difference"
-msgstr "Différence d'altitude prochain waypoint"
+msgstr "Différence d'altitude dégagement 2"
 
 #, no-c-format
 msgid "Altn 2 AltD"
@@ -10264,22 +10264,22 @@ msgstr "Alt IGC"
 #, no-c-format
 msgctxt "InfoBox"
 msgid "Active Waypoint"
-msgstr "Waypoint actif"
+msgstr "Point actif"
 
 #, no-c-format
 msgctxt "Abbreviation"
 msgid "Active WP"
-msgstr "WP actif"
+msgstr "Pt actif"
 
 #, no-c-format
 msgctxt "InfoBox"
 msgid "Previous Waypoint"
-msgstr "Waypoint précédent"
+msgstr "Point précédent"
 
 #, no-c-format
 msgctxt "Abbreviation"
 msgid "Prev WP"
-msgstr "WP préc."
+msgstr "Pt préc."
 
 #, no-c-format
 msgid ""
@@ -12375,7 +12375,7 @@ msgid "Engine"
 msgstr "Moteur"
 
 msgid "Set Clearance"
-msgstr "Accorder l'autorisation"
+msgstr "J'ai l'autorisation"
 
 msgid "Revoke Clearance"
 msgstr "Révoquer l'autorisation"
@@ -12965,10 +12965,10 @@ msgstr "Demande si le fichier doit être chargé sur %s, après que le vol ait �
 
 #, no-c-format
 msgid "Altitude above mean sea level reported by the GPS. Tap to open the altitude panel. In simulation mode that panel can change this altitude."
-msgstr ""
+msgstr "Altitude au-dessus du niveau de la mer donnée par le GPS. Touchez la case pour ouvrir la page des altitudes."
 
 msgid "Press Enter to take the selected InfoBox, move it with the cursor keys and press Enter again to put it down.  Hold Enter, or press it twice without moving, to choose a different InfoBox for that position."
-msgstr ""
+msgstr "Au clavier : Entrée prend l'InfoBox choisie, les flèches la déplacent, Entrée la repose. Maintenez Entrée pour en choisir une autre à cette place."
 
 
 msgid "Point the camera at a task QR code"
@@ -14796,3 +14796,23 @@ msgstr "Veuillez saisir un nom."
 msgctxt "Keyboard"
 msgid "Space"
 msgstr "Espace"
+
+#: XCSoar Lite
+msgid "Active Waypoint"
+msgstr "Point actif"
+
+#: XCSoar Lite
+msgid "Active WP"
+msgstr "Pt actif"
+
+#: XCSoar Lite
+msgid "Previous Waypoint"
+msgstr "Point précédent"
+
+#: XCSoar Lite
+msgid "Prev WP"
+msgstr "Pt préc."
+
+#: XCSoar Lite
+msgid "Not configured"
+msgstr "Non configuré"

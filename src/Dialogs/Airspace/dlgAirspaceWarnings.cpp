@@ -30,6 +30,7 @@
 #include "UIGlobals.hpp"
 #include "LogFile.hpp"
 #include "util/StringFormat.hpp"
+#include "util/StaticString.hxx"
 #include <Message.hpp>
 
 #include <algorithm>
@@ -438,18 +439,12 @@ AirspaceWarningListWidget::OnPaintItem(Canvas &canvas,
 
   const Font &badge_font = UIGlobals::GetDialogLook().small_font_bold;
   const int status_width = AirspaceWarningStatusWidth(badge_font);
-  // "1888" is used in order to have enough space for 4-digit heights with "AGL"
-  canvas.Select(UIGlobals::GetDialogLook().small_font);
-  const int altitude_width = canvas.CalcTextWidth("1888 m AGL") +
-    2 * padding;
-
-  // Dynamic columns scaling - "name" column is flexible, altitude and state
-  // columns are fixed-width.
-  auto [text_altitude_rc, status_rc] =
+  /* the name has the whole first row; the state is at the right end
+     of the second one */
+  auto [text_rc, status_rc] =
     layout_rc.VerticalSplit(layout_rc.right - status_width);
-  auto text_rc =
-    text_altitude_rc.VerticalSplit(text_altitude_rc.right - (padding + altitude_width)).first;
   text_rc.right -= padding;
+  status_rc.top += int(line_height / 2);
 
   if (warning.IsCleared() || warning.IsCoveredByClearance()) {
     if (!IsDithered())
@@ -460,16 +455,13 @@ AirspaceWarningListWidget::OnPaintItem(Canvas &canvas,
 
   { // name, altitude info
     StringFormat(buffer, ARRAY_SIZE(buffer), "%s %s", airspace.GetName(),
-                 AirspaceFormatter::GetClassOrType(airspace));
+                 gettext(AirspaceFormatter::GetClassOrType(airspace)));
 
-    row_renderer.DrawFirstRow(canvas, text_rc, buffer);
-
-    AirspaceFormatter::FormatAltitudeShort(buffer, airspace.GetTop());
-    row_renderer.DrawRightFirstRow(canvas, text_altitude_rc, buffer);
-
-    AirspaceFormatter::FormatAltitudeShort(buffer, airspace.GetBase());
-    row_renderer.DrawRightSecondRow(canvas, text_altitude_rc, buffer);
+    row_renderer.DrawFirstRow(canvas, layout_rc, buffer);
   }
+
+  StaticString<200> second_row;
+  second_row.clear();
 
   if (const auto &solution = warning.GetSolution();
       warning.IsWarning() && !warning.IsInside() && solution.IsValid()) {
@@ -495,8 +487,16 @@ AirspaceWarningListWidget::OnPaintItem(Canvas &canvas,
                    "%s", relative_altitude);
     }
 
-    row_renderer.DrawSecondRow(canvas, text_rc, buffer);
+    second_row = buffer;
+    second_row.append(" \xc2\xb7 ");
   }
+
+  AirspaceFormatter::FormatAltitudeShort(buffer, airspace.GetBase());
+  second_row.append(buffer);
+  second_row.append(" \xe2\x80\x93 ");
+  AirspaceFormatter::FormatAltitudeShort(buffer, airspace.GetTop());
+  second_row.append(buffer);
+  row_renderer.DrawSecondRow(canvas, text_rc, second_row);
 
   DrawAirspaceWarningStatus(canvas, badge_font, status_rc,
                             AirspaceWarningStatusFrom(warning));

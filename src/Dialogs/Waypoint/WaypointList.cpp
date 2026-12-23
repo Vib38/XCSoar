@@ -715,6 +715,16 @@ WaypointListWidget::OnPaintItem(Canvas &canvas, const PixelRect rc,
 
   const struct WaypointListItem &info = items[i];
 
+  if (const auto &basic = CommonInterface::Basic();
+      !basic.location_available && location == basic.location) {
+    /* no GPS: the distance from an assumed location would be wrong */
+    WaypointListRenderer::Draw(canvas, rc, *info.waypoint,
+                               row_renderer,
+                               UIGlobals::GetMapLook().waypoint,
+                               CommonInterface::GetMapSettings().waypoint);
+    return;
+  }
+
   WaypointListRenderer::Draw(canvas, rc, *info.waypoint,
                              info.GetVector(location),
                              row_renderer,

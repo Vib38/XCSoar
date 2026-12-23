@@ -640,6 +640,12 @@ public:
   void SetBottomBannerWidget(WindowWidget *widget) noexcept;
 
   /**
+   * Hide the banner for a while, e.g. while a dialog shows the same
+   * information, or show it again.
+   */
+  void SetBottomBannerVisible(bool visible) noexcept;
+
+  /**
    * Replace the map with a #Widget.  The Widget instance gets deleted
    * when the map gets reactivated with ActivateMap() or if another
    * Widget gets set.

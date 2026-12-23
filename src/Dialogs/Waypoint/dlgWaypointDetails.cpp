@@ -4,6 +4,7 @@
 #include "WaypointDialogs.hpp"
 #include "Waypoint/DisplayName.hpp"
 #include "WaypointInfoWidget.hpp"
+#include "Widget/VScrollWidget.hpp"
 #include "WaypointCommandsWidget.hpp"
 #include "Simulator.hpp"
 #include "Dialogs/WidgetDialog.hpp"
@@ -167,7 +168,7 @@ class WaypointDetailsWidget final
 
   AllocatedPath source_path{nullptr};
 
-  ManagedWidget info_widget{new WaypointInfoWidget(look, waypoint)};
+  ManagedWidget info_widget{new VScrollWidget(std::make_unique<WaypointInfoWidget>(look, waypoint), look)};
   PanelControl details_panel;
   ManagedWidget commands_widget;
   ImageZoomFrame image_window;
@@ -946,13 +947,8 @@ WaypointDetailsWidget::InitCaption() noexcept
 
   base_caption.Format("%s: %s", _("Waypoint"), GetWaypointDisplayName(*waypoint));
 
-  if (source_path != nullptr) {
-    const auto filename = source_path.GetBase();
-    if (filename != nullptr)
-      base_caption.AppendFormat(" (%s)", filename.c_str());
-  } else if (waypoint->origin == WaypointOrigin::USER) {
-    base_caption.AppendFormat(" (%s)", "user.cup");
-  }
+  /* the name of the file would push the number of the page out of the
+     title of a phone */
 }
 
 void

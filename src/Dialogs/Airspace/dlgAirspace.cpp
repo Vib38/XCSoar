@@ -332,7 +332,7 @@ AirspaceSettingsListWidget::OnPaintItem(Canvas &canvas, PixelRect rc,
     CommonInterface::main_window->GetLook().map.airspace;
   const auto &dialog_look = UIGlobals::GetDialogLook();
 
-  const char *const name = AirspaceFormatter::GetClass(type);
+  const char *const name = gettext(AirspaceFormatter::GetClass(type));
 
   if (color_mode) {
     int second_x = row_renderer.NextColumn(canvas, rc, name);

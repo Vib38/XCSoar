@@ -30,6 +30,12 @@ public:
   void OnAction(int id) noexcept;
 };
 
+/** what the first sets are for, in XCSoar Lite */
+static constexpr const char *lite_names[] = {
+  N_("InfoBoxes when circling"),
+  N_("InfoBoxes on the map page"),
+};
+
 void
 InfoBoxesConfigPanel::OnAction(int id) noexcept
 {
@@ -48,7 +54,8 @@ InfoBoxesConfigPanel::OnAction(int id) noexcept
   if (changed) {
     Profile::Save(Profile::map, data, i);
     Profile::Save();
-    ((Button &)GetRow(i)).SetCaption(gettext(data.name));
+    if (i >= std::size(lite_names))
+      ((Button &)GetRow(i)).SetCaption(gettext(data.name));
 
     // If the edited panel is currently active, rebuild layout so
     // the new geometry apply immediately
@@ -67,11 +74,6 @@ InfoBoxesConfigPanel::Prepare(ContainerWindow &parent,
 
   for (unsigned i = 0; i < InfoBoxSettings::MAX_PANELS; i++) {
     const InfoBoxSettings::Panel &data = settings.panels[i];
-
-    static constexpr const char *lite_names[] = {
-      N_("InfoBoxes when circling"),
-      N_("InfoBoxes on the map page"),
-    };
 
     AddButton(i < std::size(lite_names)
               ? gettext(lite_names[i]) : gettext(data.name), [this, i](){ OnAction(i); });
