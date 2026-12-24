@@ -14857,3 +14857,7 @@ msgstr "Marque ce moment dans l'enregistrement du vol"
 #: XCSoar Lite
 msgid "The start rules were changed: validate the task first."
 msgstr "Les règles de départ ont changé : validez d'abord le circuit."
+
+#: XCSoar Lite
+msgid "Entering this airspace now"
+msgstr "Vous entrez dans cette zone"
