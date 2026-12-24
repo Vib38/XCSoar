@@ -11,6 +11,10 @@
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Font.hpp"
 #include "../dlgTaskHelpers.hpp"
+#include "../PilotEvent.hpp"
+#include "BackendComponents.hpp"
+#include "Formatter/LocalTimeFormatter.hpp"
+#include "Task/ProtectedTaskManager.hpp"
 #include "Dialogs/Message.hpp"
 #include "Logger/ExternalLogger.hpp"
 #include "Simulator.hpp"
@@ -123,10 +127,8 @@ TaskActionsPanel::ReClick() noexcept
 }
 
 void
-TaskActionsPanel::AddAction(LiteIcon icon, Color color,
-                            const char *title, const char *detail,
-                            std::function<void()> callback,
-                            bool enabled) noexcept
+TaskActionsPanel::AddActionRow(std::function<void(LiteRow &row)> fill,
+                               std::function<void()> callback) noexcept
 {
   const DialogLook &look = GetLook();
   const unsigned height =
@@ -137,7 +139,17 @@ TaskActionsPanel::AddAction(LiteIcon icon, Color color,
   AddButton(std::make_unique<LiteRowRenderer>(*look.button.font,
                                               look.small_font,
                                               *look.button.font,
-                                              [=](LiteRow &row){
+                                              std::move(fill)),
+            height, std::move(callback));
+}
+
+void
+TaskActionsPanel::AddAction(LiteIcon icon, Color color,
+                            const char *title, const char *detail,
+                            std::function<void()> callback,
+                            bool enabled) noexcept
+{
+  AddActionRow([=](LiteRow &row){
     row.title = title;
     row.detail = detail;
     row.icon = icon;
@@ -146,7 +158,27 @@ TaskActionsPanel::AddAction(LiteIcon icon, Color color,
       ? LiteRow::Trailing::CHEVRON
       : LiteRow::Trailing::NONE;
     row.disabled = !enabled;
-  }), height, std::move(callback));
+  }, std::move(callback));
+}
+
+inline void
+TaskActionsPanel::OnPilotEventClicked() noexcept
+{
+  /* the event uses the rules of the task that is being flown, not
+     those that are being edited here */
+  const StartConstraints flown = backend_components->protected_task_manager
+    ->GetOrderedTaskSettings().start_constraints;
+  const StartConstraints &edited =
+    active_task->GetOrderedTaskSettings().start_constraints;
+  if (flown.pev_start_wait_time != edited.pev_start_wait_time ||
+      flown.pev_start_window != edited.pev_start_window) {
+    ShowMessageBox(_("The start rules were changed: validate the task first."),
+                   _("Pilot event (PEV)"), MB_OK | MB_ICONINFORMATION);
+    return;
+  }
+
+  if (AnnouncePilotEvent())
+    GetRow(PILOT_EVENT).Invalidate();
 }
 
 void
@@ -168,6 +200,18 @@ TaskActionsPanel::Prepare([[maybe_unused]] ContainerWindow &_parent,
   AddAction(LiteIcon::CHECK, COLOR_XCSOAR, _("Save"),
             _("Keep this task for another flight"),
             [this](){ SaveTask(); });
+
+  AddActionRow([](LiteRow &row){
+    row.title = _("Pilot event (PEV)");
+    const TimeStamp time = GetLastPilotEventTime();
+    if (time.IsDefined())
+      row.detail.Format(_("Announced at %s"),
+                        FormatLocalTimeHHMM(time, CommonInterface::GetComputerSettings().utc_offset).c_str());
+    else
+      row.detail = _("Marks this moment in the flight log");
+    row.icon = LiteIcon::CLOCK;
+    row.icon_color = Color(0x1d, 0x4e, 0xd8);
+  }, [this](){ OnPilotEventClicked(); });
 
 #ifdef HAVE_ZXING
   AddAction(LiteIcon::GRID, Color(0x47, 0x55, 0x69), _("Show QR Code"),

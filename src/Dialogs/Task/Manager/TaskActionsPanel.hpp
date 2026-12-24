@@ -13,6 +13,7 @@ enum class LiteIcon : uint8_t;
 
 class TaskManagerDialog;
 class TaskMiscPanel;
+struct LiteRow;
 class OrderedTask;
 
 class TaskActionsPanel : public RowFormWidget {
@@ -21,6 +22,7 @@ class TaskActionsPanel : public RowFormWidget {
     DECLARE,
     BROWSE,
     SAVE,
+    PILOT_EVENT,
 #ifdef HAVE_ZXING
     SHOW_QR_CODE,
 #endif
@@ -46,11 +48,19 @@ private:
                  std::function<void()> callback,
                  bool enabled=true) noexcept;
 
+  /**
+   * Add a row with the size of AddAction(), filled by @p fill on each
+   * paint.
+   */
+  void AddActionRow(std::function<void(LiteRow &row)> fill,
+                    std::function<void()> callback) noexcept;
+
   void SaveTask();
 
   void OnBrowseClicked();
   void OnNewTaskClicked();
   void OnDeclareClicked();
+  void OnPilotEventClicked() noexcept;
 #ifdef HAVE_ZXING
   void OnShowQRCodeClicked() noexcept;
 #endif

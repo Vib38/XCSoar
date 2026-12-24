@@ -14820,3 +14820,40 @@ msgstr "Non configuré"
 #: XCSoar Lite
 msgid "Only tasks can be renamed here."
 msgstr "Seuls les circuits peuvent être renommés ici."
+
+#: XCSoar Lite
+msgid "Pilot event (PEV)"
+msgstr "Événement pilote (PEV)"
+
+#: XCSoar Lite
+msgid "The time is not known yet: waiting for the GPS."
+msgstr "L'heure n'est pas encore connue : attente du GPS."
+
+#: XCSoar Lite
+msgid "The start window is already running. Announce a new pilot event and restart it?"
+msgstr "La fenêtre de départ est déjà lancée. Annoncer un nouvel événement pilote et la relancer ?"
+
+#: XCSoar Lite
+msgid "PEV"
+msgstr "PEV"
+
+#: XCSoar Lite
+msgid "Opens in %s"
+msgstr "Ouvre dans %s"
+
+#: XCSoar Lite
+msgctxt "Start window"
+msgid "Open %s"
+msgstr "Ouvert %s"
+
+#: XCSoar Lite
+msgid "Announced at %s"
+msgstr "Annoncé à %s"
+
+#: XCSoar Lite
+msgid "Marks this moment in the flight log"
+msgstr "Marque ce moment dans l'enregistrement du vol"
+
+#: XCSoar Lite
+msgid "The start rules were changed: validate the task first."
+msgstr "Les règles de départ ont changé : validez d'abord le circuit."

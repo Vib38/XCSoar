@@ -128,6 +128,17 @@ MainWindow::GetShowZoomButtonRect(const PixelRect rc,
   return result;
 }
 
+PixelRect
+MainWindow::GetShowPilotEventButtonRect(const PixelRect rc) noexcept
+{
+  const PixelSize size = show_pilot_event_button->GetSize();
+  const int y = GetShowZoomButtonRect(rc, ShowZoomButton::Sign::ZOOM_OUT)
+    .GetCenter().y;
+  const int top = y - int(size.height) / 2;
+  return PixelRect(rc.left, top, rc.left + int(size.width),
+                   top + int(size.height));
+}
+
 #ifdef ANDROID
 [[gnu::pure]]
 PixelRect
@@ -592,6 +603,8 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
                                                       ShowZoomButton::Sign::ZOOM_IN));
   }
 
+  UpdatePilotEventButton();
+
 #ifdef ANDROID
   if (show_rotate_button != nullptr && overlay_buttons_active)
     show_rotate_button->Move(GetShowRotateButtonRect(button_rc));
@@ -619,6 +632,40 @@ MainWindow::UpdateMapOverlayButtonLayout() noexcept
 }
 
 void
+MainWindow::UpdatePilotEventButton() noexcept
+{
+  if (show_pilot_event_button == nullptr)
+    return;
+
+  PilotEventStatus status{};
+  PixelRect button_rc{};
+  if (widget == nullptr && map != nullptr &&
+      PageActions::AllowMapOverlayButtons() && InputEvents::IsDefault()) {
+    button_rc = map->GetPosition().Intersection(GetHudRect());
+    if (HasRoomForZoomButtons(button_rc.GetHeight(),
+                              GetShowMenuButtonRect(button_rc).GetHeight()))
+      status = GetPilotEventStatus();
+  }
+
+  const bool visible = status.state != PilotEventStatus::State::UNUSED;
+  if (visible) {
+    if (status != show_pilot_event_button->GetStatus())
+      show_pilot_event_button->SetStatus(status);
+
+    const PixelRect rc = GetShowPilotEventButtonRect(button_rc);
+    const PixelRect old_rc = show_pilot_event_button->GetPosition();
+    if (rc.GetTopLeft() != old_rc.GetTopLeft() ||
+        rc.GetSize() != old_rc.GetSize())
+      show_pilot_event_button->Move(rc);
+  }
+
+  if (visible != show_pilot_event_button->IsVisible()) {
+    show_pilot_event_button->SetVisible(visible);
+    show_pilot_event_button->SetEnabled(visible);
+  }
+}
+
+void
 MainWindow::ReinitialiseMapOverlayButtons() noexcept
 {
   if (look == nullptr)
@@ -641,7 +688,17 @@ MainWindow::ReinitialiseMapOverlayButtons() noexcept
                                    GetShowRecentreButtonRect(map_area_rect),
                                    hidden);
     }
+    if (show_pilot_event_button == nullptr) {
+      WindowStyle hidden;
+      hidden.Hide();
+      show_pilot_event_button = new ShowPilotEventButton();
+      show_pilot_event_button->Create(*this,
+                                      GetShowMenuButtonRect(map_area_rect),
+                                      hidden);
+    }
   } else if (show_menu_button != nullptr) {
+    delete show_pilot_event_button;
+    show_pilot_event_button = nullptr;
     delete show_menu_button;
     show_menu_button = nullptr;
     delete show_recentre_button;
@@ -843,6 +900,8 @@ MainWindow::Deinitialise() noexcept
   show_menu_button = nullptr;
   delete show_recentre_button;
   show_recentre_button = nullptr;
+  delete show_pilot_event_button;
+  show_pilot_event_button = nullptr;
   delete show_zoom_out_button;
   show_zoom_out_button = nullptr;
   delete show_zoom_in_button;
@@ -1560,6 +1619,7 @@ MainWindow::RunTimer() noexcept
 #endif
 
   UpdateGaugeVisibility();
+  UpdatePilotEventButton();
 
   if (CommonInterface::GetUISettings().thermal_assistant_position == UISettings::ThermalAssistantPosition::OFF) {
     thermal_assistant.Clear();

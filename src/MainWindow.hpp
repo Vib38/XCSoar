@@ -50,6 +50,7 @@ class MainWindow : public UI::SingleWindow {
 
   ShowMenuButton *show_menu_button = nullptr;
   ShowRecentreButton *show_recentre_button = nullptr;
+  ShowPilotEventButton *show_pilot_event_button = nullptr;
   ShowZoomButton *show_zoom_out_button = nullptr;
   ShowZoomButton *show_zoom_in_button = nullptr;
 
@@ -725,6 +726,18 @@ protected:
    */
   [[gnu::pure]]
   PixelRect GetShowRecentreButtonRect(const PixelRect rc) noexcept;
+
+  /**
+   * The "PEV" button is on the left side, level with "-".
+   */
+  [[gnu::pure]]
+  PixelRect GetShowPilotEventButtonRect(const PixelRect rc) noexcept;
+
+  /**
+   * Show, hide and refresh the "PEV" button.  To be called regularly.
+   */
+  void UpdatePilotEventButton() noexcept;
+
   PixelRect GetShowZoomButtonRect(const PixelRect rc,
                                   ShowZoomButton::Sign sign) noexcept;
 

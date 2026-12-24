@@ -174,6 +174,7 @@ DIALOG_SOURCES = \
 	$(SRC)/Dialogs/Task/TaskPointDialog.cpp \
 	$(SRC)/Dialogs/Task/MutateTaskPointDialog.cpp \
 	$(SRC)/Dialogs/Task/dlgTaskHelpers.cpp \
+	$(SRC)/Dialogs/Task/PilotEvent.cpp \
 	$(SRC)/Dialogs/Task/TargetDialog.cpp \
 	$(SRC)/Dialogs/Task/AlternatesListDialog.cpp \
 	\

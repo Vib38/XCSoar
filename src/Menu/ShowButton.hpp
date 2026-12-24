@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Form/Button.hpp"
+#include "Dialogs/Task/PilotEvent.hpp"
 
 struct ButtonLook;
 
@@ -33,6 +34,33 @@ public:
 
   [[gnu::pure]]
   static PixelSize GetSize(const ButtonLook &look) noexcept;
+
+protected:
+  /* virtual methods from class ButtonWindow */
+  bool OnClicked() noexcept override;
+};
+
+/* map overlay button which announces a pilot event (PEV) and then
+   counts down to the start window; visible only before the start of a
+   task which has such a window */
+class ShowPilotEventButton : public Button {
+  PilotEventStatus status;
+
+public:
+  void Create(ContainerWindow &parent, const PixelRect &rc,
+              WindowStyle style=WindowStyle()) noexcept;
+
+  const PilotEventStatus &GetStatus() const noexcept {
+    return status;
+  }
+
+  void SetStatus(const PilotEventStatus &_status) noexcept {
+    status = _status;
+    Invalidate();
+  }
+
+  [[gnu::pure]]
+  PixelSize GetSize() const noexcept;
 
 protected:
   /* virtual methods from class ButtonWindow */
