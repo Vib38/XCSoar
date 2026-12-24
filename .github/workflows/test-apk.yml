@@ -6,6 +6,7 @@ name: Test APK
 on:
   push:
     branches: [lite-menus-apk]
+  workflow_dispatch:
 
 jobs:
   apk:
