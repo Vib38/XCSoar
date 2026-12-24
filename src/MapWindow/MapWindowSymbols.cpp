@@ -4,6 +4,7 @@
 #include "MapWindow.hpp"
 #include "MapHudLayout.hpp"
 #include "Look/MapLook.hpp"
+#include "Screen/Layout.hpp"
 #include "Renderer/CompassRenderer.hpp"
 #include "Renderer/HeadingTapeRenderer.hpp"
 #include "Renderer/TrackLineRenderer.hpp"
@@ -62,9 +63,15 @@ MapWindow::DrawHeadingTape(Canvas &canvas, const PixelRect &rc,
   if (compass_visible)
     tape_rc.right -= 2 * int(CompassRenderer::GetCenterInset());
 
+  /* level with the north arrow, unless the camera is there */
+  int capsule_top = CompassRenderer::GetPosition(layout.top_right).y -
+    int(CompassRenderer::GetGlyphRadius());
+  if (safe_area_top > 0)
+    capsule_top = std::max(capsule_top, int(safe_area_top) +
+                           int(Layout::GetTextPadding()));
+
   HeadingTapeRenderer::Draw(canvas, look, tape_rc, aircraft_pos.x,
-                            CompassRenderer::GetPosition(layout.top_right).y -
-                            int(CompassRenderer::GetGlyphRadius()),
+                            capsule_top,
                             Basic(), Calculated(),
                             heading_tape_on_course);
 }
