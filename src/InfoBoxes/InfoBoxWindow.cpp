@@ -139,6 +139,37 @@ InfoBoxWindow::PaintCardTitle(Canvas &canvas) noexcept
   canvas.DrawClippedText({x, text_rect.top}, text_rect, caption);
 }
 
+/**
+ * Shorten a text that is too wide, with an ellipsis, instead of
+ * cutting a letter in half.  The font must be selected.
+ */
+template<std::size_t N>
+static void
+FitText(Canvas &canvas, StaticString<N> &text, unsigned max_width) noexcept
+{
+  if (canvas.CalcTextWidth(text) <= max_width)
+    return;
+
+  StaticString<N> candidate;
+  std::size_t length = text.length();
+  while (length > 1) {
+    --length;
+    /* not in the middle of a UTF-8 sequence */
+    if ((static_cast<unsigned char>(text[length]) & 0xc0) == 0x80)
+      continue;
+
+    std::size_t end = length;
+    while (end > 1 && text[end - 1] == ' ')
+      --end;
+
+    candidate.Format("%.*s\xe2\x80\xa6", int(end), text.c_str());
+    if (canvas.CalcTextWidth(candidate) <= max_width)
+      break;
+  }
+
+  text = candidate;
+}
+
 void
 InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
 {
@@ -148,8 +179,7 @@ InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
   canvas.SetTextColor(look.GetCommentColor(data.comment_color));
   canvas.Select(look.card_title_font);
 
-  /* centred like the name; a comment wider than the box starts at
-     its left edge and is clipped on the right */
+  /* centred like the name */
   const int padding = Layout::GetTextPadding();
   PixelRect text_rect = comment_rect;
   text_rect.left += padding;
@@ -161,6 +191,8 @@ InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
     /* a number; but the names of fields and airspaces remain as they
        are ("CTR ISTRES 1.1") */
     UseLanguageDecimalSeparator(comment.buffer());
+
+  FitText(canvas, comment, std::max(text_rect.right - text_rect.left, 1));
 
   const int width = canvas.CalcTextWidth(comment);
   const int x = std::max(text_rect.left,

@@ -66,6 +66,11 @@ GlueMapWindow::OnDestroy() noexcept
 bool
 GlueMapWindow::OnMouseDouble(PixelPoint p) noexcept
 {
+  if (AreTapsBlocked()) {
+    ignore_single_click = true;
+    return true;
+  }
+
   map_item_timer.Cancel();
 
   mouse_down_clock.Update();
@@ -203,6 +208,11 @@ GlueMapWindow::OnMouseDown(PixelPoint p) noexcept
     return true;
 
   map_item_timer.Cancel();
+
+  if (AreTapsBlocked()) {
+    ignore_single_click = true;
+    return true;
+  }
 
   bool was_kinetic_motion = false;
 #ifdef ENABLE_OPENGL

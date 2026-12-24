@@ -2,6 +2,7 @@
 // Copyright The XCSoar Project
 
 #include "AirspaceWarningMonitor.hpp"
+#include "time/PeriodClock.hpp"
 #include "CurrentAirspacesWidget.hpp"
 #include "Interface.hpp"
 #include "Asset.hpp"
@@ -214,6 +215,9 @@ protected:
   }
 };
 
+/** when did the pilot answer the previous alert? */
+static PeriodClock last_answer_clock;
+
 class AirspaceWarningWidget final
   : public WindowWidget {
 
@@ -239,7 +243,11 @@ class AirspaceWarningWidget final
   void UpdateText() noexcept {
     auto &w = GetAlert();
     w.inside = state == AirspaceWarning::WARNING_INSIDE;
-    w.name = airspace->GetName();
+    w.name.clear();
+    /* some files have double spaces in their names */
+    for (const char *p = airspace->GetName(); *p != 0; ++p)
+      if (*p != ' ' || p[1] != ' ')
+        w.name.push_back(*p);
 
     if (w.inside)
       w.status = _("You are inside this airspace");
@@ -285,11 +293,25 @@ class AirspaceWarningWidget final
 
   /** The alert is answered: remove it and look for the next one. */
   void Close() noexcept {
+    last_answer_clock.Update();
     monitor.Schedule();
     CommonInterface::main_window->SetBottomBannerWidget(nullptr);
   }
 
+  /**
+   * Is this the second tap of a double tap, which was meant for the
+   * previous alert at the same place?  The pilot had no time to read
+   * this one.
+   */
+  static bool IsRepeatedTap() noexcept {
+    return last_answer_clock.IsDefined() &&
+      !last_answer_clock.Check(std::chrono::milliseconds{800});
+  }
+
   void Acknowledge() noexcept {
+    if (IsRepeatedTap())
+      return;
+
     try {
       if (state == AirspaceWarning::WARNING_INSIDE)
         manager.AcknowledgeInside(airspace);
@@ -306,6 +328,9 @@ class AirspaceWarningWidget final
   }
 
   void AcknowledgeDay() noexcept {
+    if (IsRepeatedTap())
+      return;
+
     try {
       manager.AcknowledgeDay(airspace);
     } catch (...) {

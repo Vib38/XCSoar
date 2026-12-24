@@ -2137,6 +2137,11 @@ MainWindow::SetBottomBannerWidget(WindowWidget *_widget) noexcept
     return;
   }
 
+  if (_widget == nullptr)
+    /* the second tap of a double tap on the alert must not open
+       something on the map */
+    map->BlockTaps();
+
   KillBottomBannerWidget();
 
   bottom_banner_widget = _widget;

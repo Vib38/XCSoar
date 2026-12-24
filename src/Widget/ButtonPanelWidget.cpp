@@ -27,7 +27,12 @@ ButtonPanelWidget::UpdateLayout(const PixelRect &rc) noexcept
 
   switch (alignment) {
   case Alignment::AUTO:
-    return buttons->UpdateLayout(rc);
+    /* on a portrait screen, the dialog may be lower than wide while an
+       airspace alert is below it; do not rearrange the buttons under
+       the pilot's finger then */
+    return Layout::landscape
+      ? buttons->UpdateLayout(rc)
+      : buttons->BottomLayout(rc);
 
   case Alignment::LEFT:
     return buttons->LeftLayout(rc);

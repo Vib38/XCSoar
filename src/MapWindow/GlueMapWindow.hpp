@@ -63,6 +63,9 @@ class GlueMapWindow : public MapWindow {
 
   PeriodClock mouse_down_clock;
 
+  /** @see BlockTaps() */
+  PeriodClock blocked_taps_clock;
+
   enum DragMode {
     DRAG_NONE,
 
@@ -296,6 +299,22 @@ public:
   void SetTerrain(RasterTerrain *_terrain) noexcept;
 
   void SetMapSettings(const MapSettings &new_value) noexcept;
+
+  /**
+   * Ignore taps for a moment, because something that covered the map
+   * has just disappeared: a tap now was meant for that.
+   */
+  void BlockTaps() noexcept {
+    blocked_taps_clock.Update();
+  }
+
+private:
+  bool AreTapsBlocked() const noexcept {
+    return blocked_taps_clock.IsDefined() &&
+      !blocked_taps_clock.Check(std::chrono::milliseconds{800});
+  }
+
+public:
   void SetComputerSettings(const ComputerSettings &new_value) noexcept;
   void SetUIState(const UIState &new_value) noexcept;
 
