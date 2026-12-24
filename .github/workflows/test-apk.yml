@@ -1,0 +1,56 @@
+# Test APK of XCSoar Lite: installs next to the regular XCSoar
+# (package org.xcsoar.testing, own data directory).
+
+name: Test APK
+
+on:
+  push:
+    branches: [lite-menus-apk]
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    container: debian:trixie-slim
+    steps:
+      - name: Install checkout dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates \
+            rsync openssh-client zstd
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Mark git directory as safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install dependencies
+        run: |
+          ./ide/provisioning/install-debian-packages.sh UPDATE
+          ./ide/provisioning/install-debian-packages.sh BASE
+          ./ide/provisioning/install-debian-packages.sh LINUX
+          ./ide/provisioning/install-debian-packages.sh ARM
+          ./ide/provisioning/install-debian-packages.sh LLVM
+          ./ide/provisioning/install-debian-packages.sh ANDROID
+          ./ide/provisioning/install-android-tools.sh NDK
+          ./ide/provisioning/install-android-tools.sh SDK
+          ./ide/provisioning/install-android-tools.sh BUNDLETOOL
+          ./ide/provisioning/install-debian-packages.sh CLEAN
+
+      - name: Build
+        run: |
+          make -j$(nproc) TARGET=ANDROIDAARCH64 DEBUG=n TESTING=y \
+            output/ANDROID/bin/XCSoar-debug.apk
+          cp output/ANDROID/bin/XCSoar-debug.apk XCSoar-Lite-test.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lite-test-apk
+          name: XCSoar Lite test APK
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          files: XCSoar-Lite-test.apk
+          body: Side-by-side test build (org.xcsoar.testing). Not for release.
