@@ -45,6 +45,7 @@
 #include <functional>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <algorithm>
 
 #include <array>
@@ -215,8 +216,8 @@ protected:
   }
 };
 
-/** when did the pilot answer the previous alert? */
-static PeriodClock last_answer_clock;
+/** when did the previous alert make room for another one? */
+static PeriodClock last_change_clock;
 
 class AirspaceWarningWidget final
   : public WindowWidget {
@@ -251,6 +252,9 @@ class AirspaceWarningWidget final
 
     if (w.inside)
       w.status = _("You are inside this airspace");
+    else if (solution.IsValid() &&
+             solution.elapsed_time < std::chrono::seconds{1})
+      w.status = _("Entering this airspace now");
     else {
       w.status.Format(_("Entry in %s"),
                       FormatTimespanSmart(solution.elapsed_time,
@@ -293,19 +297,19 @@ class AirspaceWarningWidget final
 
   /** The alert is answered: remove it and look for the next one. */
   void Close() noexcept {
-    last_answer_clock.Update();
+    last_change_clock.Update();
     monitor.Schedule();
     CommonInterface::main_window->SetBottomBannerWidget(nullptr);
   }
 
   /**
-   * Is this the second tap of a double tap, which was meant for the
-   * previous alert at the same place?  The pilot had no time to read
+   * Was this tap meant for the previous alert at the same place (e.g.
+   * the second tap of a double tap)?  The pilot had no time to read
    * this one.
    */
   static bool IsRepeatedTap() noexcept {
-    return last_answer_clock.IsDefined() &&
-      !last_answer_clock.Check(std::chrono::milliseconds{800});
+    return last_change_clock.IsDefined() &&
+      !last_change_clock.Check(std::chrono::milliseconds{800});
   }
 
   void Acknowledge() noexcept {
@@ -458,6 +462,14 @@ public:
     }
   }
 
+  const AbstractAirspace &GetAirspace() const noexcept {
+    return *airspace;
+  }
+
+  bool IsInside() const noexcept {
+    return state == AirspaceWarning::WARNING_INSIDE;
+  }
+
   bool Update(const AbstractAirspace &_airspace,
               AirspaceWarning::State _state,
               const AirspaceInterceptSolution &_solution) noexcept {
@@ -479,6 +491,50 @@ AirspaceWarningMonitor::Reset() noexcept
   const auto &calculated = CommonInterface::Calculated();
 
   last = calculated.airspace_warnings.latest;
+}
+
+/**
+ * Which alert shall be shown?  That is the most urgent one, but with
+ * two airspaces at about the same distance, the order may change each
+ * second: then keep the one that is being shown, or else the pilot
+ * could not read it and would answer the wrong one.
+ *
+ * @param shown the airspace that is being shown, or nullptr
+ */
+static std::optional<AirspaceWarning>
+GetWarningToShow(const ProtectedAirspaceWarningManager &manager,
+                 const AbstractAirspace *shown) noexcept
+{
+  const ProtectedAirspaceWarningManager::Lease lease(manager);
+
+  const AirspaceWarning *top = nullptr, *current = nullptr;
+  for (const auto &warning : *lease.operator->()) {
+    if (!warning.IsActive())
+      continue;
+
+    if (top == nullptr)
+      top = &warning;
+
+    if (shown != nullptr && &warning.GetAirspace() == shown)
+      current = &warning;
+  }
+
+  if (top == nullptr)
+    return std::nullopt;
+
+  /* another airspace must be this much closer to take over; less if it
+     is imminent */
+  const FloatDuration top_time = top->GetSolution().elapsed_time;
+  const FloatDuration margin{top_time < std::chrono::seconds{15} ? 15 : 30};
+
+  if (current != nullptr && current != top &&
+      current->IsInside() == top->IsInside() &&
+      (current->IsInside() ||
+       current->GetSolution().elapsed_time <
+       top_time + margin))
+    return *current;
+
+  return *top;
 }
 
 static void
@@ -582,7 +638,11 @@ AirspaceWarningMonitor::Check() noexcept
     return;
   }
 
-  const auto w = airspace_warnings->GetTopWarning();
+  const auto w =
+    GetWarningToShow(*airspace_warnings,
+                     warning_widget != nullptr
+                     ? &warning_widget->GetAirspace()
+                     : nullptr);
 
   if (w && w->IsActive()) {
     if (current_widget != nullptr) {
@@ -593,12 +653,26 @@ AirspaceWarningMonitor::Check() noexcept
 
     if (CommonInterface::GetUISettings().enable_airspace_warning_dialog) {
       if (warning_widget != nullptr) {
+        const bool was_inside = warning_widget->IsInside();
         if (warning_widget->Update(w->GetAirspace(), w->GetWarningState(),
-                                   w->GetSolution()))
+                                   w->GetSolution())) {
+          if (w->IsInside() && !was_inside) {
+            /* we have just entered it: that needs to be heard, too */
+            ResetUserIdle();
+            SpeakAirspaceWarning(w->GetWarningState(), w->GetSolution());
+#ifdef HAVE_VIBRATOR
+            PlayHapticFeedback(HapticFeedbackType::ALARM);
+#endif
+          }
+
           return;
+        }
 
         HideWidget();
         assert(warning_widget == nullptr);
+
+        /* a tap now was meant for the previous one */
+        last_change_clock.Update();
       }
 
       warning_widget = new AirspaceWarningWidget(*this, *airspace_warnings,
