@@ -118,27 +118,6 @@ InfoBoxWindow::PaintTitle(Canvas &canvas)
   }
 }
 
-void
-InfoBoxWindow::PaintCardTitle(Canvas &canvas) noexcept
-{
-  if (caption.empty())
-    return;
-
-  canvas.SetTextColor(look.title.fg_color);
-  canvas.Select(look.card_title_font);
-
-  /* centred; a name wider than the box starts at its left edge and
-     is clipped on the right */
-  const int padding = Layout::GetTextPadding();
-  PixelRect text_rect = title_rect;
-  text_rect.left += padding;
-  text_rect.right -= padding;
-  const int width = canvas.CalcTextWidth(caption);
-  const int x = std::max(text_rect.left,
-                         text_rect.GetCenter().x - width / 2);
-  canvas.DrawClippedText({x, text_rect.top}, text_rect, caption);
-}
-
 /**
  * Shorten a text that is too wide, with an ellipsis, instead of
  * cutting a letter in half.  The font must be selected.
@@ -171,13 +150,89 @@ FitText(Canvas &canvas, StaticString<N> &text, unsigned max_width) noexcept
 }
 
 void
+InfoBoxWindow::PaintCardLine(Canvas &canvas, const PixelRect &rc,
+                             const char *text) noexcept
+{
+  using namespace std::chrono;
+
+  const int max_width = std::max(rc.right - rc.left, 1);
+  const int width = canvas.CalcTextWidth(text);
+  const int overflow = width - max_width;
+  if (overflow <= 0) {
+    canvas.DrawClippedText({rc.GetCenter().x - width / 2, rc.top}, rc, text);
+    return;
+  }
+
+  if (HasEPaper()) {
+    /* no animation there */
+    StaticString<64> shortened;
+    shortened = text;
+    FitText(canvas, shortened, max_width);
+    canvas.DrawClippedText(rc.GetTopLeft(), rc, shortened);
+    return;
+  }
+
+  /* wait, move to the end, wait, and move back */
+  static constexpr milliseconds WAIT{3500}, FRAME{70};
+  const int speed = std::max(Layout::Scale(9), 1);
+  const milliseconds travel{overflow * 1000 / speed + 1};
+
+  milliseconds t =
+    duration_cast<milliseconds>(steady_clock::now() - marquee_start) %
+    (2 * (WAIT + travel));
+
+  int offset;
+  milliseconds next = FRAME;
+  if (t < WAIT) {
+    offset = 0;
+    next = WAIT - t;
+  } else if ((t -= WAIT) < travel) {
+    offset = overflow * t.count() / travel.count();
+  } else if ((t -= travel) < WAIT) {
+    offset = overflow;
+    next = WAIT - t;
+  } else {
+    t -= WAIT;
+    offset = overflow - overflow * t.count() / travel.count();
+  }
+
+  /* at least one frame, to never repaint in a busy loop */
+  next = std::max(next, FRAME);
+  if (marquee_next.count() < 0 || next < marquee_next)
+    marquee_next = next;
+
+  canvas.DrawClippedText({rc.left - offset, rc.top}, rc, text);
+}
+
+void
+InfoBoxWindow::PaintCardTitle(Canvas &canvas) noexcept
+{
+  if (caption.empty())
+    return;
+
+  canvas.SetTextColor(look.title.fg_color);
+  canvas.Select(look.card_title_font);
+
+  /* centred */
+  const int padding = Layout::GetTextPadding();
+  PixelRect text_rect = title_rect;
+  text_rect.left += padding;
+  text_rect.right -= padding;
+
+  if (int(canvas.CalcTextWidth(caption)) > text_rect.right - text_rect.left)
+    canvas.Select(look.card_comment_font);
+
+  PaintCardLine(canvas, text_rect, caption);
+}
+
+void
 InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
 {
   if (data.comment.empty())
     return;
 
   canvas.SetTextColor(look.GetCommentColor(data.comment_color));
-  canvas.Select(look.card_title_font);
+  canvas.Select(look.card_comment_font);
 
   /* centred like the name */
   const int padding = Layout::GetTextPadding();
@@ -192,12 +247,7 @@ InfoBoxWindow::PaintCardComment(Canvas &canvas) noexcept
        are ("CTR ISTRES 1.1") */
     UseLanguageDecimalSeparator(comment.buffer());
 
-  FitText(canvas, comment, std::max(text_rect.right - text_rect.left, 1));
-
-  const int width = canvas.CalcTextWidth(comment);
-  const int x = std::max(text_rect.left,
-                         text_rect.GetCenter().x - width / 2);
-  canvas.DrawClippedText({x, text_rect.top}, text_rect, comment);
+  PaintCardLine(canvas, text_rect, comment);
 }
 
 void
@@ -211,8 +261,8 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
   StaticString<32> value = data.value;
   UseLanguageDecimalSeparator(value.buffer());
 
-  /* the unit is plain text ("m/s"), smaller and lighter, right of
-     the value; a glide ratio has none (":1") */
+  /* the unit is plain text ("m/s"), smaller, right of the value and
+     in its colour; a glide ratio has none (":1") */
   const char *unit = data.value_unit != Unit::UNDEFINED &&
     data.value_unit != Unit::GRADIENT
     ? Units::GetUnitName(data.value_unit)
@@ -222,14 +272,27 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
   const int unit_width = *unit != '\0' ? canvas.CalcTextWidth(unit) : 0;
   const int gap = unit_width > 0 ? Layout::Scale(2) : 0;
 
-  const Font *font = &look.card_value_font;
-  canvas.Select(*font);
-  int value_width = canvas.CalcTextWidth(value);
-  if (value_width + gap + unit_width > int(value_rect.GetWidth())) {
-    font = &look.card_small_value_font;
-    canvas.Select(*font);
-    value_width = canvas.CalcTextWidth(value);
+  /* the largest font that fits between the name and the comment, with
+     some air on all sides; measured with zeroes, to keep the size
+     from changing with each digit */
+  StaticString<32> digits = value;
+  for (char *p = digits.buffer(); *p != 0; ++p)
+    if (*p >= '0' && *p <= '9')
+      *p = '0';
+
+  const int max_width = int(value_rect.GetWidth()) -
+    int(Layout::GetTextPadding());
+  const int max_height = value_rect.GetHeight() * 4 / 5;
+  const Font *font = nullptr;
+  for (const Font &i : look.card_value_fonts) {
+    font = &i;
+    canvas.Select(i);
+    if (int(canvas.CalcTextWidth(digits)) + gap + unit_width <= max_width &&
+        int(i.GetCapitalHeight()) <= max_height)
+      break;
   }
+
+  const int value_width = canvas.CalcTextWidth(value);
 
   const int total_width = value_width + gap + unit_width;
   const int x = std::max(value_rect.left,
@@ -246,7 +309,6 @@ InfoBoxWindow::PaintCardValue(Canvas &canvas) noexcept
 
   if (unit_width > 0) {
     canvas.Select(look.card_unit_font);
-    canvas.SetTextColor(look.title.fg_color);
     canvas.TextAutoClipped({x + value_width + gap,
                             baseline -
                             int(look.card_unit_font.GetAscentHeight())},
@@ -351,9 +413,14 @@ InfoBoxWindow::Paint(Canvas &canvas)
   canvas.SetBackgroundTransparent();
 
   if (IsCard(settings)) {
+    marquee_next = std::chrono::steady_clock::duration{-1};
     PaintCardTitle(canvas);
     PaintCardComment(canvas);
     PaintCardValue(canvas);
+    if (marquee_next.count() >= 0)
+      marquee_timer.Schedule(marquee_next);
+    else
+      marquee_timer.Cancel();
   } else {
     PaintTitle(canvas);
     PaintComment(canvas);
@@ -406,6 +473,12 @@ InfoBoxWindow::UpdateContent()
   InfoBoxData old = data;
   content->Update(data);
   data.content_serial = content_serial;
+
+  if (!data.CompareComment(old) &&
+      !(data.comment[0u] >= '0' && data.comment[0u] <= '9'))
+    /* another name: begin with its first letter (but do not start over
+       each time a number changes) */
+    marquee_start = std::chrono::steady_clock::now();
 
   if (old.GetCustom() || data.GetCustom()) {
     if (!data.CompareCustom(old))
@@ -515,6 +588,7 @@ InfoBoxWindow::OnDestroy() noexcept
 {
   focus_timer.Cancel();
   long_press_timer.Cancel();
+  marquee_timer.Cancel();
   PaintWindow::OnDestroy();
 }
 
@@ -542,12 +616,12 @@ InfoBoxWindow::OnResize(PixelSize new_size) noexcept
 
   if (IsCard(settings)) {
     /* name on top, the comment at the bottom, the value between */
-    const int padding = Layout::GetTextPadding() * 2;
+    const int padding = Layout::GetTextPadding();
     title_rect.top += padding;
     title_rect.bottom = title_rect.top + look.card_title_font.GetHeight();
     comment_rect.bottom -= padding;
     comment_rect.top = comment_rect.bottom -
-      int(look.card_title_font.GetHeight());
+      int(look.card_comment_font.GetHeight());
   } else {
     title_rect.bottom = rc.top + look.title_font.GetHeight();
     comment_rect.top = comment_rect.bottom - look.title_font.GetHeight();

@@ -40,9 +40,9 @@ InfoBoxLook::Initialise(bool _inverse, bool use_colors,
   value.fg_color = title.fg_color = comment.fg_color =
     inverse ? COLOR_WHITE : COLOR_BLACK;
   if (HasColors() && !inverse) {
-    /* slate text of the Lite edition */
-    value.fg_color = COLOR_TEXT;
-    title.fg_color = comment.fg_color = COLOR_TEXT_SECONDARY;
+    /* values are black like in XCSoar, for the best contrast in the
+       sun; names are almost black */
+    title.fg_color = comment.fg_color = COLOR_TEXT;
   }
 
   background_color = inverse ? COLOR_BLACK : COLOR_WHITE;
@@ -146,18 +146,24 @@ InfoBoxLook::ReinitialiseLayout(unsigned width, unsigned scale_title_font)
   FontDescription unit_font_d(unit_font_height);
   unit_font.Load(unit_font_d);
 
-  /* card: the proportions of the Lite charter, a 13 px name, a 26 px
-     value and a 12 px unit in a 97 px wide InfoBox */
+  /* card: a 15 px name, a value of up to 34 px and a 12 px unit in a
+     97 px wide InfoBox */
   const unsigned card_width = AutoSizeTargetWidth(width);
   const auto CardFont = [card_width](unsigned px) {
     return FontDescription(std::max(card_width * px / 97u, 7u));
   };
 
   card_title_font.Load(FontDescription(std::max(
+    AutoSizeTargetWidth(title_width) * 15u / 97u, 7u), true));
+  card_comment_font.Load(FontDescription(std::max(
     AutoSizeTargetWidth(title_width) * 13u / 97u, 7u), true));
-  card_value_font.Load(CardFont(26).WithDigits());
-  card_small_value_font.Load(CardFont(20).WithDigits());
   card_unit_font.Load(CardFont(12).WithBold());
+
+  static constexpr std::array<unsigned, 4> value_sizes{34, 30, 26, 20};
+  static_assert(value_sizes.size() ==
+                std::tuple_size_v<decltype(card_value_fonts)>);
+  for (std::size_t i = 0; i < value_sizes.size(); ++i)
+    card_value_fonts[i].Load(CardFont(value_sizes[i]).WithDigits());
 
 #ifdef HAVE_TEXT_CACHE
   TextCache::Flush();
