@@ -8,6 +8,8 @@
 #include "ui/canvas/Font.hpp"
 #include "util/Macros.hpp"
 
+#include <array>
+
 class Font;
 
 struct InfoBoxLook {
@@ -68,8 +70,13 @@ struct InfoBoxLook {
    * semi-bold name, the value in the digits font, and the unit as
    * text next to it.
    */
-  Font card_title_font, card_value_font, card_small_value_font,
-    card_unit_font;
+  Font card_title_font, card_comment_font, card_unit_font;
+
+  /**
+   * From large to small; the first one that fits is used, so a short
+   * number is as large as possible.
+   */
+  std::array<Font, 4> card_value_fonts;
 
   void Initialise(bool inverse, bool use_colors,
                   unsigned width, unsigned scale_title_font);

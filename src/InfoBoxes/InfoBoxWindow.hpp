@@ -82,6 +82,16 @@ class InfoBoxWindow : public LazyPaintWindow
    */
   UI::Timer long_press_timer{[this]{ OnLongPress(); }};
 
+  /** moves a name or comment that is too long for this InfoBox */
+  UI::Timer marquee_timer{[this]{ Invalidate(); }};
+
+  /** when did the current comment begin to move? */
+  std::chrono::steady_clock::time_point marquee_start{};
+
+  /** when does the current Paint() call want to be repeated?  Negative
+      if nothing moves. */
+  std::chrono::steady_clock::duration marquee_next{-1};
+
   PixelRect title_rect;
   PixelRect value_rect;
   PixelRect comment_rect;
@@ -106,6 +116,14 @@ class InfoBoxWindow : public LazyPaintWindow
    * InfoBox, centred.
    */
   void PaintCardTitle(Canvas &canvas) noexcept;
+
+  /**
+   * Draw one line of text, centred.  If it is too long, it moves
+   * slowly to its end and back (on e-paper, it is shortened).  The
+   * font and the colour must be selected.
+   */
+  void PaintCardLine(Canvas &canvas, const PixelRect &rc,
+                     const char *text) noexcept;
 
   /**
    * Paint the value of a #InfoBoxSettings::BorderStyle::CARD InfoBox
