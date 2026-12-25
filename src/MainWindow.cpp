@@ -350,6 +350,17 @@ MainWindow::GetHudRect() const noexcept
 }
 
 PixelRect
+MainWindow::GetPopupRect() const noexcept
+{
+  /* the HUD area may be stretched to the screen border, but text must
+     not be hidden by the front camera */
+  const PixelRect rc = GetHudRect(), safe_rc = GetSafeAreaRect();
+  return {std::max(rc.left, safe_rc.left), std::max(rc.top, safe_rc.top),
+          std::min(rc.right, safe_rc.right),
+          std::min(rc.bottom, safe_rc.bottom)};
+}
+
+PixelRect
 MainWindow::GetMapAreaRect() const noexcept
 {
   if (map != nullptr)
@@ -531,7 +542,7 @@ MainWindow::LayoutHudElements() noexcept
   ReinitialiseLayoutTA(infobox_area_rc, InfoBoxManager::layout);
 
   if (popup != nullptr)
-    popup->UpdateLayout(hud_rc);
+    popup->UpdateLayout(GetPopupRect());
 
   /* the menu buttons sit on the map, above and beside the InfoBoxes
      instead of covering them */
@@ -831,7 +842,7 @@ MainWindow::InitialiseConfigured()
   map->Create(*this, map_rect);
 
   popup = new PopupMessage(*this, look->dialog, ui_settings);
-  popup->Create(GetHudRect());
+  popup->Create(GetPopupRect());
 
   UpdateMapOverlayButtonLayout();
   if (menu_bar != nullptr)

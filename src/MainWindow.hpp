@@ -377,6 +377,13 @@ public:
   [[gnu::pure]]
   PixelRect GetHudRect() const noexcept;
 
+  /**
+   * The area for status messages (e.g. "Takeoff"): #GetHudRect(), but
+   * always clear of the front camera and the system bars.
+   */
+  [[gnu::pure]]
+  PixelRect GetPopupRect() const noexcept;
+
 private:
   /**
    * The visible #GlueMapWindow area.  After layout, this is
